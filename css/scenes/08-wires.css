@@ -273,3 +273,24 @@
     font-size: 21px;
   }
 }
+
+/* 되감기(8번에서 9번): 지나온 여섯 장면의 ㅇ을 거꾸로 빠져나오는 그림 72장이라 다른 이음보다 길게 넘긴다.
+   그림이 있는 가로 화면에서만. 8번의 나가는 길이와 9번의 들어오는 길이는 늘 같아야 한다 */
+.scene[data-rewind] {
+  --long: var(--pass);
+}
+.scene[data-rewind="out"] {
+  --out: var(--long);
+}
+.scene[data-rewind="in"] {
+  --in: var(--long);
+}
+@media (min-aspect-ratio: 1/1) {
+  .scene[data-rewind] {
+    --long: 2.4;
+  }
+  /* 문장은 다른 이음에서와 같은 빠르기로 물러난다 */
+  .staged [data-rewind="out"] > .stage > :is(.line, .words) {
+    opacity: calc(min((var(--i) - .9) * 10, 1 - var(--o) * 10));
+  }
+}

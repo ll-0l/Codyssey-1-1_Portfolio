@@ -29,6 +29,8 @@
     }
     function drop() { if (!held) return; held = false; if (reach() > .3) go(clamp(Math.round(T(tx + vx * .06)), 1, 5)); else home(); }
     function home() { tx = O[0] + s.rest[0] * R; ty = O[1] + s.rest[1] * R; woke = long = false; idle = 0; }
+    /* 들어오는 동안에는 되감기 그림의 끝과 똑같은 처음 그림자로 기다린다 */
+    function calm() { if (!woke) idle = 0; }
     function go(n) { tx = atX(clamp(n, 1, 5)); ty = s.shadow.y; woke = long = true; idle = 0; }
     function step(dt) {
       let gx = tx, gy = ty; idle += dt;
@@ -41,7 +43,7 @@
       const L = Math.hypot(x - O[0], y - O[1]), l = span(x, y), t = T(O[0] + (x - O[0]) * (s.shadow.y - O[1]) / Math.max(y - O[1], (s.shadow.y - O[1]) * .3)), i = Math.round(t), f = t - i;
       return { x, y, L, grow: ease(.80, .99, L / l), far: clamp(L / l, 0, 1.1), t: i + Math.sign(f) * .5 * Math.pow(Math.abs(f) * 2, 3), near: Math.abs(f), n: i };
     }
-    return { place, aim, take, pull, drop, home, go, step, get at() { return woke && reach() > .8 ? Math.round(T(tx)) : 0; }, get held() { return held; } };
+    return { place, aim, take, pull, drop, home, calm, go, step, get at() { return woke && reach() > .8 ? Math.round(T(tx)) : 0; }, get held() { return held; } };
   })();
 
   Object.assign(Site.nine, { Shade });

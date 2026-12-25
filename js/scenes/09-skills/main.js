@@ -28,10 +28,10 @@
   /* 역량 글은 화면이 다 내려간 자리를 기준으로 놓는다 */
   const settle = () => Skills.place(scene, { ...b, y: top - scene.pan * b.k }, W, H);
   const at = e => [(e.clientX - b.x) / b.k, (e.clientY - top) / b.k];
-  let active = false, looping = false;
+  let active = false, looping = false, coming = false;
   function tick(n) {
     if (!active) { looping = false; return; }   // 화면에 없을 때는 쉰다
-    const dt = Math.min(.05, (n - last) / 1000); last = n; const e = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
+    const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
     if (gl) { Light.draw(scene, e, n / 1000); if (Light.ready && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
     Skills.follow(e, scene, b);
     if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }
@@ -59,7 +59,7 @@
   /* 스크롤이 해를 기울인다: 머무는 동안 다섯 역량을 차례로 지나간다. 마우스와 손가락으로 만지면 그쪽을 먼저 따른다 */
   const scene9 = document.getElementById('skills'); let turn = 0;
   Site.stage.add(scene9, now => {
-    active = now.active;
+    active = now.active; coming = now.in < 1;
     document.documentElement.classList.toggle('skills-on', active && now.hold >= .05 && now.out < .4);   // 역량 글이 나와 있는 동안
     if (active && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); }
     const next = now.hold < .05 ? 0 : Math.min(5, 1 + Math.floor((now.hold - .05) / .19)); if (next === turn) return;
@@ -67,4 +67,6 @@
   });
   /* 8번에서 빠져나오는 자리: 보라 유리 ㅇ의 구멍 */
   Site.stage.setRing(scene9, 'enter', () => { const r = SCENES[key].rings[0]; return { x: b.x + r[3] * b.k, y: top + r[4] * b.k, rx: r[5] * b.k, ry: r[5] * b.k, tilt: 0 }; });
+  /* 되감기 그림(js/core/film.js)의 끝은 이 종이와 똑같은 그림이다. 47장부터는 종이만 보여서 그때 자리를 맞춘다 */
+  Site.film.place(scene9, (side, kind) => (kind === (key === 'd' ? 'wide' : 'tall') ? { x: b.x, y: top, w: b.w, h: b.h, since: 46 } : null));
 })();

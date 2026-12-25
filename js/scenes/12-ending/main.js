@@ -28,9 +28,9 @@
     }
     frame = requestAnimationFrame(tick);
   };
-  new IntersectionObserver(([{ isIntersecting }]) => {
+  new IntersectionObserver((seen) => {   // 알림이 여러 개 한꺼번에 오면 마지막 것이 지금이다
     cancelAnimationFrame(frame);
-    if (!isIntersecting) return;
+    if (!seen.at(-1).isIntersecting) return;
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }).observe(room);

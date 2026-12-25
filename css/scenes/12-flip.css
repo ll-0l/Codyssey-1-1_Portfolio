@@ -1,0 +1,197 @@
+/* 11번에서 12번으로: 저장소 카세트가 들려 뒤집히고, 고개가 들리며 하늘이 내려온다. 움직임은 js/scenes/12-ending/flip.js.
+   html.flips일 때만 두 장면이 한 화면 동안 겹쳐 붙는다. 움직임 줄이기에서는 지금처럼 차례로 이어진다 */
+.flips main::after,
+.flips .repo-desk::after {
+  content: "";
+  display: block;
+  height: 100lvh;
+}
+.flips .repos-area {
+  position: sticky;
+  top: calc(100lvh - var(--tall, 100lvh));
+  min-height: 100lvh;
+}
+.flips #contact {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-top: -200lvh;
+}
+/* 붙어 있는 장면을 기준으로 삼으면 목록이 길어질 때 브라우저가 스크롤을 엉뚱한 데로 옮긴다 */
+.flips #contact {
+  overflow-anchor: none;
+}
+.flips .foot {
+  position: relative;
+  z-index: 2;
+}
+/* 아직 차례가 아닐 때는 눌리지 않고, 보이지 않을 만큼 옅게 얹혀 그림을 미리 칠해 둔다. 키보드로는 닿는다 */
+#contact.later {
+  opacity: .001;
+}
+#contact:is(.later, .turning),
+#contact:is(.later, .turning) * {
+  pointer-events: none !important;
+}
+/* 움직일 것들을 미리 따로 떼어 칠해 두면 이음에서 다시 칠하지 않는다 */
+#contact:is(.later, .turning) #end-sky {
+  will-change: transform;
+}
+#contact:is(.later, .turning) :is(#end-desk, #end-world) {
+  will-change: opacity;
+}
+#contact.turning {
+  overflow: clip visible;
+  background: none;
+  opacity: var(--come);
+}
+#contact.turning #end-sky {
+  transform: translateY(var(--fall));
+  transition: none;
+}
+#contact.turning #end-desk {
+  opacity: var(--land);
+  transition: none;
+}
+/* 넓은 화면에서 맨 아래 띠가 올라오기 전까지 비는 자리는 책상을 거울처럼 이어 채운다 */
+#contact.turning #end-desk::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 100%;
+  background: inherit;
+  transform: scaleY(-1);
+}
+#contact.turning #end-world {
+  opacity: var(--late);
+}
+#contact.turning :is(#end-start, #end-panel, #end-after, #end-mail) {
+  opacity: 0;
+  transition: none;
+}
+#contact.turning[data-step='make']:not(.made) #end-start,
+#contact.turning[data-step='make'].made #end-panel {
+  opacity: var(--late);
+}
+
+/* ---------- 뒤집히는 카세트 ---------- */
+#end-floor,
+#end-flip {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100lvh;
+  overflow: clip;
+  visibility: hidden;
+  pointer-events: none;
+}
+.turning :is(#end-floor, #end-flip) {
+  visibility: visible;
+}
+#end-floor {
+  perspective-origin: 50% 100%;
+}
+#end-floor img {
+  position: absolute;
+  left: -110%;
+  bottom: 0;
+  width: 320%;
+  height: 300%;
+  max-width: none;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+#end-floor i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #efcfa0 93%, rgba(239, 207, 160, 0));
+  will-change: transform;
+}
+[data-theme='dark'] #end-floor i {
+  background: radial-gradient(closest-side, #d09868 93%, rgba(208, 152, 104, 0));
+}
+.flip-cast,
+.flip-foot {
+  position: absolute;
+  will-change: transform, opacity;
+}
+.flip-cam {
+  position: absolute;
+  inset: 0;
+}
+.flip-tape {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3%/4.6%;
+  backface-visibility: hidden;
+}
+.flip-face.front {
+  transform: translateZ(calc(var(--thick) / 2));
+}
+.flip-face.back {
+  transform: rotateY(180deg) translateZ(calc(var(--thick) / 2));
+}
+.flip-face canvas {
+  position: absolute;
+  left: -3.888%;
+  top: -5.24%;
+  width: 107.776%;
+  height: 110.48%;
+}
+/* 면을 훑는 빛과 비스듬할 때의 그늘 */
+.flip-face :is(.gleam, .dim) {
+  position: absolute;
+  inset: 0;
+}
+.flip-face .gleam {
+  width: 70%;
+  background: linear-gradient(105deg, transparent 10%, rgba(255, 246, 226, 0.5) 50%, transparent 90%);
+}
+.flip-face .dim {
+  background: #2a0d2c;
+}
+.flip-tape > i {
+  position: absolute;
+  height: var(--thick);
+}
+.flip-film {
+  position: absolute;
+  inset: 0;
+  background: url(../../images/12-ending/film.webp) 0 0/240px;
+}
+/* 앞면은 지금 보던 저장소 카세트의 사본. 책상에 놓인 모양에서 그림자와 여백만 뺀다 */
+.flip-face .repos {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  transform-origin: 0 0;
+}
+.flip-face .player {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+.flip-face .player::before,
+.flip-face .cast {
+  display: none;
+}
+.flip-face :is(.deck3d, .shell) {
+  height: 100%;
+}
+.flip-face > .repos > .shell {
+  box-shadow: none;
+}

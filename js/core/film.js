@@ -1,19 +1,20 @@
-/* 이음 그림: 두 장면 사이를 미리 그려 둔 그림 36장으로 잇는다. 스크롤이 필름처럼 앞뒤로 넘긴다.
+/* 이음 그림: 두 장면 사이를 미리 그려 둔 그림 36장(되감기는 72장)으로 잇는다. 스크롤이 필름처럼 앞뒤로 넘긴다.
    장면에 data-film="23"과 data-film-sets="wide-day tall-day"(있는 묶음)를 적으면 쓰고,
    묶음이 없거나 아직 못 받았으면 portal.js가 ㅇ을 통과하는 방식으로 잇는다.
-   묶음은 images/joins/23-wide-day.bin처럼 그림 36장을 이어 붙인 파일이다.
+   묶음은 images/joins/23-wide-day.bin처럼 그림을 이어 붙인 파일이다. 절반까지는 앞 장면, 나머지는 다음 장면이다.
    그림은 앞 장면의 그림 상자(.view)에서 시작해 다음 장면의 그림 상자에서 끝난다. 상자가 없는 장면은 Site.film.place(장면, 함수)로
-   자리를 알려 준다. 함수는 { x, y, w, h }(화면 px)를, 이 화면에서 그림이 맞지 않으면 null을 돌려준다 */
+   자리를 알려 준다. 함수는 { x, y, w, h }(화면 px)를, 이 화면에서 그림이 맞지 않으면 null을 돌려준다.
+   since를 함께 주면 그 장부터 다음 장면의 자리로 옮겨 간다 */
 (() => {
   'use strict';
-  const CUT = 18;                       // 18장까지는 앞 장면, 19장부터는 다음 장면
+  const half = ({ frames }) => frames.length / 2;   // 이 장까지는 앞 장면, 그다음 장부터는 다음 장면
   const AHEAD = 6;                      // 지금 장의 앞뒤로 풀어 둘 장 수. 모두 풀어 두면 메모리를 너무 쓴다
   const REST = 140;                     // 스크롤이 멈췄다고 보는 시간(ms)
   const BLEND = 0.025;                  // 처음과 끝에서 장면 그림과 겹치는 만큼
   const reels = new Map();              // 이름 → { frames, size }
   const joins = new Map();              // 앞 장면 → { reel } 지금 이어지는 중인 것
   const places = new Map();             // 그림 상자가 없는 장면 → 자리를 알려 주는 함수
-  const hidden = new Set();             // 이음 그림이 앞 장면 위에 있는 동안 가려 둘 다음 장면
+  const hidden = new Set();             // 이음 그림이 한쪽 장면 위에 있는 동안 가려 둘 다른 쪽 장면
 
   /* ---------- 받기 ---------- */
   const unpack = (data) => {
@@ -93,9 +94,9 @@
     const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = scene.view;
     return { x, y, w, h };
   };
-  const seats = (outer, inner, kind) => {
+  const seats = (outer, inner, kind, reel) => {
     const [from, to] = [seat(outer, 'exit', kind), seat(inner, 'enter', kind)];
-    const [first, last] = places.has(outer.el) ? [0, 6] : places.has(inner.el) ? [kind === 'tall' ? 26 : CUT, 35] : [0, 35];   // 세로 그림은 물건이 화면 안에 다 들어온 뒤에 자리를 줄인다
+    const [first, last] = places.has(outer.el) ? [0, 6] : places.has(inner.el) ? [to?.since ?? (kind === 'tall' ? 26 : half(reel)), reel.frames.length - 1] : [0, reel.frames.length - 1];   // 세로 그림은 물건이 화면 안에 다 들어온 뒤에 자리를 줄인다
     return from && to ? { from, to, first, last, W: outer.stage.offsetWidth, H: outer.stage.offsetHeight } : null;
   };
   const spot = ({ from, to, first, last }, at) => {
@@ -103,9 +104,10 @@
     const k = t * t * (3 - 2 * t);
     return ['x', 'y', 'w', 'h'].map((key) => from[key] + (to[key] - from[key]) * k);
   };
-  /* 자리가 화면보다 좁으면 남는 옆을, 그림의 맨 가장자리(하늘과 구름)를 거울처럼 번갈아 뒤집어 채운다 */
+  /* 자리가 화면보다 좁거나 낮으면 남는 옆과 위아래를, 그림의 맨 가장자리(하늘, 구름, 종이)를 거울처럼 번갈아 뒤집어 채운다 */
   const EDGE = { wide: 0.18, tall: 0.05 };   // 거울로 쓸 가장자리의 너비(그림 너비에 견준 값). 이보다 안쪽에는 물건이 있다
-  const spread = (pen, picture, [x, y, w, h], wide) => {
+  const BAND = 0.08;                         // 위아래에 거울로 쓸 띠의 높이(그림 높이에 견준 값)
+  const spread = (pen, picture, [x, y, w, h], wide, tall) => {
     const edge = w > h ? EDGE.wide : EDGE.tall;
     const strip = w * edge;
     const cut = picture.width * edge;
@@ -118,6 +120,17 @@
     };
     for (let i = 1, left = x - strip; left > -strip; i += 1, left -= strip) lay(0, left, i % 2 === 1);
     for (let i = 1, left = x + w; left < wide; i += 1, left += strip) lay(picture.width - cut, left, i % 2 === 1);
+    const band = h * BAND;
+    const row = picture.height * BAND;
+    const stack = (from, top, turned) => {
+      pen.save();
+      pen.translate(x, top + (turned ? band : 0));
+      if (turned) pen.scale(1, -1);
+      pen.drawImage(picture, 0, from, picture.width, row, 0, 0, w, band + 1 / 2);
+      pen.restore();
+    };
+    for (let i = 1, top = y - band; top > -band; i += 1, top -= band) stack(0, top, i % 2 === 1);
+    for (let i = 1, top = y + h; top < tall; i += 1, top += band) stack(picture.height - row, top, i % 2 === 1);
     pen.drawImage(picture, x, y, w, h);
   };
   const show = (scene, { reel, place }, at, opacity) => {
@@ -126,7 +139,7 @@
     const picture = nearest(reel, here);
     film.box.style.opacity = picture ? opacity.toFixed(3) : 0;
     if (!picture) return;
-    const next = here !== CUT ? reel.frames[here + 1]?.picture : null;
+    const next = here !== half(reel) ? reel.frames[here + 1]?.picture : null;
     const part = next && picture === reel.frames[here].picture ? Math.min(1, Math.max(0, (at - here - 0.2) / 0.6)) : 0;   // 넘어가는 동안만 두 장을 섞는다
     const { canvas, pen } = film;
     const sharp = picture.width / Math.min(place.from.w, place.to.w);
@@ -135,10 +148,10 @@
     const where = spot(place, at);
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
     pen.globalAlpha = 1;
-    spread(pen, picture, where, place.W);
+    spread(pen, picture, where, place.W, place.H);
     if (part) {
       pen.globalAlpha = part;
-      spread(pen, next, where, place.W);
+      spread(pen, next, where, place.W, place.H);
     }
   };
   const hide = (scene) => { if (scene.film) scene.film.box.style.opacity = 0; };
@@ -148,13 +161,13 @@
     const name = pick(outer, inner);
     const ready = reels.get(name)?.frames ? reels.get(name) : null;
     if (!joins.has(outer)) {
-      const place = ready && seats(outer, inner, art(outer) || art(inner));
+      const place = ready && seats(outer, inner, art(outer) || art(inner), ready);
       joins.set(outer, { reel: place ? ready : null, place });   // 도중에 방식이 바뀌지 않게 처음에 정한다
       if (!ready) load(name);
     }
     const join = joins.get(outer);
     if (!join.reel) return false;
-    join.place ??= seats(outer, inner, art(outer) || art(inner));
+    join.place ??= seats(outer, inner, art(outer) || art(inner), join.reel);
     if (!join.place) { clear(outer, inner); return false; }
     if (ready) join.reel = ready;
     else load(name);
@@ -166,12 +179,14 @@
     }
     const flow = t * (join.reel.frames.length - 1);
     const at = join.still ? Math.round(flow) : flow;   // 멈추면 두 장이 겹쳐 보이지 않게 한 장에 맞춘다
-    const passed = at > CUT + 0.5;
+    const cut = half(join.reel);
+    const passed = at > cut + 0.5;
     open(join.reel, Math.floor(at));
-    show(passed ? inner : outer, join, passed ? Math.max(at, CUT + 1) : Math.min(at, CUT), Math.min(1, passed ? (1 - t) / BLEND : t / BLEND));
+    show(passed ? inner : outer, join, passed ? Math.max(at, cut + 1) : Math.min(at, cut), Math.min(1, passed ? (1 - t) / BLEND : t / BLEND));
     hide(passed ? outer : inner);
-    if (passed) hidden.delete(inner);
-    else hidden.add(inner);
+    hidden.delete(passed ? inner : outer);
+    if (!passed) hidden.add(inner);
+    else if (outer.el.dataset.leave === 'out') hidden.add(outer);   // 빠져나오는 장면(8번)은 다음 장면보다 위에 있다
     return true;
   };
   /* 이음이 끝났거나 멀어졌다 */
@@ -180,8 +195,7 @@
     const { reel, timer } = joins.get(outer);
     clearTimeout(timer);
     joins.delete(outer);
-    hidden.delete(inner);
-    [outer, inner].forEach(hide);
+    [outer, inner].forEach((scene) => { hidden.delete(scene); hide(scene); });
     if (reel) open(reel, outer.now.out >= 1 ? reel.frames.length - 1 : 0);
   };
 

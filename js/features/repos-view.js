@@ -93,9 +93,9 @@
     retry();
   });
 
-  /* 가까이 왔을 때 한 번만 부른다 */
-  const near = new IntersectionObserver(([{ isIntersecting }]) => {
-    if (!isIntersecting) return;
+  /* 가까이 왔을 때 한 번만 부른다. 새로고침하면 "멀다"와 "가깝다"가 한꺼번에 오기도 하니 모두 본다 */
+  const near = new IntersectionObserver((seen) => {
+    if (!seen.some(({ isIntersecting }) => isIntersecting)) return;
     near.disconnect();
     load();
   }, { rootMargin: '100% 0px' });
