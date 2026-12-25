@@ -43,6 +43,7 @@
   let place = null;                     // 이음이 시작될 때 잰 자리. null이면 다시 잰다
   let paper = null;                     // 찍어 둔 9번
   let desk = null;                      // 찍어 둔 10번
+  let bare = null;                      // 찍어 둔 10번에서 필름에 비친 이름을 뺀 것. 세로 그림이 화면보다 좁을 때만 쓴다
   let soft = null;                      // 끝을 비운 그림을 만드는 캔버스
 
   /* ---------- 묶음 ---------- */
@@ -104,13 +105,16 @@
   };
   /* 끝의 장들은 진짜 10번을 렌즈에 맞춰 밑에 깔고, 화면 안에 들어온 그림의 끝을 서서히 비운다 */
   const under = (at, [x, y, w]) => {
-    desk ??= reel.classList.contains('ready') ? copy(Site.reel.shoot()) : null;
+    const { W, H, end, lens: [lx, ly, lr] } = place;
+    if (!desk && reel.classList.contains('ready')) {
+      if (form === TALL && (end[0] > 0 || end[0] + end[2] < W)) bare = copy(Site.reel.shoot(true));   // 비운 옆으로 이름 조각이 비치지 않게
+      desk = copy(Site.reel.shoot());
+    }
     if (!desk) return false;
-    const { W, H, lens: [lx, ly, lr] } = place;
     const [cx, cy, r] = form.lens[at - LAND];
     const scale = w / form.size[0];
     const k = r * scale / lr;
-    pen.drawImage(desk, x + cx * scale - lx * k, y + cy * scale - ly * k, W * k, H * k);
+    pen.drawImage(bare ?? desk, x + cx * scale - lx * k, y + cy * scale - ly * k, W * k, H * k);
     return true;
   };
   /* 10번의 렌즈에 다른 작품이 와 있으면 그 작품에서 첫 작품으로 서서히 바뀐다 */
@@ -185,7 +189,7 @@
     return Boolean(pictures.frames[at].picture);
   };
   /* 다 지나가면 찍어 둔 것을 내려놓고, 다음에 쓸 끝의 그림만 풀어 둔다 */
-  const forget = () => { place = paper = desk = soft = null; };
+  const forget = () => { place = paper = desk = bare = soft = null; };
   const rest = (t) => {
     forget();
     const pictures = pack();

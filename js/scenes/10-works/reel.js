@@ -138,7 +138,7 @@
   };
   const stops = root.appendChild(Object.assign(document.createElement('div'), { className: 'reel-stops', ariaHidden: 'true' }));
   const step = () => form.pitch * form.r / PER * place().s;   // 필름 한 칸이 화면에서 차지하는 길이
-  const draw = (part = 1) => {                // part: 선명함(1이면 화면의 점 그대로)
+  const draw = (part = 1, bare = false) => {  // part: 선명함(1이면 화면의 점 그대로), bare: 필름에 비친 이름 없이
     const dark = isDark(), time = night > .5 ? 'night' : 'day';
     if (!gl || !artReady || !tex[`${form.key}-u`] || !(has('day') || has('night'))) return;
     const ratio = Math.min(devicePixelRatio || 1, 3, Math.sqrt(6.2e6 / (stage.clientWidth * stage.clientHeight))) * part, w = Math.round(stage.clientWidth * ratio), h = Math.round(stage.clientHeight * ratio);
@@ -148,13 +148,13 @@
     const at = pos + slip, base = Math.round(at);
     gl.uniform2f(U.view, w, h); gl.uniform2f(U.mid, p.x * ratio, p.y * ratio); gl.uniform1f(U.s, p.s * ratio); gl.uniform2fv(U.halfs, form.half); gl.uniform2fv(U.pic, form.pic);
     gl.uniform1f(U.mag, form.mag); gl.uniform4fv(U.eye, form.eye); gl.uniform2fv(U.note, NOTE); gl.uniform4f(U.soft, form.r * BIG * form.far[0], form.r * BIG * form.far[1], 2.3, form.r * BIG);
-    gl.uniform4f(U.beam, (p.y - p.r - Math.max(23, .14 * p.r)) * ratio, .98 * Math.min(stage.clientWidth, 2.3 * p.r) * ratio, step() * ratio, BEAM / 768); gl.uniform1f(U.pitch, form.pitch); gl.uniform1f(U.edge, form.edge); gl.uniform1f(U.pos, at); gl.uniform1i(U.tall, form === TALL); gl.uniform3f(U.lens, lens.x, lens.y, lens.z);
+    gl.uniform4f(U.beam, bare ? -1e5 : (p.y - p.r - Math.max(23, .14 * p.r)) * ratio, .98 * Math.min(stage.clientWidth, 2.3 * p.r) * ratio, step() * ratio, BEAM / 768); gl.uniform1f(U.pitch, form.pitch); gl.uniform1f(U.edge, form.edge); gl.uniform1f(U.pos, at); gl.uniform1i(U.tall, form === TALL); gl.uniform3f(U.lens, lens.x, lens.y, lens.z);
     gl.uniform1f(U.night, night); gl.uniform1f(U.hot, hover);
     gl.uniform1iv(U.order, Array.from({ length: 12 }, (_, i) => at_(base + i - 6)));
     gl.drawArrays(gl.TRIANGLES, 0, 3); root.classList.add('ready');
   };
 
-  Site.reel.shoot = () => { draw(); return canvas; };   // 11번으로 넘어가는 전환이 지금 렌즈에 보이는 작품을 찍어 쓴다
+  Site.reel.shoot = (bare) => { draw(1, bare); return canvas; };   // 옆 장면으로 넘어가는 전환이 지금 렌즈에 보이는 작품을 찍어 쓴다. 이름 없이(bare) 찍었으면 바로 한 번 더 찍어 되돌릴 것
 
   /* ---------- 필름의 순서 ---------- */
   const at_ = (k) => form === TALL ? now[mod(k, now.length)] : (k >= cut ? now[mod(k - cut, now.length)] : old[mod(k, old.length)]);
