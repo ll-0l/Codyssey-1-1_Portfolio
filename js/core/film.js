@@ -54,7 +54,7 @@
   const art = ({ view }) => (view ? getComputedStyle(view).getPropertyValue('--art').trim() || 'wide' : '');
   const pick = (outer, inner) => {
     const { film, filmSets = '' } = outer.el.dataset;
-    if (!film) return '';
+    if (!film || navigator.connection?.saveData) return '';   // 데이터 절약을 켠 기기에는 받게 하지 않고 portal.js로 잇는다
     const [from, to] = [art(outer), art(inner)];
     if (from && to && from !== to) return '';          // 두 장면의 그림 모양이 다르면 이을 수 없다
     const kind = `${from || to}-${Site.theme.dark ? 'night' : 'day'}`;
@@ -78,6 +78,15 @@
       Site.stage.redraw();
     });
   });
+  /* 한 이음의 묶음들 가운데 name만 첫머리(지나왔으면 끝)를 풀어 두고, 나머지는 내려놓는다. name이 ''이면 모두 내려놓는다 */
+  const keep = (film, kinds, name, passed) => {
+    const busy = [...joins.values()].map(({ reel }) => reel);
+    kinds.map((kind) => reels.get(`${film}-${kind}`)).forEach((reel) => {
+      if (!reel?.frames || busy.includes(reel)) return;
+      if (reel.name !== name) open(reel, NONE);
+      else open(reel, passed ? reel.frames.length - 1 : 0);
+    });
+  };
   const nearest = ({ frames }, here) => {
     for (let far = 0; far <= AHEAD; far += 1) {
       const frame = [frames[here - far], frames[here + far]].find((one) => one?.picture);
@@ -290,7 +299,6 @@
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    if (navigator.connection?.saveData) return;   // 데이터 절약을 켠 기기에는 받게 하지 않는다
     const all = [...document.querySelectorAll('.scene')].map((el) => ({ el, view: el.querySelector('.view') }));
     /* 가까이 오면 받고, 이어서 그다음 이음까지 미리 받는다. 빨리 내려가도 기다리지 않게 한다 */
     const ahead = () => all.forEach((scene, i) => {
@@ -299,18 +307,10 @@
         if (all[i + 2]) load(pick(all[i + 1], all[i + 2]));
       });
     });
-    /* 지금 쓸 묶음의 첫머리(지나왔으면 끝)만 풀어 두고, 쓰지 않는 낮밤과 모양의 묶음은 내려놓는다. use가 false면 모두 내려놓는다 */
+    /* 지금 쓸 묶음만 풀어 둔다. use가 false면(멀어졌으면) 모두 내려놓는다 */
     const tidy = (scene, i, use = true) => {
       const { film, filmSets = '' } = scene.el.dataset;
-      if (!film || !all[i + 1]) return;
-      const name = use ? pick(scene, all[i + 1]) : '';
-      const passed = scene.el.getBoundingClientRect().bottom < innerHeight;
-      const busy = [...joins.values()].map(({ reel }) => reel);
-      filmSets.split(' ').map((kind) => reels.get(`${film}-${kind}`)).forEach((reel) => {
-        if (!reel?.frames || busy.includes(reel)) return;
-        if (reel.name !== name) open(reel, NONE);
-        else open(reel, passed ? reel.frames.length - 1 : 0);
-      });
+      if (film && all[i + 1]) keep(film, filmSets.split(' '), use ? pick(scene, all[i + 1]) : '', scene.el.getBoundingClientRect().bottom < innerHeight);
     };
     all.forEach((scene, i) => Site.stage.far(scene.el, () => tidy(scene, i, false), () => tidy(scene, i)));
     /* 낮밤이나 화면 모양이 바뀌면 쓸 묶음도 바뀐다. 다음 이음에서 멈칫하지 않게 바로 받는다 */
@@ -322,5 +322,5 @@
 
   Site.film = { draw, clear, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
   /* 붙어 있지 않은 장면을 잇는 9→10(js/scenes/09-skills/pull.js)과 10→11(js/scenes/10-works/wind.js)도 같은 묶음을 같은 방법으로 받고 풀어 쓴다 */
-  Site.film.strip = { load, open, nearest, spread, get: (name) => reels.get(name) };
+  Site.film.strip = { load, open, keep, nearest, spread, get: (name) => reels.get(name) };
 })();

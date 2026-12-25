@@ -19,7 +19,8 @@
   /* 그림 밖은 10번의 진짜 화면을 찍어 이어 그린다. 장마다 테의 크기와, 화면 끝에서 그림 끝까지 필름이 남은 길이.
      처음 두 장(BEFORE)은 10번과 같은 모습이라, 그림 대신 찍어 둔 화면을 그대로 보인다 */
   const BEFORE = 2;
-  const SPOT = [[608, 733, 287], [608, 617, 253]];   // 세로 그림에서 창에서 든 둥근 빛의 자리와 반지름: 9번 장까지, 25번 장부터
+  /* 세로 그림에서 창에서 든 둥근 빛: 가운데의 x와 가장자리가 번지는 폭, 그리고 9번 장(까지)부터 25번 장(부터)까지 장마다 잰 가운데의 y와 반지름 */
+  const SPOT = { x: 607, soft: 19, at: [[733, 298], [730, 296], [721, 293], [716, 291], [710, 289], [699, 285], [694, 283], [688, 281], [676, 276], [670, 274], [658, 270], [653, 268], [648, 266], [637, 262], [631, 261], [624, 259], [617, 258]] };
   /* 그 빛의 색과 위아래 벽의 색: 9번 장까지, 25번 장부터 */
   const GLOW = {
     day: { top: [[205, 123, 128], [188, 111, 121]], foot: [[202, 123, 129], [206, 130, 138]], light: [[232, 191, 155], [240, 209, 162]] },
@@ -56,6 +57,7 @@
   Site.works.ready.then((all) => { works = all; }).catch(() => {});
   const last = () => works[work()]?.id;
   const load = () => strip.load(name());
+  const keep = (use) => strip.keep('1011', sets, use ? name() : '', reel.getBoundingClientRect().bottom < innerHeight);   // 쓸 묶음만 풀어 둔다. use가 false면 모두 내려놓는다
 
   /* ---------- 재기 ---------- */
   const spot = (el, home) => {          // 나타나기(translate)와 상관없는 제자리
@@ -164,7 +166,7 @@
     const scale = w / ART.tall.size[0];
     const k = clamp((at - 9) / 16);
     const mix = (one, two, clear = '') => `rgb(${one.map((value, i) => Math.round(value + (two[i] - value) * k)).join()}${clear})`;
-    const [cx, cy, r] = SPOT[0].map((value, i) => (value + (SPOT[1][i] - value) * k) * scale);
+    const [cx, cy, r, blur] = [SPOT.x, ...SPOT.at[Math.round(k * 16)], SPOT.soft].map((value) => value * scale);
     const reach = Math.sqrt(r * r - (w * 0.95 - cx) ** 2) + 30 * scale;   // 뒤집어 늘인 띠에서 빛이 닿는 위아래
     const [left, wide] = [x + w - 1, place.W - x - w + 1];
     if (wide <= 1) return;
@@ -174,8 +176,8 @@
     wall.addColorStop(1, mix(...foot));
     pen.fillStyle = wall;
     pen.fillRect(left, y + cy - reach, wide, reach * 2);
-    const round = pen.createRadialGradient(x + cx, y + cy, 0, x + cx, y + cy, r + 5 * scale);
-    round.addColorStop(1 - 10 * scale / r, mix(...light));
+    const round = pen.createRadialGradient(x + cx, y + cy, 0, x + cx, y + cy, r + blur / 2);
+    round.addColorStop((r - blur / 2) / (r + blur / 2), mix(...light));
     round.addColorStop(1, mix(...light, ',0'));
     pen.fillStyle = round;
     pen.fillRect(left, y + cy - reach, wide, reach * 2);
@@ -314,5 +316,5 @@
     if (pictures) strip.open(pictures, t ? LAST : 0);
   };
 
-  Site.windArt = { canvas, draw, rest, forget, load, get ready() { return Boolean(pack()); } };
+  Site.windArt = { canvas, draw, rest, forget, load, keep, get ready() { return Boolean(pack()); } };
 })();

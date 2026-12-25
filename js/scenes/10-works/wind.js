@@ -77,8 +77,10 @@
   const get = () => { if (!calm.matches && !navigator.connection?.saveData) art.load(); };
   Site.stage.near(reel, () => {
     get();
-    document.addEventListener('site:theme', get);
-    upright.addEventListener('change', get);
+    const turn = () => { get(); art.keep(true); };
+    document.addEventListener('site:theme', turn);
+    upright.addEventListener('change', turn);
+    Site.stage.far(reel, () => art.keep(false), () => art.keep(true));
   });
   Site.stage.size(() => { art.forget(); if (t > 0 && t < 1) ask(); });
   addEventListener('scroll', ask, { passive: true });

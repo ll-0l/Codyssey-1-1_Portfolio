@@ -54,6 +54,7 @@
   };
   const pack = () => { const one = strip.get(name()); return one?.frames ? one : null; };   // 다 받은 묶음만
   const load = () => strip.load(name());
+  const keep = (use) => strip.keep('910', sets, use ? name() : '', skills.getBoundingClientRect().bottom < innerHeight);   // 쓸 묶음만 풀어 둔다. use가 false면 모두 내려놓는다
 
   /* ---------- 재기와 찍기 ---------- */
   const lens = () => {
@@ -196,5 +197,5 @@
     if (pictures) strip.open(pictures, t ? LAST : 0);
   };
 
-  Site.pullArt = { canvas, draw, rest, forget, load, get ready() { return Boolean(pack()); } };
+  Site.pullArt = { canvas, draw, rest, forget, load, keep, get ready() { return Boolean(pack()); } };
 })();
