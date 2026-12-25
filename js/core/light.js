@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const fixed = document.querySelectorAll('[data-nav], .up');
-  const left = ['toggle-l', 'round-day-l', 'round-night-l'];
+  const left = ['toggle-l', 'round-day-l', 'round-night-l', 'name-day-l', 'name-night-l'];
   let ready = null;
 
   /* 왼쪽 빛 그림을 다 받은 뒤에 바꿔야 단추가 잠깐 비지 않는다 */
@@ -12,13 +12,17 @@
     picture.src = `ui/img/${name}.webp`;
     return picture.decode().catch(() => {});
   })));
-  const here = () => document.getElementById(document.body.dataset.section)?.dataset.light === 'left';
+  /* 메뉴를 펼치면 머리글의 단추가 오른쪽 빛을 받는 표지 위에 놓인다 */
+  const head = document.querySelector('[data-nav]');
+  const here = () => !head?.classList.contains('open') && document.getElementById(document.body.dataset.section)?.dataset.light === 'left';
   const turn = async () => {
     if (here()) await load();
     fixed.forEach((node) => (here() ? node.setAttribute('data-light', 'left') : node.removeAttribute('data-light')));
   };
 
   document.querySelectorAll('section[data-light="left"]').forEach((section) => Site.stage.near(section, load));
-  new MutationObserver(turn).observe(document.body, { attributes: true, attributeFilter: ['data-section'] });
+  const watch = new MutationObserver(turn);
+  watch.observe(document.body, { attributes: true, attributeFilter: ['data-section'] });
+  if (head) watch.observe(head, { attributes: true, attributeFilter: ['class'] });
   turn();
 })();

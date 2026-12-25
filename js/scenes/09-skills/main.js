@@ -10,8 +10,14 @@
 
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight; const k = W / H < 1 ? 'p' : 'd'; b = fit(SCENES[k], W, H); top = b.y; scene = room(SCENES[k], b, W, H, Skills.safe); settle();
-    Shade.place(scene); if (k !== key) { key = k; if (gl) Light.load(k, Theme.dark); } if (gl) Light.resize(b, W, H);
+    Shade.place(scene); if (k !== key) { key = k; if (gl) Light.load(k, Theme.dark); } if (gl) Light.resize(b, W, H); else still();
   }
+  /* 빛을 그릴 수 없는 브라우저에서는 종이 그림 위에 유리 ㅇ 두 개를 제자리에 얹는다 */
+  const still = () => {
+    const set = (name, value) => stage.style.setProperty(name, `${value}px`), { w, h, rings } = SCENES[key];
+    set('--px', b.x); set('--py', top); set('--pw', w * b.k); set('--ph', h * b.k);
+    rings.forEach((r, i) => { set(`--x${i}`, b.x + r[6] * b.k); set(`--y${i}`, top + r[7] * b.k); set(`--s${i}`, r[8] * b.k); });
+  };
   /* 역량 글은 화면이 다 내려간 자리를 기준으로 놓는다 */
   const settle = () => Skills.place(scene, { ...b, y: top - scene.pan * b.k }, W, H);
   const at = e => [(e.clientX - b.x) / b.k, (e.clientY - top) / b.k];

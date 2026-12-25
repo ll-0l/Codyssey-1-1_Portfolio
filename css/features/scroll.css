@@ -35,57 +35,51 @@ main > section:focus,
   outline: none;
 }
 
-/* 맨 위로: 300px을 넘으면 나온다. 휴대폰에서는 그림을 가리지 않게 메뉴 띠 안 토글 왼쪽에 화살표만 둔다 */
+/* 맨 위로(평가용): 300px을 넘으면 화면 아래에서 스르륵 올라온다 */
 .up {
   --d: 44px;
   position: fixed;
   z-index: 30;
-  top: calc(var(--head) + 10px);
-  right: calc(var(--side) - 10px);
+  right: var(--side);
+  bottom: 16px;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(16px);
-  transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity .3s, visibility .3s;
+  transform: translateY(44px);
+  transition: transform .9s cubic-bezier(.2,.7,.2,1), opacity .6s, visibility .6s;
 }
 .up.on {
   opacity: 1;
   visibility: visible;
   transform: none;
 }
-@media (min-width:360px) and (max-width:767px) {
-  .up {
-    --icon: 20px;
-    z-index: 41;
-    top: 8px;
-    right: calc(var(--side) + 129px);
-    background: none;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    color: var(--ink);
-  }
-  .up::before {
-    display: none;
-  }
-  .site.open~.up {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
 @media (min-width:768px) {
   .up {
     --d: 48px;
-    top: auto;
-    right: 16px;
     bottom: 32px;
   }
-  /* 돋보기 화면에서는 아래의 거르기 버튼을, 마지막 화면에서는 아래의 버튼들을 비켜 선다 */
-  .site.bare~.up {
-    bottom: calc(5.4vh + 72px);
+}
+/* 돋보기 화면에서는 아래의 거르기 버튼을 비켜 선다. 마지막 화면에서는 꼬리글이 올라온 만큼 함께 올라가고, 휴대폰에서는 버튼 두 개 위에 선다 */
+.site.bare~.up {
+  bottom: calc(5.4vh + 72px);
+}
+[data-section="contact"] .site~.up {
+  bottom: calc(32px + var(--lift,0px));
+}
+@media (max-width:767px) {
+  [data-section="contact"] .site~.up {
+    bottom: calc(108px + var(--lift,0px));
   }
-  [data-section="contact"] .up {
-    top: calc(var(--head) + 16px);
-    bottom: auto;
+}
+/* 메뉴를 펼쳤을 때는 물러난다. 넓지 않은 화면에서는 카세트를 꾸미거나 메일을 쓰는 동안에도 자리를 비운다 */
+.site.open~.up {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (max-width:1199px) {
+  :root:has(#contact.made) .up,
+  :root:has(#end-mail:not([hidden])) .up {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 @media (prefers-reduced-motion:reduce) {

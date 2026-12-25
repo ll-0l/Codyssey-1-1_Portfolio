@@ -1,0 +1,63 @@
+/* 7번 물레 위에서 자라는 세계. 움직이는 그림(WebGL)은 정지 그림 위에 얹고, 준비되기 전이나 못 쓸 때는 정지 그림이 남는다 */
+#scene-7 {
+  --hold: 1.6;
+}
+#scene-7 .view {
+  --fx: .6;
+  --fy: .1;
+}
+#seven-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#scene-7.live #seven-view {
+  opacity: 1;
+}
+#scene-7.live .stage:not(.wait) #seven-view {
+  pointer-events: auto;
+}
+#seven-view.alive {
+  cursor: pointer;
+}
+#seven-view.touchable {
+  cursor: grab;
+}
+#seven-view.touchable:active {
+  cursor: grabbing;
+}
+#seven-view:focus-visible {
+  outline: 3px solid #ffcf4d;
+  outline-offset: -8px;
+}
+#scene-7 .line {
+  pointer-events: none;
+}
+#seven-again {
+  position: absolute;
+  right: var(--side);
+  bottom: calc(24px + 100lvh - 100svh);
+  opacity: calc(1 - var(--o) * 6);
+}
+#seven-again[hidden] {
+  display: none;
+}
+@media (max-aspect-ratio: 4/5) {
+  #scene-7 .view {
+    --fx: .5;
+    --fy: .12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #seven-view,
+  #seven-again {
+    display: none;
+  }
+}

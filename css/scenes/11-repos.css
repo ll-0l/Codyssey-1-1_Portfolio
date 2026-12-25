@@ -1,0 +1,5 @@
+/* 11번 카세트: GitHub 링크와 저장소 목록이 놓이는 자리. 책상과 카세트의 모양은 css/features/repos.css */
+.repos-area {
+  margin-inline: var(--side);
+  padding-bottom: 96px;
+}

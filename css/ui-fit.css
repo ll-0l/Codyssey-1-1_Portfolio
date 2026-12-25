@@ -9,15 +9,7 @@
 .ui-tag {
   font-family: var(--font);
 }
-/* 맨 위로 단추는 어디서나 44px 판. 휴대폰에서는 머리글 안, 토글 왼쪽에 놓인다(css/features/scroll.css) */
-.ui-round.up {
-  --d: 44px;
-}
-.ui-round.up::before {
-  display: block;
-}
-@media (min-width: 360px) and (max-width: 767px) {
-  .ui-round.up {
-    right: calc(var(--side) + 136px);
-  }
+/* 이름표는 왼쪽 끝에, 토글과 메뉴 단추는 오른쪽 끝에 */
+.site .ui-name {
+  margin-right: auto;
 }

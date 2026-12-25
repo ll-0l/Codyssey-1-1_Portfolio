@@ -8,34 +8,19 @@
   initial-value: 0;
 }
 
-/* 메뉴 안 하늘의 색과 빛. 값은 메뉴와-작품목록/v06과 같다.
-   --span은 그림 너비가 해(달) 반지름의 몇 배인지, --spill은 해와 달에서 구름 앞면으로 넘어오는 빛 */
+/* 띠의 유리색, 뒤 화면을 가라앉히는 색(--mist), 해와 달 둘레의 빛(--shine) */
 :root {
   --veil: rgba(249,233,214,.62), rgba(249,233,214,.46);
   --veil-lip: rgba(255,246,226,.62);
   --film: url(../../images/features/film.png) 0 0/256px;
-  --air: #0e4c8b, #12549a 48%, #2b70ae 62%, #7ba6ca 76%, #b9ccd3 90%;
-  --say: #fff;
-  --say-low: #1d1a4d;
   --mist: rgba(29,26,77,.38);
-  --air-lip: rgba(255,255,255,.55);
-  --orb: url(../../images/features/sun.webp);
-  --span: 9;
-  --spill: rgba(255,243,219,0.810) 0%, rgba(255,243,219,0.789) 10%, rgba(255,242,217,0.752) 16%, rgba(255,241,213,0.620) 20%, rgba(255,237,205,0.336) 24%, rgba(255,232,196,0.158) 28%, rgba(255,232,197,0.087) 33%, rgba(255,232,200,0.041) 40%, rgba(255,233,204,0.017) 50%, rgba(255,233,204,0.008) 62%, rgba(255,233,204,0.001) 78%, rgba(0,0,0,0.000) 100%;
-  --puff: url(../../images/features/cloud-day.webp);
+  --shine: rgba(255,206,122,.62) 32%, rgba(255,208,128,.26) 46%, rgba(255,214,140,.08) 68%, rgba(255,214,140,0);
 }
 [data-theme="dark"] {
   --veil: rgba(26,20,70,.66), rgba(26,20,70,.48);
   --veil-lip: rgba(255,214,160,.26);
-  --air: #070d2a, #081437 50%, #0b2558 76%, #0e2c62;
-  --say: #fff1da;
-  --say-low: #fff1da;
   --mist: rgba(6,4,26,.58);
-  --air-lip: rgba(255,220,170,.4);
-  --orb: url(../../images/features/moon.webp);
-  --span: 6;
-  --spill: rgba(255,218,182,0.534) 0%, rgba(255,217,181,0.519) 10%, rgba(255,217,178,0.484) 16%, rgba(255,216,179,0.394) 20%, rgba(255,222,203,0.178) 24%, rgba(245,232,255,0.072) 28%, rgba(186,199,255,0.042) 33%, rgba(134,171,255,0.022) 40%, rgba(124,165,255,0.010) 50%, rgba(124,165,255,0.003) 62%, rgba(124,165,255,0.000) 78%, rgba(0,0,0,0.000) 100%;
-  --puff: url(../../images/features/cloud-night.webp);
+  --shine: rgba(255,208,146,.42) 32%, rgba(255,208,146,.17) 46%, rgba(255,208,146,.05) 68%, rgba(255,208,146,0);
 }
 
 /* 위쪽 띠: 60px 넘게 내려가면 뒤 장면의 색이 비치는 뿌연 유리가 생긴다 */
@@ -48,7 +33,7 @@
   align-items: center;
   gap: 12px;
   height: var(--head);
-  padding: 0 calc(var(--side) - 10px) 0 var(--side);
+  padding: 0 var(--side);
 }
 .site::before {
   content: "";
@@ -78,26 +63,17 @@
 :root:has(#end-mail:not([hidden])) .site:not(.open) {
   top: calc(var(--lift,0px)*-1);
 }
-@media (max-width:767px) {
-  :root:has(#end-mail:not([hidden])) .up {
-    translate: 0 calc(var(--lift,0px)*-1);
-  }
-}
-.logo {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
+/* 이름표는 왼쪽 끝에, 토글과 메뉴 단추는 오른쪽 끝에 */
+[data-nav-logo] {
   margin-right: auto;
-  font: 500 14px/22px var(--mono);
-  letter-spacing: .04em;
-  white-space: nowrap;
 }
 .lines {
   --d: 44px;
 }
 
-/* 접이식 메뉴: 접혀 있다가 오른쪽에서 왼쪽으로 하늘 한 폭이 펼쳐진다 */
+/* 접이식 메뉴: 접혀 있다가 오른쪽에서 왼쪽으로 옛 동화책의 천 표지가 펼쳐진다. 모양은 메뉴와-작품목록/v07과 같다.
+   천에 눌러 찍는 법은 공용 부품(ui-print)과 같고, 구름과 홈, 해와 달은 같은 빛으로 찍은 그림이다.
+   --row는 낱말 한 줄의 높이, --unit은 그 1/92. 홈과 해, 달의 크기가 모두 여기서 나온다. --at은 해와 달이 있는 자리(0~3) */
 .scrim {
   position: fixed;
   inset: 0;
@@ -105,7 +81,7 @@
   background: var(--mist);
   opacity: 0;
   visibility: hidden;
-  transition: opacity .5s, visibility 0s .5s;
+  transition: opacity .5s,visibility 0s .5s;
   touch-action: none;
 }
 .scrim.active {
@@ -116,28 +92,27 @@
 .menu {
   --wide: min(500px,100vw - 44px);
   --row: clamp(50px,10svh,92px);
-  --pad: clamp(26px,8vw,44px);
+  --pad: clamp(24px,6.7vw,50px);
   --first: calc(var(--head) + clamp(6px,4.5svh,44px));
-  /* 해와 달: 반지름과, 메뉴 오른쪽 끝에서 가운데까지의 거리. 접혀 있을 때는 구름 뒤에 져 있다.
-     가장 긴 첫 이름 옆에서는 오른쪽 끝에 살짝만 걸치고, 아래로 가면서 안으로 들어온다 */
-  --r: clamp(44px,7.6svh,70px);
-  --orb-x: calc(var(--r)*(.42 - .8*max(0,1 - var(--at))));
-  --orb-y: calc(var(--first) + var(--row)*(var(--at) + .5));
-  --at: 3.6;
+  --corner: 36px;
+  --unit: calc(var(--row)/92);
+  --at: 3.2;
   position: fixed;
   inset: 0 0 0 auto;
   z-index: 2;
   width: var(--wide);
-  color: var(--say);
+  box-shadow: -20px 8px 56px -10px var(--cast);
+  border-radius: var(--corner) 0 0 var(--corner);
+  color: var(--ui-ink);
   visibility: hidden;
-  transform: translateX(calc(100% + 24svh));
-  transition: transform .55s cubic-bezier(.5,0,.75,.4), visibility 0s .55s, --at 0s .55s;
+  transform: translateX(calc(100% + 24px));
+  transition: transform .55s cubic-bezier(.5,0,.75,.4),visibility 0s .55s,--at 0s .55s;
   overscroll-behavior: contain;
 }
 .menu.active {
   visibility: visible;
   transform: none;
-  transition: transform .8s cubic-bezier(.2,.75,.2,1), --at .9s cubic-bezier(.25,.6,.2,1);
+  transition: transform .8s cubic-bezier(.2,.75,.2,1),--at 1.25s .1s cubic-bezier(.25,.7,.25,1);
 }
 .menu.active[data-at="0"] {
   --at: 0;
@@ -151,59 +126,129 @@
 .menu.active[data-at="3"] {
   --at: 3;
 }
-.menu.active[data-at="4"] {
-  --at: 4;
-}
-.menu::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 36px 0 0 36px;
-  background: linear-gradient(var(--air));
-  box-shadow: inset 1.5px 1px 0 var(--air-lip), -2px 0 5px var(--cast-soft), -22px 0 60px -6px var(--cast);
+.menu.active.settled {
+  transition: --at .75s cubic-bezier(.35,.05,.2,1);
 }
 
-/* 필름 알갱이: 하늘, 해와 달, 구름 위에 한 겹으로 얹어 한 장의 필름으로 묶는다. 글자는 그 위에 있다 */
-.menu::after {
+/* 표지: 도톰한 모서리와 테두리의 눌림선. 낮과 밤의 그림이 겹쳐 넘어간다 */
+.menu .book {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.menu .book::before,
+.menu .book::after,
+.menu .relief i::before,
+.menu .relief i::after,
+.menu .groove::before,
+.menu .groove::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 36px 0 0 36px;
-  background: var(--film);
-  pointer-events: none;
+  opacity: var(--ui-day);
+  transition: opacity .8s;
 }
-/* 해(밤에는 달): data-at 번째 낱말 옆으로 옮겨 간다. 빛만 더하는 그림이라 screen으로 하늘에 섞인다 */
-.orb {
+.menu .book::after,
+.menu .relief i::after,
+.menu .groove::after {
+  opacity: var(--ui-night);
+}
+.menu .book::before,
+.menu .book::after {
+  inset: -10px 0 -10px -14px;
+  border: 0 solid transparent;
+  border-image: url(../../images/features/menu-cover-day.webp) 180 0 180 180/60px 0 60px 60px stretch;
+}
+.menu .book::after {
+  border-image-source: url(../../images/features/menu-cover-night.webp);
+}
+
+/* 큰 ㅇ의 홈: 가운데가 화면 밖에 있어 왼쪽 반만 보인다. 해와 달이 이 홈을 따라 구른다 */
+.menu .groove {
   position: absolute;
-  right: var(--orb-x);
-  top: var(--orb-y);
-  width: calc(var(--r)*var(--span));
-  aspect-ratio: 1;
-  background: var(--orb) center/contain no-repeat;
-  mix-blend-mode: screen;
-  transform: translate(50%,-50%);
-  pointer-events: none;
+  right: calc(var(--unit)*-13);
+  top: calc(var(--first) + var(--unit)*-18);
+  width: calc(var(--unit)*184);
+  aspect-ratio: 184/404;
 }
-.puff {
-  --drop: 9svh;
-  --puff-w: max(100%*1300/1080,62svh*1300/1150);
+.menu .groove::before,
+.menu .groove::after {
+  background: url(../../images/features/menu-groove-day.webp) 0 0/100% 100% no-repeat;
+}
+.menu .groove::after {
+  background-image: url(../../images/features/menu-groove-night.webp);
+}
+
+/* 홈의 가운데는 (232,184), 반지름 170 (줄 높이 92 기준). --at 이 0에서 3으로 가는 동안 원을 따라 자리가 정해진다 */
+.menu .ball {
+  --dy: calc((var(--at) - 1.5)*92);
+  --x: calc(232 - sqrt(max(0,28900 - var(--dy)*var(--dy))));
+  position: absolute;
+  right: calc((171 - var(--x))*var(--unit));
+  top: calc(var(--first) + var(--row)*(var(--at) + .5));
+  width: calc(var(--unit)*116);
+  aspect-ratio: 1;
+  transform: translate(50%,-50%);
+  background: radial-gradient(closest-side,var(--shine));
+}
+.menu .ball::before,
+.menu .ball::after {
+  content: "";
+  position: absolute;
+  width: calc(var(--unit)*44);
+  aspect-ratio: 1;
+  left: calc(var(--unit)*36);
+  top: calc(var(--unit)*36);
+  opacity: var(--ui-day);
+  transition: opacity .8s;
+  background: url(../../images/features/menu-ball-sun.webp) 0 0/100% 100% no-repeat;
+}
+
+/* 달은 가는 거리만큼 돈다. 한 바퀴를 24장으로 찍었다 */
+.menu .ball::after {
+  --f: mod(round(down,var(--at)*21.6,1),24);
+  opacity: var(--ui-night);
+  background: url(../../images/features/menu-ball-moon.webp) calc(var(--f)*100%/23) 0/2400% 100% no-repeat;
+}
+
+/* 천에 돋운 구름: 눌림선 안쪽에만 그림이 있다. 해와 달보다 앞이라 끝 낱말에서는 구름 뒤로 진다. 뒤 구름은 화면이 낮으면 낱말 아래로 물러난다 */
+.menu .relief {
+  --rh: calc((var(--wide) - 12px)*.908);
+  position: absolute;
+  inset: 12px 0 12px 12px;
+  border-radius: 24px 0 0 24px;
+  overflow: hidden;
+}
+.menu .relief i {
   position: absolute;
   right: 0;
-  bottom: calc(var(--drop)*-1);
-  width: var(--puff-w);
-  aspect-ratio: 1300/1150;
-  background: var(--puff) center/contain no-repeat;
-  pointer-events: none;
+  width: 100%;
+  height: var(--rh);
+  transition: transform 1.1s cubic-bezier(.2,.75,.2,1);
 }
-/* 해와 달의 빛이 구름 앞면까지 넘어온다. 구름 모양으로만 비친다 */
-.puff::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  mask: var(--puff) center/100% 100%;
-  background: radial-gradient(circle calc(var(--r)*5.5) at calc(100% - var(--orb-x)) var(--lit-y,calc(100% - var(--drop) - 100svh + var(--orb-y))),var(--spill));
-  mix-blend-mode: screen;
+.menu .relief .back {
+  bottom: min(-4px,100svh - 24px - var(--first) - var(--row)*3.62 - var(--rh)*.861);
+}
+.menu .relief .front {
+  bottom: min(-4px,100svh - 24px - var(--first) - var(--row)*4.1 - var(--rh)*.27);
+}
+.menu:not(.active) .back {
+  transform: translateY(16%);
+}
+.menu:not(.active) .front {
+  transform: translateY(7%);
+}
+.menu .relief .back::before {
+  background: url(../../images/features/menu-clouds-back-day.webp) 0 0/100% 100%;
+}
+.menu .relief .back::after {
+  background: url(../../images/features/menu-clouds-back-night.webp) 0 0/100% 100%;
+}
+.menu .relief .front::before {
+  background: url(../../images/features/menu-clouds-front-day.webp) 0 0/100% 100%;
+}
+.menu .relief .front::after {
+  background: url(../../images/features/menu-clouds-front-night.webp) 0 0/100% 100%;
 }
 
 .menu-in {
@@ -213,7 +258,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: var(--first) var(--pad) max(20px,3svh);
+  padding: var(--first) 14px max(22px,3.4svh) var(--pad);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -230,21 +275,30 @@
   display: flex;
   align-items: center;
   height: var(--row);
-  /* 가장 긴 About Ryeong(글자 크기의 8.3배 너비)이 옆에 뜬 해에 닿지 않는 크기까지만 커진다 */
-  font: 400 min(clamp(31px,5.3svh,46px),(var(--wide) - var(--pad) - var(--r)*.62 - 18px)/8.3)/1 var(--font-title);
-  letter-spacing: -.02em;
   white-space: nowrap;
-  transition: transform .45s cubic-bezier(.2,.7,.2,1);
+  font: 400 min(clamp(30px,5.2svh,46px),(var(--wide) - var(--pad) - var(--unit)*90)/8.4)/1 var(--font-title);
+  letter-spacing: -.04em;
 }
-.menu-list a:hover {
-  transform: translateX(8px);
+
+/* 이름은 천에 눌러 찍은 잉크와 금박. 글자 속은 잉크가 스민 천의 결로 채우고, 빛 반대쪽 턱은 밝고 빛 쪽 벽은 그늘진다 */
+.menu-list a>span {
+  --press: .026em;
+  padding: .18em .1em .18em 0;
+  color: transparent;
+  text-shadow: none;
+  background: url(../../images/features/menu-ink-day.webp) 0 0/160px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(calc(var(--press)*-1) calc(var(--press)*1.25) .3px var(--ui-hi)) drop-shadow(calc(var(--press)*.55) calc(var(--press)*-.8) .4px var(--ui-lo));
+}
+[data-theme="dark"] .menu-list a>span {
+  background-image: url(../../images/features/menu-ink-night.webp);
 }
 .menu-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 26px;
+  gap: 0 min(26px,4.6vw);
   margin: 0;
-  color: var(--say-low);
   font-weight: 600;
 }
 .menu-foot a {
@@ -257,23 +311,11 @@
   text-underline-offset: 5px;
   text-decoration-thickness: 2px;
 }
-[data-theme="dark"] .menu-foot {
-  text-shadow: 0 0 3px #0a1238, 0 0 9px #0a1238;
-}
 .menu :focus-visible {
   outline-color: currentColor;
   outline-offset: 2px;
 }
 
-/* 가로로 눕힌 휴대폰: 구름이 낱말을 덮지 않게 내린다 */
-@media (max-height:520px) {
-  .puff {
-    --lit-y: calc(var(--orb-y) - 46svh);
-    width: 100%;
-    top: 46svh;
-    bottom: auto;
-  }
-}
 @media (min-width:768px) {
   .site {
     --ui-toggle: 40px;
@@ -283,56 +325,12 @@
     --d: 48px;
   }
 }
-@media (min-width:1024px) {
-  .logo {
-    font-size: 16px;
-    line-height: 24px;
-  }
-}
 @media (prefers-reduced-motion:reduce) {
   .site::before,
   .menu,
   .scrim,
-  .menu-list a {
+  .menu .relief i {
     transition-duration: .01ms!important;
     transition-delay: 0s!important;
   }
-}
-
-/* 밤하늘의 별: 필름에 번진 빛점. 메뉴와-작품목록/v06의 css/light.css와 같은 자리와 밝기 */
-[data-theme="dark"] .menu::before {
-  background: radial-gradient(circle at 21.3% calc(var(--first) + var(--row)*5.82),rgba(233,236,255,0.29) 0.40px,rgba(233,236,255,0.15) 1.06px,rgba(233,236,255,0.04) 2.06px,rgba(233,236,255,0.01) 4.5px,transparent 8.1px),
-    radial-gradient(circle at 11.4% calc(var(--first) + var(--row)*5.45),rgba(255,240,216,0.46) 0.38px,rgba(255,240,216,0.23) 1.00px,rgba(255,240,216,0.06) 1.96px,rgba(255,240,216,0.02) 4.3px,transparent 7.7px),
-    radial-gradient(circle at 42.5% calc(var(--first) + var(--row)*-0.23),rgba(255,240,216,0.59) 0.43px,rgba(255,240,216,0.30) 1.13px,rgba(255,240,216,0.07) 2.19px,rgba(255,240,216,0.02) 4.8px,transparent 8.6px),
-    radial-gradient(circle at 50.4% calc(var(--first) + var(--row)*5.28),rgba(255,240,216,0.39) 0.41px,rgba(255,240,216,0.19) 1.07px,rgba(255,240,216,0.05) 2.08px,rgba(255,240,216,0.02) 4.5px,transparent 8.1px),
-    radial-gradient(circle at 60.9% calc(var(--first) + var(--row)*3.76),rgba(255,220,174,0.62) 0.41px,rgba(255,220,174,0.31) 1.06px,rgba(255,220,174,0.07) 2.07px,rgba(255,220,174,0.02) 4.5px,transparent 8.1px),
-    radial-gradient(circle at 72.0% calc(var(--first) + var(--row)*-0.03),rgba(255,230,189,0.71) 0.43px,rgba(255,230,189,0.36) 1.13px,rgba(255,230,189,0.09) 2.20px,rgba(255,230,189,0.03) 4.8px,transparent 8.6px),
-    radial-gradient(circle at 37.7% calc(var(--first) + var(--row)*4.77),rgba(255,240,216,0.51) 0.49px,rgba(255,240,216,0.26) 1.28px,rgba(255,240,216,0.06) 2.50px,rgba(255,240,216,0.02) 5.4px,transparent 9.8px),
-    radial-gradient(circle at 68.6% calc(var(--first) + var(--row)*2.60),rgba(255,230,189,0.22) 0.32px,rgba(255,230,189,0.11) 0.83px,rgba(255,230,189,0.03) 1.62px,rgba(255,230,189,0.01) 3.5px,transparent 6.3px),
-    radial-gradient(circle at 24.3% calc(var(--first) + var(--row)*5.61),rgba(255,220,174,0.18) 0.28px,rgba(255,220,174,0.09) 0.73px,rgba(255,220,174,0.02) 1.42px,rgba(255,220,174,0.01) 3.1px,transparent 5.5px),
-    radial-gradient(circle at 68.1% calc(var(--first) + var(--row)*4.00),rgba(255,240,216,0.12) 0.28px,rgba(255,240,216,0.06) 0.75px,rgba(255,240,216,0.01) 1.45px,rgba(255,240,216,0.00) 3.2px,transparent 5.7px),
-    radial-gradient(circle at 16.8% calc(var(--first) + var(--row)*-0.44),rgba(255,240,216,0.29) 0.29px,rgba(255,240,216,0.15) 0.76px,rgba(255,240,216,0.03) 1.49px,rgba(255,240,216,0.01) 3.2px,transparent 5.8px),
-    radial-gradient(circle at 11.9% calc(var(--first) + var(--row)*-0.22),rgba(233,236,255,0.29) 0.33px,rgba(233,236,255,0.15) 0.87px,rgba(233,236,255,0.04) 1.69px,rgba(233,236,255,0.01) 3.7px,transparent 6.6px),
-    radial-gradient(circle at 65.7% calc(var(--first) + var(--row)*2.86),rgba(255,240,216,0.27) 0.29px,rgba(255,240,216,0.14) 0.76px,rgba(255,240,216,0.03) 1.48px,rgba(255,240,216,0.01) 3.2px,transparent 5.8px),
-    radial-gradient(circle at 16.8% calc(var(--first) + var(--row)*-0.95),rgba(255,230,189,0.16) 0.32px,rgba(255,230,189,0.08) 0.84px,rgba(255,230,189,0.02) 1.64px,rgba(255,230,189,0.01) 3.6px,transparent 6.4px),
-    radial-gradient(circle at 20.9% calc(var(--first) + var(--row)*4.42),rgba(255,230,189,0.13) 0.27px,rgba(255,230,189,0.07) 0.71px,rgba(255,230,189,0.02) 1.39px,rgba(255,230,189,0.01) 3.0px,transparent 5.4px),
-    radial-gradient(circle at 7.1% calc(var(--first) + var(--row)*-0.93),rgba(255,220,174,0.17) 0.33px,rgba(255,220,174,0.08) 0.87px,rgba(255,220,174,0.02) 1.70px,rgba(255,220,174,0.01) 3.7px,transparent 6.6px),
-    radial-gradient(circle at 3.5% calc(var(--first) + var(--row)*4.96),rgba(255,220,174,0.16) 0.33px,rgba(255,220,174,0.08) 0.86px,rgba(255,220,174,0.02) 1.67px,rgba(255,220,174,0.01) 3.6px,transparent 6.6px),
-    radial-gradient(circle at 8.7% calc(var(--first) + var(--row)*-0.47),rgba(233,236,255,0.31) 0.29px,rgba(233,236,255,0.16) 0.75px,rgba(233,236,255,0.04) 1.46px,rgba(233,236,255,0.01) 3.2px,transparent 5.7px),
-    radial-gradient(circle at 60.9% calc(var(--first) + var(--row)*2.38),rgba(255,220,174,0.33) 0.28px,rgba(255,220,174,0.16) 0.73px,rgba(255,220,174,0.04) 1.41px,rgba(255,220,174,0.01) 3.1px,transparent 5.5px),
-    radial-gradient(circle at 67.3% calc(var(--first) + var(--row)*2.13),rgba(255,240,216,0.29) 0.30px,rgba(255,240,216,0.14) 0.78px,rgba(255,240,216,0.03) 1.53px,rgba(255,240,216,0.01) 3.3px,transparent 6.0px),
-    radial-gradient(circle at 32.6% calc(var(--first) + var(--row)*5.38),rgba(255,230,189,0.12) 0.31px,rgba(255,230,189,0.06) 0.80px,rgba(255,230,189,0.01) 1.57px,rgba(255,230,189,0.00) 3.4px,transparent 6.1px),
-    radial-gradient(circle at 30.0% calc(var(--first) + var(--row)*-0.06),rgba(233,236,255,0.20) 0.29px,rgba(233,236,255,0.10) 0.75px,rgba(233,236,255,0.02) 1.46px,rgba(233,236,255,0.01) 3.2px,transparent 5.7px),
-    radial-gradient(circle at 75.0% calc(var(--first) + var(--row)*3.39),rgba(255,240,216,0.20) 0.30px,rgba(255,240,216,0.10) 0.79px,rgba(255,240,216,0.02) 1.55px,rgba(255,240,216,0.01) 3.4px,transparent 6.1px),
-    radial-gradient(circle at 74.6% calc(var(--first) + var(--row)*1.77),rgba(233,236,255,0.15) 0.28px,rgba(233,236,255,0.07) 0.74px,rgba(233,236,255,0.02) 1.44px,rgba(233,236,255,0.01) 3.1px,transparent 5.6px),
-    radial-gradient(circle at 11.9% calc(var(--first) + var(--row)*4.80),rgba(233,236,255,0.19) 0.34px,rgba(233,236,255,0.10) 0.88px,rgba(233,236,255,0.02) 1.72px,rgba(233,236,255,0.01) 3.7px,transparent 6.7px),
-    radial-gradient(circle at 4.6% calc(var(--first) + var(--row)*6.17),rgba(255,230,189,0.13) 0.33px,rgba(255,230,189,0.07) 0.87px,rgba(255,230,189,0.02) 1.69px,rgba(255,230,189,0.01) 3.7px,transparent 6.6px),
-    radial-gradient(circle at 67.7% calc(var(--first) + var(--row)*3.66),rgba(233,236,255,0.14) 0.32px,rgba(233,236,255,0.07) 0.83px,rgba(233,236,255,0.02) 1.61px,rgba(233,236,255,0.01) 3.5px,transparent 6.3px),
-    radial-gradient(circle at 24.6% calc(var(--first) + var(--row)*4.80),rgba(255,230,189,0.22) 0.33px,rgba(255,230,189,0.11) 0.87px,rgba(255,230,189,0.03) 1.69px,rgba(255,230,189,0.01) 3.7px,transparent 6.6px),
-    radial-gradient(circle at 48.2% calc(var(--first) + var(--row)*4.56),rgba(255,230,189,0.12) 0.29px,rgba(255,230,189,0.06) 0.77px,rgba(255,230,189,0.01) 1.50px,rgba(255,230,189,0.00) 3.3px,transparent 5.9px),
-    radial-gradient(circle at 74.8% calc(var(--first) + var(--row)*2.49),rgba(255,220,174,0.21) 0.33px,rgba(255,220,174,0.11) 0.87px,rgba(255,220,174,0.03) 1.70px,rgba(255,220,174,0.01) 3.7px,transparent 6.7px),
-    radial-gradient(circle at 9.2% calc(var(--first) + var(--row)*4.19),rgba(255,240,216,0.22) 0.30px,rgba(255,240,216,0.11) 0.80px,rgba(255,240,216,0.03) 1.55px,rgba(255,240,216,0.01) 3.4px,transparent 6.1px),
-    radial-gradient(circle at 69.4% calc(var(--first) + var(--row)*3.27),rgba(255,240,216,0.17) 0.27px,rgba(255,240,216,0.08) 0.72px,rgba(255,240,216,0.02) 1.40px,rgba(255,240,216,0.01) 3.0px,transparent 5.5px),
-    radial-gradient(circle at 69.0% calc(var(--first) + var(--row)*1.33),rgba(233,236,255,0.23) 0.31px,rgba(233,236,255,0.11) 0.81px,rgba(233,236,255,0.03) 1.58px,rgba(233,236,255,0.01) 3.4px,transparent 6.2px),
-    linear-gradient(var(--air));
 }

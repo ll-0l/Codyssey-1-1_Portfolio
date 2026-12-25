@@ -158,7 +158,9 @@
   const top = (el) => {
     const scene = find(el);
     const place = (scene?.el ?? el).getBoundingClientRect().top + scrollY;
-    return Math.round(place + (scene?.in && !calm.matches ? scene.in + Math.min(scene.hold * 0.04, 24) : 0));
+    if (!scene?.in || calm.matches) return Math.round(place);
+    const stop = Number(scene.el.dataset.stop);       // 머무는 길이의 어디에 설지. 없으면 다 들어온 바로 뒤
+    return Math.round(place + scene.in + (stop ? scene.hold * stop : Math.min(scene.hold * 0.04, 24)));
   };
   /* 메뉴로 가는 중(going)에는 돋보기처럼 스스로 멈추는 장면이 붙잡지 않는다.
      도착한 뒤 위쪽 장면의 길이가 바뀌면(늦게 온 저장소 목록 등) 손대기 전까지는 그 자리를 지킨다 */

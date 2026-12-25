@@ -1,11 +1,13 @@
 /* 10번과 11번 사이는 책상 색으로 이어진다 */
 :root {
   --join: #d9838b;
-  --desk-from: #bf717a;   /* 11번 그림의 맨 아래 색. 저장소 책상이 여기서 이어진다 */
+  --desk-from: #bf717a;   /* 10번 책상의 맨 아래 색. 저장소 책상이 여기서 이어진다 */
+  --join-dim: rgba(150,66,92,.2);
 }
 [data-theme="dark"] {
   --join: #521f54;
   --desk-from: #4a1c50;
+  --join-dim: rgba(34,8,48,.34);
 }
 #projects {
   background: linear-gradient(var(--join) 210vh, var(--desk) 300vh);
@@ -69,6 +71,21 @@
   cursor: grab;
   opacity: 0;
   transition: opacity .6s;
+}
+/* 다음 장면으로 넘어가는 동안 필름과 렌즈의 끝이 저장소 책상 속으로 가라앉는다. --leave는 reel.js가 적는다 */
+.reel-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 26svh;
+  background: var(--film), linear-gradient(90deg,var(--join-dim),transparent 22% 74%,var(--join-dim)), var(--desk-from);
+  mask: linear-gradient(transparent,rgba(0,0,0,.5) 45%,#000 92%);
+  opacity: var(--leave,0);
+  pointer-events: none;
+}
+.reel.plain .reel-stage::after {
+  display: none;
 }
 .reel.ready .reel-canvas {
   opacity: 1;
@@ -239,12 +256,6 @@
     --reel-top: calc(var(--head) + clamp(6px,1.7svh,28px));
     --low: 0px;
   }
-  /* 필름이 화면 맨 위까지 이어지므로, 필름에 걸친 글자는 걸친 데부터 밝은 색 */
-  .film-head .site .logo {
-    color: transparent;
-    background: linear-gradient(90deg,var(--off,#1d1a4d) calc(var(--film-x,0px) - var(--side)),#ffe6c2 0) text;
-    -webkit-background-clip: text;
-  }
   .reel-title {
     left: 50%;
     translate: -50% 0;
@@ -254,9 +265,6 @@
   }
   .reel-title::before {
     left: 50%;
-  }
-  [data-theme="dark"] {
-    --off: #ffe6c2;
   }
   /* 작품 이름은 필름에 찍혀 함께 흐른다(reel.js의 needNotes). 여기 글자는 화면 낭독기용 */
   .reel-name,.reel-card {

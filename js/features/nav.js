@@ -25,6 +25,7 @@
   const renderOpen = (open) => {
     if (panel.classList.contains('active') !== open) [panel, button, scrim].forEach((node) => node?.classList.toggle('active'));
     header.classList.toggle('open', open);
+    panel.classList.remove('settled');
     button.setAttribute('aria-expanded', String(open));
     button.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
     const behind = [...document.body.children].filter((node) => node !== header && !node.matches('script'));
@@ -68,6 +69,11 @@
   links.forEach((link, index) => {
     ['pointerenter', 'focus'].forEach((name) => link.addEventListener(name, () => store.set({ pointed: index })));
     ['pointerleave', 'blur'].forEach((name) => link.addEventListener(name, () => store.set({ pointed: -1 })));
+  });
+
+  /* 펼치면서 처음 굴러올 때는 천천히, 다 온 뒤(settled)에는 가리키는 대로 빠르게 구른다 */
+  panel.addEventListener('transitionend', ({ target, propertyName }) => {
+    if (target === panel && propertyName === '--at') panel.classList.toggle('settled', store.state.open);
   });
 
   /* 펼치기와 접기 → open */

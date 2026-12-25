@@ -251,11 +251,11 @@
   };
   const follow = () => {                   // 스크롤이 필름을 움직인다
     if (scrollY !== seen) { heading = Math.sign(scrollY - seen); seen = scrollY; }
+    root.style.setProperty('--leave', clamp((scrollY - end() + innerHeight) / (innerHeight * .22), 0, 1).toFixed(3));   // 아래 책상 속으로 가라앉는 정도
     if (!works.length) return;
     const run = clamp(scrollY - top(), 0, count() * step()), next = run / step(), k = Math.floor(next + 1e-6), f = clamp((next - k - .06) / .88, 0, 1), was = pos;
     gone = k + f * f * (3 - 2 * f); pos = (form === TALL ? 0 : base) + gone; if (Math.abs(pos - was) > 1e-5) speed = pos - was; rest = 0;
     dirty = true;
-    page.classList.toggle('film-head', form === TALL && !root.classList.contains('plain') && top() - scrollY < 24 && end() - scrollY > 40);   // 필름이 윗줄 밑을 지나는 동안
   };
   const measure = () => {
     const next = upright.matches ? TALL : WIDE;
@@ -263,7 +263,7 @@
     const keep = pinned() ? Math.round(gone) : -1, size = step(); root.style.setProperty('--step', `${size}px`); root.style.setProperty('--run', `${count() * size}px`);
     stops.replaceChildren(...now.map((_, i) => { const b = document.createElement('b'); b.style.top = `${i * size}px`; return b; }));   // 스크롤이 멈추는 자리
     if (keep > 0) scrollTo({ top: top() + clamp(keep, 0, count()) * size, behavior: 'instant' });   // 화면을 돌려도 보던 작품에 머문다
-    const p = place(); page.style.setProperty('--film-x', `${p.x - .627 * p.r}px`); [['x', p.x], ['y', p.y], ['r', p.r]].forEach(([k, v]) => page.style.setProperty(`--lens-${k}`, `${v.toFixed(1)}px`));   // 필름의 왼쪽 끝. 글자가 필름 위에 놓이는 데부터 밝은 색이 된다(reel.css)
+    const p = place(); [['x', p.x], ['y', p.y], ['r', p.r]].forEach(([k, v]) => page.style.setProperty(`--lens-${k}`, `${v.toFixed(1)}px`));
     fetchPlates(); follow(); dirty = true;
   };
   const fetchPlates = async () => {
