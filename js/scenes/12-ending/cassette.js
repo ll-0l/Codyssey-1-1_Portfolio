@@ -37,7 +37,6 @@ Site.ending.CASSETTE = (() => {
     const o = gl.createShader(t);
     gl.shaderSource(o, s);
     gl.compileShader(o);
-    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
     return o;
   };
   const tex = (i, src) => {
@@ -72,6 +71,7 @@ Site.ending.CASSETTE = (() => {
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
     gl.linkProgram(pr);
+    await Site.linked(gl, pr);
     gl.useProgram(pr);
     const b = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -85,7 +85,10 @@ Site.ending.CASSETTE = (() => {
     });
     gl.uniform1f(U.sc, SCALE);
     const im = await Promise.all(['base', 'parts', 'glass'].map(pull));
-    im.forEach((x, i) => tex(i, x));
+    for (const [i, x] of im.entries()) {
+      await Site.turn();
+      tex(i, x);
+    }
     await document.fonts.load('500 20px "IBM Plex Mono"');
     await document.fonts.load('700 20px "NanumSquareRound"', 'A');
     tex(4, LABEL.shell());

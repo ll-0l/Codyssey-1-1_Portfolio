@@ -13,6 +13,7 @@
   position: relative;
   height: 100%;
   overflow: hidden;
+  background: var(--ground);
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -25,33 +26,12 @@
   height: 100%;
   display: block;
 }
-/* 빛을 그릴 수 없는 브라우저에서는 이름 종이, 유리 ㅇ 두 개, 역량 글만 보여 준다. 자리는 js/scenes/09-skills/main.js가 적는다 */
-#nine-stage.flat {
-  --sheet: url(../../images/09-skills/d-paper.webp);
-  --glass: url(../../images/09-skills/d-rings.webp);
-  background: var(--ground) var(--sheet) var(--px) var(--py)/var(--pw) var(--ph) no-repeat;
-}
-#nine-stage.flat::before,
-#nine-stage.flat::after {
-  content: "";
+/* 빛이 준비될 때까지 보이는 정지 그림. js/scenes/09-skills/main.js가 한 번 그린다 */
+#nine-still {
   position: absolute;
-  left: var(--x0);
-  top: var(--y0);
-  width: var(--s0);
-  aspect-ratio: 1;
-  background: var(--glass) 0 0/200% 100% no-repeat;
-}
-#nine-stage.flat::after {
-  left: var(--x1);
-  top: var(--y1);
-  width: var(--s1);
-  background-position-x: 100%;
-}
-@media (max-aspect-ratio:1/1) {
-  #nine-stage.flat {
-    --sheet: url(../../images/09-skills/p-paper.webp);
-    --glass: url(../../images/09-skills/p-rings.webp);
-  }
+  left: 0;
+  top: 0;
+  width: 100%;
 }
 #nine-paper {
   opacity: 0;
@@ -59,16 +39,6 @@
 }
 #nine-stage.ready #nine-paper {
   opacity: 1;
-}
-[data-theme="dark"] #nine-stage.flat {
-  --sheet: url(../../images/09-skills/dn-paper.webp);
-  --glass: url(../../images/09-skills/dn-rings.webp);
-}
-@media (max-aspect-ratio:1/1) {
-  [data-theme="dark"] #nine-stage.flat {
-    --sheet: url(../../images/09-skills/pn-paper.webp);
-    --glass: url(../../images/09-skills/pn-rings.webp);
-  }
 }
 /* 화면 낭독기와 빛을 그릴 수 없는 브라우저가 쓰는 글 */
 #nine-skill {

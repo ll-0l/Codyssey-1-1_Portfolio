@@ -78,11 +78,11 @@
 
     function program(vs, fs) {
       const p = g.createProgram();
-      for (const [t, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x)); g.attachShader(p, x); }
-      g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
-      const u = {}; for (let i = 0; i < g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(p, i).name; u[n] = g.getUniformLocation(p, n); }
-      return { p, u };
+      for (const [t, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); }
+      g.linkProgram(p); return { p, u: {} };
     }
+    /* 셰이더가 다 만들어진 뒤에 값의 자리를 적어 둔다 */
+    function spots({ p, u }) { for (let i = 0; i < g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(p, i).name; u[n] = g.getUniformLocation(p, n); } }
     function clampTex(t) { g.texParameteri(t, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(t, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(t, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(t, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); }
     function target(n, mip) {
       const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, n, n, 0, g.RGBA, g.HALF_FLOAT, null); clampTex(g.TEXTURE_2D); if (mip) g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
@@ -94,7 +94,10 @@
       const n = SHAPES.n, raw = Uint8Array.from(atob(SHAPES.data), c => c.charCodeAt(0)), src = new Int16Array(raw.buffer), all = new Float32Array(n * n * 10); for (let i = 0; i < src.length; i++) all[i] = src[i] / 32767;
       for (let k = 0; k < 5; k++) {
         let a = all.slice(k * n * n, (k + 1) * n * n), r = 5;
-        for (let pass = 0; pass < 4; pass++) { const o = new Float32Array(n * n), flat = pass % 2; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { let t = 0; for (let d = -r; d <= r; d++) { const m = clamp(j + d, 0, n - 1); t += flat ? a[m * n + i] : a[i * n + m]; } o[flat ? j * n + i : i * n + j] = t / (2 * r + 1); } a = o; }
+        for (let pass = 0; pass < 4; pass++) { const o = new Float32Array(n * n), flat = pass % 2; for (let i = 0; i < n; i++) {
+          const at = m => (m = clamp(m, 0, n - 1), flat ? m * n + i : i * n + m); let t = 0; for (let d = -r; d <= r; d++) t += a[at(d)];
+          for (let j = 0; j < n; j++) { o[at(j)] = t / (2 * r + 1); t += a[at(j + r + 1)] - a[at(j - r)]; }   // 옆 칸으로 옮기며 들어온 값은 더하고 나간 값은 뺀다
+        } a = o; }
         all.set(a, (k + 5) * n * n);
       }
       const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D_ARRAY, t); g.texImage3D(g.TEXTURE_2D_ARRAY, 0, g.R16F, n, n, 10, 0, g.RED, g.FLOAT, all); clampTex(g.TEXTURE_2D_ARRAY); return t;
@@ -109,16 +112,17 @@
       const a = g.createVertexArray(); g.bindVertexArray(a); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, v, g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
       if (e) { g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, e, g.STATIC_DRAW); count = e.length; } return a;
     }
-    function init(c) {
+    async function init(c) {
       cv = c; g = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!g) return false;
       if (!g.getExtension('EXT_color_buffer_float') && !g.getExtension('EXT_color_buffer_half_float')) return false;
       small = matchMedia('(pointer: coarse)').matches;
-      try { setup(); } catch (e) { console.warn(e); return false; }
-      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; }); cv.addEventListener('webglcontextrestored', () => { setup(); const k = scene; scene = null; load(k, goal > 0); });
+      try { await setup(); } catch (e) { console.warn(e); return false; }
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; }); cv.addEventListener('webglcontextrestored', () => { setup().then(() => { const k = scene; scene = null; return load(k, goal > 0); }).catch(e => console.warn(e)); });
       return true;
     }
-    function setup() {
-      P = { thick: program(FULL, THICK), ray: program(RAY, GATHER), paper: program(FULL, PAPER) }; quad = mesh(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); net = grid(small ? 180 : 240);
+    async function setup() {
+      P = { thick: program(FULL, THICK), ray: program(RAY, GATHER), paper: program(FULL, PAPER) }; const all = Object.values(P); await Site.linked(g, ...all.map(x => x.p)); all.forEach(spots); await Site.turn();
+      quad = mesh(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); net = grid(small ? 180 : 240);
       tex = { shapes: shapes(), words: words() }; thick = target(HN); cast = target(CN, true);
     }
     /* "Ryeong's Skills"를 흑백 그림으로 한 번 그려 두고, 흐린 단계까지 만들어 그림자처럼 쓴다 */
@@ -131,8 +135,9 @@
       };
       paint(); document.fonts.load(font, WORD).then(paint).catch(() => {}); return t;
     }
-    function picture(src) {
-      return new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i); clampTex(g.TEXTURE_2D); ok(t); }; i.onerror = no; i.src = src; });
+    async function picture(src) {
+      const i = await Site.picture(src); await Site.turn(); const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i); clampTex(g.TEXTURE_2D); i.close(); return t;
     }
     /* 낮과 밤은 같은 자리에서 찍은 두 그림. 밤 그림은 처음 필요할 때 받는다 */
     async function load(k, dark) {

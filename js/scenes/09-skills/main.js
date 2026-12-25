@@ -10,14 +10,21 @@
 
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight; const k = W / H < 1 ? 'p' : 'd'; b = fit(SCENES[k], W, H); top = b.y; scene = room(SCENES[k], b, W, H, Skills.safe); settle();
-    Shade.place(scene); if (k !== key) { key = k; if (gl) Light.load(k, Theme.dark); } if (gl) Light.resize(b, W, H); else still();
+    Shade.place(scene); if (k !== key) { key = k; if (gl) fetchLight(); } if (gl) Light.resize(b, W, H); still().catch(() => {});
   }
-  /* 빛을 그릴 수 없는 브라우저에서는 종이 그림 위에 유리 ㅇ 두 개를 제자리에 얹는다 */
-  const still = () => {
-    const set = (name, value) => stage.style.setProperty(name, `${value}px`), { w, h, rings } = SCENES[key];
-    set('--px', b.x); set('--py', top); set('--pw', w * b.k); set('--ph', h * b.k);
-    rings.forEach((r, i) => { set(`--x${i}`, b.x + r[6] * b.k); set(`--y${i}`, top + r[7] * b.k); set(`--s${i}`, r[8] * b.k); });
+  /* 빛이 준비될 때까지, 그리고 빛을 그릴 수 없는 브라우저에서는 이름 종이와 유리 ㅇ 두 개를 아래 캔버스에 한 번 그려 둔다. 종이가 모자라는 아래쪽은 거울처럼 잇는다 */
+  const under = $('still'); let close = false, asked = 0;
+  const still = async () => {
+    if (!close || shown) return;
+    const mine = ++asked, name = key + (Theme.dark ? 'n' : ''), { w, h, rings } = SCENES[key], [paper, glass] = await Promise.all(['paper', 'rings'].map(x => Site.picture(`images/09-skills/${name}-${x}.webp`)));
+    if (mine !== asked || shown) return;
+    const d = Math.min(devicePixelRatio || 1, 2), pen = under.getContext('2d'), tall = H + scene.pan * b.k, cell = glass.height, end = top + h * b.k;
+    under.width = W * d; under.height = tall * d; under.style.height = `${tall}px`;
+    pen.setTransform(d, 0, 0, -d, 0, 2 * end * d); pen.drawImage(paper, b.x, top, w * b.k, h * b.k); pen.setTransform(d, 0, 0, d, 0, 0); pen.drawImage(paper, b.x, top, w * b.k, h * b.k);
+    rings.forEach((r, i) => pen.drawImage(glass, i * cell, 0, cell, cell, b.x + r[6] * b.k, top + r[7] * b.k, r[8] * b.k, r[8] * b.k));
   };
+  /* 받다가 끊기면 조금 뒤에 다시 받는다 */
+  const fetchLight = (times = 3) => Light.load(key, Theme.dark).catch(error => { if (times) setTimeout(fetchLight, 1500, times - 1); else console.warn(error.message); });
   /* 역량 글은 화면이 다 내려간 자리를 기준으로 놓는다 */
   const settle = () => Skills.place(scene, { ...b, y: top - scene.pan * b.k }, W, H);
   const at = e => [(e.clientX - b.x) / b.k, (e.clientY - top) / b.k];
@@ -25,7 +32,7 @@
   function tick(n) {
     if (!active) { looping = false; return; }   // 화면에 없을 때는 쉰다
     const dt = Math.min(.05, (n - last) / 1000); last = n; const e = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
-    if (gl) { Light.draw(scene, e, n / 1000); if (Light.ready && !shown) { shown = true; stage.classList.add('ready'); } }
+    if (gl) { Light.draw(scene, e, n / 1000); if (Light.ready && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
     Skills.follow(e, scene, b);
     if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }
     const r = scene.shadow.r * 2.3 * b.k; Object.assign(bar.style, { left: `${b.x + e.x * b.k}px`, top: `${b.y + e.y * b.k}px`, width: `${r}px`, height: `${r}px` });
@@ -40,12 +47,12 @@
   for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { if (down && down.id === e.pointerId) { down = null; Shade.drop(); } });
   stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && Shade.at) Shade.go(turn || Shade.at); });
   bar.addEventListener('input', () => Shade.go(Math.max(1, +bar.value)));
-  document.addEventListener('site:theme', () => { if (gl) Light.load(key, Theme.dark); });
+  document.addEventListener('site:theme', () => { if (gl) fetchLight(); still().catch(() => {}); });
   let wait; Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(layout, 100); });
   document.fonts.ready.then(settle); document.fonts.addEventListener('loadingdone', settle);
   layout();
   /* 가까이 왔을 때 셰이더와 그림을 준비한다 */
-  Site.stage.near(stage, () => { gl = Light.init($('paper')); stage.classList.toggle('flat', !gl); if (gl) { Light.load(key, Theme.dark); Light.resize(b, W, H); } });
+  Site.stage.near(stage, async () => { close = true; still().catch(() => {}); gl = await Light.init($('paper')); if (gl) { Light.resize(b, W, H); fetchLight(); } });
   /* 멀어지면 화면만 한 캔버스를 비워 메모리를 돌려준다 */
   Site.stage.far(stage, () => { if (gl) { shown = false; stage.classList.remove('ready'); $('paper').width = $('paper').height = 1; } }, () => { if (gl) Light.resize(b, W, H); });
 

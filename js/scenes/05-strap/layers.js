@@ -33,9 +33,12 @@
   const build = async (form) => {
     const data = (await readPlan())[form];
     if (!data) return null;
-    const names = ['day-sun', 'night-sun', 'day-shade', 'night-shade', 'day-strap', 'night-strap', 'shadow', 'grab', 'wait'];
-    const loaded = await Promise.all(names.map((name) => picture(`${form}-${name}`)));
-    const art = Object.fromEntries(names.map((name, i) => [name, loaded[i]]));
+    const get = async (names, how) => Object.fromEntries(await Promise.all(names.map(async (name) => [name, await how(`${form}-${name}`)])));
+    const [art, ink] = await Promise.all([
+      get(['day-sun', 'night-sun', 'day-strap', 'night-strap'], picture),
+      /* 캔버스에 그리는 그림은 다른 일꾼이 미리 풀어 둔다. 그냥 두면 처음 그릴 때 스크롤을 멈추고 푼다 */
+      get(['day-shade', 'night-shade', 'shadow', 'grab', 'wait'], (name) => Site.picture(url(`${name}.webp`), {}))
+    ]);
     const { size, strap, ring } = data;
 
     const box = make('div', 'strap-live');
@@ -96,20 +99,21 @@
       pen.translate(-axisX, -axisY);
       const low = Math.floor(at);
       const part = at - low;
-      cell(data.shadow, art.shadow, low, 1 - part);
-      if (part > 0.01) cell(data.shadow, art.shadow, low + 1, part);
+      cell(data.shadow, ink.shadow, low, 1 - part);
+      if (part > 0.01) cell(data.shadow, ink.shadow, low + 1, part);
       pen.restore();
       pen.globalCompositeOperation = 'source-over';
-      if (wait < 1) cell(data.grab, art.grab, Math.round(at), 1 - wait);
-      if (wait > 0) cell(data.wait, art.wait, beat, wait);
+      if (wait < 1) cell(data.grab, ink.grab, Math.round(at), 1 - wait);
+      if (wait > 0) cell(data.wait, ink.wait, beat, wait);
       pen.globalAlpha = 1;
       pen.globalCompositeOperation = 'source-in';
-      pen.drawImage(art[dark ? 'night-shade' : 'day-shade'], 0, 0, ...size);
+      pen.drawImage(ink[dark ? 'night-shade' : 'day-shade'], 0, 0, ...size);
     };
     const hung = ({ pull, roll, tilt }) => {
       hang.style.transform = `translateY(${(pull * strap.drop / strap.box[3] * 100).toFixed(3)}%) perspective(${(box.clientWidth * 1.3).toFixed(0)}px) rotateX(${tilt.toFixed(3)}deg) rotate(${roll.toFixed(3)}deg)`;
     };
-    return { box, grip, size, ring, drop: strap.drop, hinge: strap.box[1], draw, hung };
+    const free = () => { box.remove(); canvas.width = canvas.height = 1; Object.values(ink).forEach((one) => one.close()); };
+    return { box, grip, size, ring, drop: strap.drop, hinge: strap.box[1], draw, hung, free };
   };
 
   Site.strap = { ...Site.strap, build };

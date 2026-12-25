@@ -85,6 +85,9 @@
 .staged .stage.wait:not(.behind) {
   opacity: 0;
 }
+.staged .stage.ahead {
+  opacity: .001 !important;
+}
 /* 겹쳐 있는 장면 가운데 보이는 창만 손가락과 마우스를 받는다. 장면의 상자(article)나 차례가 아닌 창이 위에 덮여 막지 않게 한다 */
 .staged .scene,
 .staged .stage.wait,

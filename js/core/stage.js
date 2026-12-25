@@ -21,6 +21,7 @@
   const others = [];                    // 붙지 않는 장면(11번 등)도 진행률은 받을 수 있다
   const readers = new Map();            // 장면 → 진행률을 받는 함수들
   const BEHIND = 0.7;                   // 지나온 장면이 뒤에서 기다리는 길이: 화면 높이의 배수
+  const AHEAD = 0.7;                    // 다음 장면을 미리 칠해 두기 시작하는 거리
   let W = 0;
   let H = 0;
   let shown = scrollY;
@@ -128,9 +129,12 @@
       /* 막 지나온 장면은 다음 장면 뒤에서 제 크기 그대로 기다린다. 숨겨 두었다가 이음에서 갑자기 크게 꺼내면
          브라우저가 커진 크기로 그림을 새로 칠해, 위로 올라갈 때만 끊긴다. 거꾸로 작아지며 나가는 장면(leave=out)은 필요 없다 */
       const behind = gone && scene.el.dataset.leave !== 'out' && y < scene.top + scene.in + scene.hold + scene.out + H * BEHIND;
+      /* 다음 장면도 이음이 시작되기 조금 전에 보이지 않을 만큼 옅게 얹어, 그림을 풀고 칠하는 일을 멈춰 있는 동안 끝낸다 */
+      const ahead = early && scenes[index - 1].el.dataset.leave !== 'out' && y > scene.top - H * AHEAD;
       scene.stage.classList.toggle('wait', early || gone || Site.film.hides(scene));
       scene.stage.classList.toggle('behind', behind);
-      scene.stage.classList.toggle('warm', behind || scene.now.active);
+      scene.stage.classList.toggle('ahead', ahead);
+      scene.stage.classList.toggle('warm', ahead || behind || scene.now.active);
     });
     const now = [...scenes].reverse().find(({ now: { in: inside } }) => inside > 0.5) ?? scenes[0];
     if (now !== front && y < scenes.at(-1).top + scenes.at(-1).height) {
@@ -224,7 +228,7 @@
     measure();
     sized.forEach((fit) => fit());
   });
-  calm.addEventListener('change', () => { scenes.forEach(Site.portal.clear); scenes.forEach(({ stage }) => stage.classList.remove('wait', 'behind', 'warm')); measure(); });
+  calm.addEventListener('change', () => { scenes.forEach(Site.portal.clear); scenes.forEach(({ stage }) => stage.classList.remove('wait', 'behind', 'ahead', 'warm')); measure(); });
   /* 키보드로 다른 장면의 버튼에 닿으면 그 장면으로 간다 */
   document.addEventListener('focusin', ({ target }) => {
     const scene = scenes.find(({ stage }) => stage.contains(target));

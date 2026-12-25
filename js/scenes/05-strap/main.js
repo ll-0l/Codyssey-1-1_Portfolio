@@ -55,6 +55,7 @@
     live.grip.setAttribute('aria-pressed', String(pull > 0.97));
   };
   const tick = (stamp) => {
+    if (!live) { frame = 0; return; }
     const gap = Math.min(0.05, (stamp - last) / 1000 || 0.016);
     last = stamp;
     motion.tick(gap, Boolean(drag));
@@ -169,8 +170,8 @@
     if (calm.matches || form === want) return;
     form = want;
     const next = await Site.strap.build(want).catch((error) => { console.error(error); return null; });
-    if (form !== want) return;              // 기다리는 동안 화면이 돌아갔다
-    live?.box.remove();
+    if (form !== want) { next?.free(); return; }   // 기다리는 동안 화면이 돌아갔거나 멀리 지나갔다
+    live?.free();
     live = next;
     scene.classList.toggle('live', Boolean(live));
     ['enter', 'exit'].forEach((side) => Site.stage.setRing(scene, side, live ? place : null));
@@ -187,6 +188,16 @@
   };
   const near = (n) => { if (n >= 3 && n <= 7) load(); };
   document.addEventListener('site:scene', ({ detail }) => near(detail.n));
+  /* 멀리 지나가면 그림을 내려놓는다 */
+  Site.stage.far(scene, () => {
+    form = '';
+    if (!live) return;
+    live.free();
+    live = null;
+    drag = null;
+    scene.classList.remove('live');
+    ['enter', 'exit'].forEach((side) => Site.stage.setRing(scene, side, null));
+  }, load);
   Site.stage.size(() => { if (form) { load(); wake(); } });
   new MutationObserver(wake).observe(page, { attributes: true, attributeFilter: ['data-theme'] });
   if (now.active) load();

@@ -129,7 +129,7 @@ void main(){
   const UNIT = Object.fromEntries(['growD', 'spinD', 'millD', 'baseD', 'fullD', 'balloonD', 'growN', 'spinN', 'millN', 'baseN', 'fullN', 'balloonN', 'field', 'wave', 'mask', 'pour'].map((n, i) => [n, i]));
   const api = { dark: 0, turn: 0, wind: 0, time: 0, flow: 0, spun: 0, muddy: 0, sweep: 0, rise: 0, glow: 0, bud: 0, clay: 0, look: [0, 0], hand: [0, 0, .1, 0], loaded: { D: false, N: false }, ready: { D: false, N: false } };
 
-  function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
   function make(target) {
     const t = gl.createTexture(); gl.bindTexture(target, t);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(target, k, v);
@@ -151,10 +151,10 @@ void main(){
     if (target === gl.TEXTURE_2D) gl.texStorage2D(target, 1, gl.RGBA8, 1, 1); else gl.texStorage3D(target, 1, gl.RGBA8, 1, 1, 1);
   }
 
-  api.init = el => {
+  api.init = async el => {
     canvas = el; gl = el.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) return false;
-    prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+    prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); await Site.linked(gl, prog); gl.useProgram(prog);
     const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(prog, i).name; loc[a] = gl.getUniformLocation(prog, a); }
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);

@@ -246,9 +246,9 @@
     if (calm.matches || away) return;
     open().catch((error) => { console.warn(error); live = false; el.classList.remove('live'); });   // 그림을 못 받으면 정지 그림이 남는다
   };
-  Site.stage.near(el, () => {
+  Site.stage.near(el, async () => {
     if (calm.matches) return;
-    try { if (!stage.init(canvas)) return; } catch (error) { console.warn(error); return; }
+    try { if (!await stage.init(canvas)) return; } catch (error) { console.warn(error); return; }
     show();
     let soon = 0;
     Site.stage.size(() => { clearTimeout(soon); soon = setTimeout(show, 120); });

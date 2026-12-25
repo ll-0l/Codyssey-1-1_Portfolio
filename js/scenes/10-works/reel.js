@@ -25,13 +25,12 @@
   const { VS, FS } = Site.reel;
 
   let gl, prog, U = {}, tex = {}, artReady = false, pictures = null, awake = false;
-  const load = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(src)); im.src = src; });
-  const start = () => {
+  const start = async () => {
     gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) return false;
-    const make = (type, code) => { const x = gl.createShader(type); gl.shaderSource(x, code); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    const make = (type, code) => { const x = gl.createShader(type); gl.shaderSource(x, code); gl.compileShader(x); return x; };
     prog = gl.createProgram(); gl.attachShader(prog, make(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    await Site.linked(gl, prog);
     gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     U = new Proxy({}, { get: (box, name) => box[name] ??= gl.getUniformLocation(prog, name) });
@@ -48,11 +47,11 @@
   /* 필요한 그림만 받는다: 지금 화면 모양과 지금 낮밤 */
   const need = (shape, time) => wait[shape + time] ??= (async () => {
     const names = time === 'uv' ? ['u', 'v'] : ['k', 's', 'd'].map((n) => `${time}-${n}`);
-    const got = await Promise.all(names.map((n) => load(`${HOME}${shape}-${n}.${time === 'uv' ? 'png' : 'webp'}`)));
-    if (awake) names.forEach((n, i) => { tex[`${shape}-${n}`] = flat(got[i], time === 'uv'); });   // 받는 동안 멀어졌으면 올리지 않는다
+    const got = await Promise.all(names.map((n) => Site.picture(`${HOME}${shape}-${n}.${time === 'uv' ? 'png' : 'webp'}`)));
+    for (const [i, n] of names.entries()) { await Site.turn(); if (awake) tex[`${shape}-${n}`] = flat(got[i], time === 'uv'); got[i].close(); }   // 받는 동안 멀어졌으면 올리지 않는다
   })();
   const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const fit = (im, w, h) => { if (im.naturalWidth === w && im.naturalHeight === h) return im; const c = sheet(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return c; };
+  const fit = (im, w, h) => { if (im.width === w && im.height === h) return im; const c = sheet(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return c; };
   /* 세로 필름에 찍히는 글자: 위 288줄은 칩과 이름, 아래 224줄은 설명. 필름과 함께 흐른다 */
   const TITLE = '"Hakgyoansim Mulgyeol"', PLAIN = '"NanumSquareRound"';
   const TAGS = { 'Service': 'service', 'UX/UI': 'uxui', 'Team project': 'team', 'Personal project': 'personal' };
@@ -69,13 +68,15 @@
     let best = [name]; for (let n = 1; n < bits.length; n++) { const two = [bits.slice(0, n).join(' '), bits.slice(n).join(' ')]; if (Math.min(big, room / em(two)) > Math.min(big, room / em(best)) * 1.12) best = two; }
     return { lines: best, em: em(best) };
   };
-  let noted = null;
+  let noted = null, noting = 0;
   const needNotes = async () => {         // 낮밤이 바뀌면 칩의 색도 바뀌므로 다시 부른다
     const W = 1024, H = 768, all = works.map((w) => w.name + w.line + w.chips.join('')).join('');
     await Promise.all([`400 40px ${TITLE}`, `500 40px ${PLAIN}`, `600 40px ${PLAIN}`, `600 40px ${PLAIN}`].map((q) => document.fonts.load(q, all))).catch(() => {});
+    const mine = ++noting;
     if (!awake) return;
-    gl.activeTexture(gl.TEXTURE9); if (!noted) { noted = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, noted); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length); } gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    works.forEach((w, i) => {
+    gl.activeTexture(gl.TEXTURE9); if (!noted) { noted = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, noted); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length); }
+    for (const [i, w] of works.entries()) {
+      await Site.turn(); if (mine !== noting || !noted) return;     // 한 화면에 한 작품씩. 그사이 다시 불렸거나 멀어졌으면 그만둔다
       const c = sheet(W, H), x = c.getContext('2d'), put = (text, y, face, size, color) => { x.font = `${face.replace('*', size + 'px')}, sans-serif`; const wide = x.measureText(text).width; if (wide > W - 24) x.font = `${face.replace('*', size * (W - 24) / wide + 'px')}, sans-serif`; x.fillStyle = color; x.fillText(text, W / 2, y); };
       x.textAlign = 'center'; x.textBaseline = 'alphabetic';
       /* 이름은 언제나 한 줄. 필름보다 넓으면 책상까지 빛으로 비친다 */
@@ -85,21 +86,24 @@
       x.font = `500 67px ${PLAIN}, sans-serif`; const part = w.line.split(' '), size = (a) => x.measureText(a.join(' ')).width; let rows = [w.line];
       if (size(part) > W - 24) { const cuts = part.map((_, n) => [n, n ? Math.max(size(part.slice(0, n)), size(part.slice(n))) : 1e9]), best = Math.min(...cuts.map((c) => c[1])), [at] = cuts.filter((c) => c[1] < best * 1.14).at(-1); rows = [part.slice(0, at).join(' '), part.slice(at).join(' ')]; }
       rows.forEach((row, n) => put(row, CUT + 82 + n * 92, `500 * ${PLAIN}`, 67, '#fff1dc'));
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, c);
-    });
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.activeTexture(gl.TEXTURE9); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    }
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE));
   };
   const needArt = async () => {
-    const got = await Promise.all(works.map((w) => load(w.lens))), W = 1800, H = 1800;
+    const W = 1800, H = 1800;
     if (!awake || pictures) return;
     const t = pictures = gl.createTexture();
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length);
-    got.forEach((im, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, fit(im, W, H)));
+    for (const [i, w] of works.entries()) {   // 한 장씩 풀어 올린다. 여섯 장을 한꺼번에 올리면 스크롤이 멈춘다
+      const im = await Site.picture(w.lens); await Site.turn(); if (pictures !== t) return im.close();
+      gl.activeTexture(gl.TEXTURE8); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, fit(im, W, H)); im.close();
+    }
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE));
     const fine = gl.getExtension('EXT_texture_filter_anisotropic'); if (fine) gl.texParameterf(gl.TEXTURE_2D_ARRAY, fine.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-    await needNotes(); artReady = awake;
+    await needNotes(); if (pictures === t) artReady = true;
   };
   /* 그림은 가까이 있는 동안만 그래픽 메모리에 둔다. 휴대폰에서 이 장면의 그림이 200MB쯤이라, 지나온 뒤에도 들고 있으면 다른 장면까지 느려진다 */
   const prepare = async () => { if (awake) return; awake = true; await Promise.all([needArt(), fetchPlates()]); dirty = true; };
@@ -335,7 +339,7 @@
       canvas.addEventListener('webglcontextlost', () => root.classList.add('plain'));
       measure();                           // 길이부터 정해 두어야 아래 장면의 자리가 나중에 밀리지 않는다
       await new Promise((close) => Site.stage.near(root, close));
-      if (!start()) throw new Error('webgl2');
+      if (!await start()) throw new Error('webgl2');
       await prepare(); wake();
       Site.stage.far(root, release, () => prepare().catch(() => root.classList.add('plain')));
     } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); root.classList.add('plain'); }
