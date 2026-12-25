@@ -3,3 +3,7 @@
   margin-inline: var(--side);
   padding-bottom: 96px;
 }
+/* "모두 보기"로 목록이 길어질 때 브라우저가 스크롤을 옮겨 10번으로 돌아가지 않게 한다 */
+#scene-11 {
+  overflow-anchor: none;
+}

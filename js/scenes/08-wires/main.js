@@ -19,8 +19,8 @@
     return from + (to - from) * (t - a) / (b - a);
   };
 
-  /* 스크립트가 있을 때만 쓰는 그림들: 밝아지는 단계(g2, g3)와, 전선 위에 한 번 더 얹는 갈림목의 앞면 */
-  const layer = (name) => Object.assign(new Image(), { className: name, alt: '', decoding: 'async' });
+  /* 스크립트가 있을 때만 쓰는 그림들: 밝아지는 단계(g2, g3)와, 전선 위에 한 번 더 얹는 갈림목의 앞면. 뜻이 없는 덧칠이라 배경 그림으로 둔다 */
+  const layer = (name) => Object.assign(document.createElement('i'), { className: `coat ${name}` });
   const front = Object.assign(document.createElement('div'), { className: 'front' });
   front.setAttribute('aria-hidden', 'true');
   front.append(...['off', 'level g2', 'level g3', 'lit'].map(layer));
@@ -33,6 +33,9 @@
   let now = { in: 0, hold: 0, out: 0, active: false };
   let ready = false;                 // 전선 그림을 다 받은 뒤
   let run = 0;                       // 켜지고 꺼지는 순서의 번호. 새로 시작하면 앞의 것은 멈춘다
+
+  /* 두 손가락으로 확대해 둔 화면인지 적어 둔다(css의 touch-action) */
+  window.visualViewport?.addEventListener('resize', () => el.toggleAttribute('data-zoomed', visualViewport.scale > 1.01));
 
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   /* data-on은 다 이은 순간부터 true. 마법의 빛(js/magic/reply.js)이 이것을 보고 터진다 */
@@ -134,7 +137,7 @@
     cords.resize(place(), view.offsetWidth);
     const { name } = place();
     Object.entries({ '.front .off': 'off', '.front .lit': 'on', '.g2': 'g2', '.g3': 'g3' }).forEach(([what, part]) => {
-      view.querySelectorAll(what).forEach((image) => { image.src = `images/08-wires/${name}-${time()}-${part}.webp`; });
+      view.querySelectorAll(what).forEach((coat) => { coat.style.backgroundImage = `url(images/08-wires/${name}-${time()}-${part}.webp)`; });
     });
     await cords.load(name, time());
     wires.redraw();

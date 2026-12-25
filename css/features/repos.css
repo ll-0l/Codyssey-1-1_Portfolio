@@ -134,6 +134,20 @@
   min-height: 48px;
   color: inherit;
 }
+/* GitHub로 나가는 단추는 거르기의 고른 칸과 같은 노란 천. 밤에도 남색 잉크로 찍는다 */
+.repo-home .ui-round {
+  --pd: var(--ui-d-first);
+  --pn: var(--ui-n-first);
+  --cd: var(--ui-dc-first);
+  --cn: var(--ui-nc-first);
+  --cut: 125;                /* 높이 56px로 찍은 판을 44px로 줄여 양 끝의 둥근 곳만 쓴다 */
+  --cap: 32.74px;
+  --pad: 11px;
+  --ui-n-icons: var(--ui-d-icons);
+  --ui-hi: rgba(255,240,200,.75);
+  --ui-lo: rgba(70,34,40,.34);
+  color: var(--ui-first-ink);
+}
 @media (hover:hover) {
   .repo-home a:hover .ui-round {
     transform: translateY(-2px);

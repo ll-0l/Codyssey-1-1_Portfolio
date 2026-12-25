@@ -82,10 +82,10 @@
     const p = $('plate'), knob = { d: [[.7182, .877], .0176], p: [[.6748, .915], .0356] }[key], [c, r] = which === 'knob' ? knob : view.ring, wide = p.offsetWidth;
     return { x: p.offsetLeft + c[0] * wide, y: p.offsetTop + c[1] * p.offsetHeight, rx: r * wide, ry: r * wide, tilt: 0 };
   }
-  /* 이음 그림(js/core/film.js)이 놓일 자리. 높이와 가운데가 물건 그림과 같다. 화면이 더 넓어 그림이 모자라면 null */
+  /* 이음 그림(js/core/film.js)이 놓일 자리. 높이와 가운데가 물건 그림과 같고, 남는 옆은 film.js가 채운다. 휴대폰보다 넓은 세로 화면이면 null */
   function film(kind) {
     const { clientWidth: W, clientHeight: h } = $('stage'), p = $('plate'), tall = kind === 'tall', w = h * (tall ? 780 / 1688 : 1.6);
-    return tall !== (key === 'p') || (tall && W > w * 1.06) ? null : { x: p.offsetLeft + (p.offsetWidth - w) / 2, y: p.offsetTop, w, h };
+    return tall !== (key === 'p') || (tall && W > w * 1.25) ? null : { x: p.offsetLeft + (p.offsetWidth - w) / 2, y: p.offsetTop, w, h };
   }
   return { AIR, night, ring, film, dark: () => dark, layout, solved, put, toPhone, press: (i, on) => turn('downs', i, on), hover: (i, on) => turn('hovers', i, on), get: () => view, name: () => key };
   })();

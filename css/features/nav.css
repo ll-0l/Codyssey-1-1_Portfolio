@@ -114,20 +114,24 @@
   transform: none;
   transition: transform .8s cubic-bezier(.2,.75,.2,1),--at 1.25s .1s cubic-bezier(.25,.7,.25,1);
 }
-.menu.active[data-at="0"] {
+.menu:is(.active,.going)[data-at="0"] {
   --at: 0;
 }
-.menu.active[data-at="1"] {
+.menu:is(.active,.going)[data-at="1"] {
   --at: 1;
 }
-.menu.active[data-at="2"] {
+.menu:is(.active,.going)[data-at="2"] {
   --at: 2;
 }
-.menu.active[data-at="3"] {
+.menu:is(.active,.going)[data-at="3"] {
   --at: 3;
 }
 .menu.active.settled {
   transition: --at .75s cubic-bezier(.35,.05,.2,1);
+}
+/* 낱말을 눌러 접을 때: 해와 달이 그 낱말 옆에 닿은 뒤에 표지가 물러난다 */
+.menu.going {
+  transition: transform .55s .4s cubic-bezier(.5,0,.75,.4),visibility 0s .95s,--at .6s cubic-bezier(.35,.05,.2,1);
 }
 
 /* 표지: 도톰한 모서리와 테두리의 눌림선. 낮과 밤의 그림이 겹쳐 넘어간다 */
@@ -211,7 +215,7 @@
   background: url(../../images/features/menu-ball-moon.webp) calc(var(--f)*100%/23) 0/2400% 100% no-repeat;
 }
 
-/* 천에 돋운 구름: 눌림선 안쪽에만 그림이 있다. 해와 달보다 앞이라 끝 낱말에서는 구름 뒤로 진다. 뒤 구름은 화면이 낮으면 낱말 아래로 물러난다 */
+/* 천에 돋운 구름: 눌림선 안쪽에만 그림이 있다. 화면이 낮아도 낱말 아래에만 있다 */
 .menu .relief {
   --rh: calc((var(--wide) - 12px)*.908);
   position: absolute;
@@ -229,26 +233,14 @@
 .menu .relief .back {
   bottom: min(-4px,100svh - 24px - var(--first) - var(--row)*3.62 - var(--rh)*.861);
 }
-.menu .relief .front {
-  bottom: min(-4px,100svh - 24px - var(--first) - var(--row)*4.1 - var(--rh)*.27);
-}
 .menu:not(.active) .back {
   transform: translateY(16%);
-}
-.menu:not(.active) .front {
-  transform: translateY(7%);
 }
 .menu .relief .back::before {
   background: url(../../images/features/menu-clouds-back-day.webp) 0 0/100% 100%;
 }
 .menu .relief .back::after {
   background: url(../../images/features/menu-clouds-back-night.webp) 0 0/100% 100%;
-}
-.menu .relief .front::before {
-  background: url(../../images/features/menu-clouds-front-day.webp) 0 0/100% 100%;
-}
-.menu .relief .front::after {
-  background: url(../../images/features/menu-clouds-front-night.webp) 0 0/100% 100%;
 }
 
 .menu-in {
@@ -290,6 +282,14 @@
   -webkit-background-clip: text;
   background-clip: text;
   filter: drop-shadow(calc(var(--press)*-1) calc(var(--press)*1.25) .3px var(--ui-hi)) drop-shadow(calc(var(--press)*.55) calc(var(--press)*-.8) .4px var(--ui-lo));
+}
+
+/* 지금 있는 곳(.here)만 진하게 찍히고 나머지 낱말은 옅어진다. 첫 화면처럼 메뉴에 없는 곳에서는 모두 진하다 */
+.menu-list a {
+  transition: opacity .5s;
+}
+.menu-list:has(.here) a:not(.here) {
+  opacity: .55;
 }
 [data-theme="dark"] .menu-list a>span {
   background-image: url(../../images/features/menu-ink-night.webp);

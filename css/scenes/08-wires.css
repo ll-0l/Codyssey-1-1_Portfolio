@@ -15,6 +15,10 @@
   --ground: #0a1638;
   --glow: #ffd79a;
 }
+/* 전선을 끄는 동안 다른 손가락이 닿아도 화면이 확대되지 않는다. 이미 확대해 둔 화면(data-zoomed)은 두 손가락으로 되돌릴 수 있어야 한다 */
+#scene-8:not([data-zoomed]) .stage {
+  touch-action: pan-y;
+}
 /* 되감기로 9번 종이에 빠져나가는 동안 위에 있어야 한다 */
 .staged #scene-8 .stage {
   z-index: 2;
@@ -81,6 +85,10 @@
 @keyframes eight-fade {
   from { opacity: 1; }
   to { opacity: 0; }
+}
+
+#scene-8 .coat {
+  background: 0 0 / 100% 100% no-repeat;
 }
 
 /* ---------- 한 가닥씩 꽂힐수록 붉은 잔불에서 호박빛으로 밝아지는 전구 ----------

@@ -111,16 +111,17 @@
   let wait; Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(() => { if (ready) layout(); }, 100); });
   /* 가까이 왔을 때 그림을 받고 자리를 맞춘다 */
   const wake = () => { if (active && ready && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); } };
-  Site.stage.near(document.getElementById('scene-6'), async () => { await sky(Site.theme.dark); ready = true; wake(); });
+  Site.stage.near(document.getElementById('scene-6'), async () => { await sky(Site.theme.dark); ready = true; wake(); help(); });   /* 그림을 받기 전에 스크롤을 멈춘 사람도 ㅇ이 눌리는 것을 본다 */
 
   /* 이야기 안에서: 화면에 있을 때만 움직이고, 아무도 누르지 않은 채 지나가면 ㅇ이 저절로 눌린다 */
-  const scene = document.getElementById('scene-6'); let helped = false, way = null;
+  const scene = document.getElementById('scene-6'); let helped = false, way = null, held = 0;
+  const help = () => { if (active && ready && held > .62 && !ball() && !helped) { helped = true; Keys.tap('ㅇ'); } };
   Site.stage.add(scene, now => {
     active = now.active; stage.inert = !now.active; Keys.listen(now.active && now.in > .9 && now.out < .1);
     wake();
     /* 나가는 문: ㅇ이 스위치에 앉았으면 스위치, 아니면 ㅇ 키캡. 나가는 도중에는 바꾸지 않는다 */
     if (now.out === 0) way = null; else way ??= ball() && ball().mode === 'knob' ? 'knob' : 2;
-    if (active && ready && now.hold > .62 && !ball() && !helped) { helped = true; Keys.tap('ㅇ'); }
+    held = now.hold; help();
     if (!active && helped && now.out === 0) { helped = false; reset(); }   /* 저절로 눌린 것은 앞으로 되돌아가면 비워, 다시 만져 볼 수 있게 한다 */
   });
   /* 7번으로 가는 이음 그림은 ㅇ이 스위치에 앉은 모습에서 시작한다 */

@@ -29,6 +29,7 @@
   const aim = () => {
     if (drag) return;
     motion.pull.to = Math.max(now.out > 0 ? 1 : byScroll(), pulled ? 1 : 0);
+    if (now.out > 0) rest();
   };
 
   /* ---------- 주먹 그림자가 나올 자리 ---------- */
@@ -110,7 +111,8 @@
   document.addEventListener('site:light', ({ detail }) => {
     if (detail.scene !== 5 || !live || hover || drag) return;
     const away = spot({ clientX: detail.x, clientY: detail.y }).x - live.ring[0];
-    motion.roll.to = Math.abs(away) < 420 ? clamp(-Math.atan2(away, 940) * 180 / Math.PI * 0.7, -6, 6) : 0;
+    const calm = clamp((now.hold - 0.8) / 0.12);   // 떠나기 전에 가만히 서야 6번으로 가는 이음 그림의 첫 장과 겹친다
+    motion.roll.to = Math.abs(away) < 420 ? clamp(-Math.atan2(away, 940) * 180 / Math.PI * 0.7, -6, 6) * (1 - calm) : 0;
   });
   const grab = (y) => { fist.stop(); drag = { from: y, start: motion.pull.value }; scene.classList.add('held'); wake(); };
   const move = (y) => {

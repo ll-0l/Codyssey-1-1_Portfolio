@@ -95,7 +95,7 @@
   };
   const seats = (outer, inner, kind) => {
     const [from, to] = [seat(outer, 'exit', kind), seat(inner, 'enter', kind)];
-    const [first, last] = places.has(outer.el) ? [0, 6] : places.has(inner.el) ? [CUT, 35] : [0, 35];
+    const [first, last] = places.has(outer.el) ? [0, 6] : places.has(inner.el) ? [kind === 'tall' ? 26 : CUT, 35] : [0, 35];   // 세로 그림은 물건이 화면 안에 다 들어온 뒤에 자리를 줄인다
     return from && to ? { from, to, first, last, W: outer.stage.offsetWidth, H: outer.stage.offsetHeight } : null;
   };
   const spot = ({ from, to, first, last }, at) => {
@@ -104,10 +104,11 @@
     return ['x', 'y', 'w', 'h'].map((key) => from[key] + (to[key] - from[key]) * k);
   };
   /* 자리가 화면보다 좁으면 남는 옆을, 그림의 맨 가장자리(하늘과 구름)를 거울처럼 번갈아 뒤집어 채운다 */
-  const EDGE = 0.18;                    // 거울로 쓸 가장자리의 너비. 이보다 안쪽에는 물건이 있다
+  const EDGE = { wide: 0.18, tall: 0.05 };   // 거울로 쓸 가장자리의 너비(그림 너비에 견준 값). 이보다 안쪽에는 물건이 있다
   const spread = (pen, picture, [x, y, w, h], wide) => {
-    const strip = w * EDGE;
-    const cut = picture.width * EDGE;
+    const edge = w > h ? EDGE.wide : EDGE.tall;
+    const strip = w * edge;
+    const cut = picture.width * edge;
     const lay = (from, left, turned) => {
       pen.save();
       pen.translate(left + (turned ? strip : 0), y);
