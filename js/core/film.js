@@ -56,7 +56,8 @@
     const { film, filmSets = '' } = outer.el.dataset;
     if (!film || navigator.connection?.saveData) return '';   // 데이터 절약을 켠 기기에는 받게 하지 않고 portal.js로 잇는다
     const [from, to] = [art(outer), art(inner)];
-    if (from && to && from !== to) return '';          // 두 장면의 그림 모양이 다르면 이을 수 없다
+    const squat = from === 'short' && to === 'tall';   // 세로가 짧은 휴대폰의 1번. 짧은 그림에서 긴 그림으로 잇는 묶음(short)이 따로 있다
+    if (from && to && from !== to && !squat) return '';   // 두 장면의 그림 모양이 다르면 이을 수 없다
     const kind = `${from || to}-${Site.theme.dark ? 'night' : 'day'}`;
     return filmSets.split(' ').includes(kind) ? `${film}-${kind}` : '';
   };
@@ -114,9 +115,11 @@
     const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = scene.view;
     return { x, y, w, h };
   };
+  const LONG = 1688 / 780;                   // 세로 묶음의 높이. short 묶음은 짧은 그림을 한가운데에 둔 긴 그림이다
   const seats = (outer, inner, kind, reel) => {
     const [from, to] = [seat(outer, 'exit', kind), seat(inner, 'enter', kind)];
     if (!from || !to) return null;
+    if (kind === 'short') Object.assign(from, { y: from.y + (from.h - from.w * LONG) / 2, h: from.w * LONG });
     const [W, H] = [outer.stage.offsetWidth, outer.stage.offsetHeight];
     const end = reel.frames.length - 1;
     const full = ({ x, y, w, h }) => x < 2 && y < 2 && x + w > W - 2 && y + h > H - 2;
