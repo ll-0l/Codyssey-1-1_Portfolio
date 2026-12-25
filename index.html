@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/scenes/05-strap.css">
   <link rel="stylesheet" href="css/scenes/06-keys.css">
   <link rel="stylesheet" href="css/scenes/07-world.css">
+  <link rel="stylesheet" href="css/scenes/08-wires.css">
   <link rel="stylesheet" href="css/scenes/09-skills.css">
   <link rel="stylesheet" href="css/scenes/10-works.css">
   <link rel="stylesheet" href="css/scenes/11-repos.css">
@@ -74,6 +75,13 @@
   <script src="js/scenes/07-world/ripple.js" defer></script>
   <script src="js/scenes/07-world/stage.js" defer></script>
   <script src="js/scenes/07-world/main.js" defer></script>
+  <script src="js/scenes/08-wires/places.js" defer></script>
+  <script src="js/scenes/08-wires/layout.js" defer></script>
+  <script src="js/scenes/08-wires/rope.js" defer></script>
+  <script src="js/scenes/08-wires/cords.js" defer></script>
+  <script src="js/scenes/08-wires/wires.js" defer></script>
+  <script src="js/scenes/08-wires/fairies.js" defer></script>
+  <script src="js/scenes/08-wires/main.js" defer></script>
   <script src="js/scenes/09-skills/scene.js" defer></script>
   <script src="js/scenes/09-skills/shapes.js" defer></script>
   <script src="js/scenes/09-skills/shade.js" defer></script>
@@ -82,6 +90,7 @@
   <script src="js/scenes/09-skills/main.js" defer></script>
   <script src="js/scenes/10-works/shader.js" defer></script>
   <script src="js/scenes/10-works/reel.js" defer></script>
+  <script src="js/scenes/11-repos/main.js" defer></script>
   <script src="js/scenes/12-ending/palette.js" defer></script>
   <script src="js/scenes/12-ending/sound.js" defer></script>
   <script src="js/scenes/12-ending/label.js" defer></script>
@@ -118,7 +127,7 @@
 
 <main>
   <!-- 1. Hero: 첫 화면 -->
-  <section class="scene first" id="hero" data-scene="1" aria-label="첫 화면"
+  <section class="scene first" id="hero" data-scene="1" aria-label="첫 화면" data-film="12" data-film-sets="tall-day wide-day"
     data-exit="34.25 32.1 4.9" data-exit-tall="39.5 25.7 8.05" data-exit-short="41.8 25.3 6.6">
     <div class="stage">
       <div class="pane">
@@ -177,7 +186,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-5" data-scene="5" data-ring="74.4 51.7 7.2" data-ring-tall="83.1 51.8 12.4">
+    <article class="scene" id="scene-5" data-scene="5" data-ring="74.4 51.7 7.2" data-ring-tall="83.1 51.8 12.4" data-film="56" data-film-sets="tall-day wide-day">
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -189,7 +198,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-6" data-scene="6">
+    <article class="scene" id="scene-6" data-scene="6" data-film="67" data-film-sets="wide-day">
       <div class="stage">
         <div class="pane">
           <div id="six-stage">
@@ -245,13 +254,19 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-8" data-scene="8" data-leave="out" data-ring="65.5 54 13.7" data-ring-tall="55.1 64 29">
+    <article class="scene" id="scene-8" data-scene="8" data-leave="out" data-ring="66 55.07 14.17" data-ring-tall="56.56 68.19 29.53" data-ring-tab="62.3 69.52 25.55">
       <div class="stage">
         <div class="pane">
           <div class="view">
-            <picture class="day"><source media="(max-aspect-ratio: 3/5)" srcset="images/08-lamp/day-tall.webp"><img src="images/08-lamp/day.webp" alt="구름 위에 놓인 주황 스위치와 둥근 고리 조명" width="1600" height="1000" loading="lazy"></picture>
-            <picture class="night"><source media="(max-aspect-ratio: 3/5)" srcset="images/08-lamp/night-tall.webp"><img src="images/08-lamp/night.webp" alt="밤의 구름 위에서 환하게 켜진 둥근 고리 조명" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="day"><source media="(min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 999/1000)" srcset="images/08-wires/tab-day-off.webp"><source media="(max-aspect-ratio: 999/1000)" srcset="images/08-wires/port-day-off.webp"><img src="images/08-wires/land-day-off.webp" alt="아직 불이 꺼진 조명과, 한 가닥만 꽂힌 도자 단자대" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night"><source media="(min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 999/1000)" srcset="images/08-wires/tab-night-off.webp"><source media="(max-aspect-ratio: 999/1000)" srcset="images/08-wires/port-night-off.webp"><img src="images/08-wires/land-night-off.webp" alt="밤의 구름 위, 아직 불이 꺼진 조명과 한 가닥만 꽂힌 도자 단자대" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="day lit"><source media="(min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 999/1000)" srcset="images/08-wires/tab-day-on.webp"><source media="(max-aspect-ratio: 999/1000)" srcset="images/08-wires/port-day-on.webp"><img src="images/08-wires/land-day-on.webp" alt="구름 위에 놓인 둥근 주황 조명과, 색 전선 네 가닥이 꽂히는 도자 단자대" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night lit"><source media="(min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 999/1000)" srcset="images/08-wires/tab-night-on.webp"><source media="(max-aspect-ratio: 999/1000)" srcset="images/08-wires/port-night-on.webp"><img src="images/08-wires/land-night-on.webp" alt="밤의 구름 위에서 환하게 켜진 둥근 조명과, 색 전선 네 가닥이 꽂힌 도자 단자대" width="1600" height="1000" loading="lazy"></picture>
+            <svg id="eight-cable" preserveAspectRatio="none" aria-hidden="true"><path class="wide" pathLength="1"/><path class="core" pathLength="1"/></svg>
+            <canvas id="eight-cords" aria-hidden="true"></canvas>
+            <div id="eight-plugs" role="group" aria-label="조명 전선"></div>
           </div>
+          <canvas id="eight-fairies" aria-hidden="true"></canvas>
         </div>
         <h3 class="line"><span class="sub">있었으면 좋겠다 싶으면,</span> <span class="main">배워서라도 만들어요.</span></h3>
         <div class="words about-me">

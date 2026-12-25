@@ -125,16 +125,30 @@
   margin-top: 24px;
 }
 
-/* 주소 줄. 메일 주소는 천에 바로 찍는다 */
+/* 주소 줄. 메일 주소는 천에 바로 찍고, 가운데에서 끊지 않는다. 기기 글꼴이 넓어 한 줄에 못 들어가면 단추가 아래 줄로 내려간다 */
 #end-addr {
+  flex-wrap: wrap;
   margin-top: 10px;
   padding-left: 6px;
 }
 #end-addr a {
-  min-width: 0;
   padding: 11px 0;
-  font: 700 min(15px,3.75vw)/1.4 var(--font);
-  overflow-wrap: anywhere;
+  font: 700 clamp(13px,3.75vw,15px)/1.4 var(--font);
+  white-space: nowrap;
+}
+@media (max-width:374px) {
+  #end-addr {
+    gap: 6px;
+    padding-left: 4px;
+  }
+  #end-addr .ui-btn {
+    padding: 0 14px;
+  }
+}
+@media (max-width:339px) {
+  #end-addr .ui-icon {
+    display: none;
+  }
 }
 #end-told {
   margin: 8px 0 0 6px;

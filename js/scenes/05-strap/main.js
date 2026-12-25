@@ -106,6 +106,12 @@
     motion.pitch.to = drag ? 0 : clamp((y - centre) / 12.5 * 5, -9, 9) * 0.6;
   };
   const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
+  /* 마법의 빛이 가까이 오면 손잡이가 그쪽으로 기운다. 손이 닿아 있을 때는 손을 따른다 */
+  document.addEventListener('site:light', ({ detail }) => {
+    if (detail.scene !== 5 || !live || hover || drag) return;
+    const away = spot({ clientX: detail.x, clientY: detail.y }).x - live.ring[0];
+    motion.roll.to = Math.abs(away) < 420 ? clamp(-Math.atan2(away, 940) * 180 / Math.PI * 0.7, -6, 6) : 0;
+  });
   const grab = (y) => { fist.stop(); drag = { from: y, start: motion.pull.value }; scene.classList.add('held'); wake(); };
   const move = (y) => {
     const want = drag.start + (y - drag.from) / live.drop;

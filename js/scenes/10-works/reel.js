@@ -35,6 +35,7 @@
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     U = new Proxy({}, { get: (box, name) => box[name] ??= gl.getUniformLocation(prog, name) });
     ['dk', 'ds', 'dd', 'nk', 'ns', 'nd', 'mu', 'mv', 'art', 'cap'].forEach((name, i) => gl.uniform1i(gl.getUniformLocation(prog, name), i));
+    Site.warm(gl, 8, 2);
     return true;
   };
   const flat = (im, exact) => {
@@ -181,7 +182,7 @@
   };
   const settle = () => {                   // 스크롤 막대를 끌다 놓는 것처럼 어중간하게 멈추면 가까운 작품으로
     if (Site.stage.going) return later();     // 메뉴로 지나가는 중에는 붙잡지 않는다
-    if (finger || !works.length || !near()) return;
+    if (finger || !works.length || !near() || Math.abs(scrollY - end()) < 2) return;   // 다음 장면에 딱 맞게 섰으면 그대로 둔다
     if (!pinned()) { const low = scrollY < top(), y = heading > 0 ? (low ? top() : out(1)) : (low ? out(-1) : top() + count() * step()); if (Math.abs(y - scrollY) > 2) slide(y); return; }   // 가던 쪽으로 마저 간다
     const at = (scrollY - top()) / step(); if (Math.abs(at - Math.round(at)) * step() > 1.5) ride(clamp(Math.round(at), 0, count()));
   };

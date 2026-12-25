@@ -159,6 +159,8 @@ void main(){
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
     for (const [k, i] of Object.entries(UNIT)) { gl.uniform1i(loc[k], i); blank(k); }
+    /* 처음 그릴 때 드는 준비를 멀리 있을 때 한 점만 그려 미리 끝낸다 */
+    gl.viewport(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;
   };
 

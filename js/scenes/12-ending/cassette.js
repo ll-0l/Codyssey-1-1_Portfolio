@@ -6,7 +6,7 @@ Site.ending.CASSETTE = (() => {
   const FW = 108,
     FH = 70.4,
     VS = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
-  const FS = `precision highp float;varying vec2 v;uniform sampler2D B,C,E,A,P;uniform vec3 ct,cr,cs,bg;uniform float sp,rt,sc,gr;uniform vec2 tl;uniform vec3 lt,rim,bed;uniform float nt,up;
+  const FS = `precision highp float;varying vec2 v;uniform sampler2D B,C,E,A,P;uniform vec3 ct,cr,cs,bg;uniform float sp,rt,sc,gr;uniform vec2 tl;uniform vec3 lt,rim,bed;uniform float nt,up,lg;
   vec3 dec(vec3 c){return pow(c,vec3(2.2))*sc;} vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
   vec3 tone(vec3 c){float s=.76,x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float k=max(c.r,max(c.g,c.b));if(k<s)return c;float d=1.-s,n=1.-d*d/(k+d-s);c*=n/k;float g=1.-1./(.15*(k-n)+1.);return mix(c,vec3(n),g);}
   vec3 enc(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
@@ -18,6 +18,7 @@ Site.ending.CASSETTE = (() => {
     vec2 a=(m-vec2(-40.8,10.7))/vec2(81.6,16.6);vec3 art=lin(texture2D(A,clamp(a,0.,1.)).rgb);float il=step(-41.2,m.x)*step(m.x,41.2)*step(10.3,m.y)*step(m.y,27.7);
     /* 투명한 껍질의 반사광에 도는 오로라빛: 기울이면 흘러간다 */ vec3 ir=.5+.5*cos(6.2832*(vec3(.02,.36,.68)+dot(v,vec2(1.25,.8))+.12*sin(v.y*7.+tl.x*3.)+dot(tl,vec2(.9,.6))));ir*=1./max(.25,dot(ir,vec3(.3,.5,.2)));float cl=1.-smoothstep(.05,.30,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));b=mix(b,b*ir,.42*cl);
     vec3 td=pow(cs,vec3(d)),o=(b*.92+q.x*ct*.80+q.y*cr*.74)*td;float mn=dot(td,vec3(.3333));/* 색 플라스틱: 뒤의 하늘을 물들이고, 머금은 빛을 제 색으로 내놓는다 */ o+=see*max(td-mn,0.)*bg*1.4+see*(1.-mn)*cs*.8;see*=mn;o+=q.z*il*art*.58;
+    /* 마법의 빛이 깃든 자리: 두 릴 사이의 작은 ㅇ. 저장한 그림에도 남는다 */ float lr=length(m-vec2(0.,-1.2));o+=lg*vec3(1.,.62,.24)*(1.5*exp(-pow((lr-1.7)/.42,2.))+.34*exp(-lr/3.4))*(1.-il);
     float w=texture2D(P,v).a*(1.-il);o=mix(o,vec3(.80,.78,.84),w*.72);
     vec2 e=abs(m)-vec2(50.35,32.05)+4.4;float sd=length(max(e,0.))+min(max(e.x,e.y),0.)-4.4;
     /* 하늘의 해(밤에는 달)가 오른쪽 위에서 껍질을 타고 들어오고, 아래에는 책상 빛이 되비친다 */ float sx=1.-2.*up;/* up=1: 세워서 저장할 때도 빛은 그림의 오른쪽 위에서 */ float hi=smoothstep(-.55,1.,dot(m/vec2(50.,32.),vec2(.62*sx,.62)));o*=.92+.18*hi;o=tone(o*lt);
@@ -80,9 +81,10 @@ Site.ending.CASSETTE = (() => {
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     ['B', 'C', 'E', 'A', 'P'].forEach((n, i) => gl.uniform1i(gl.getUniformLocation(pr, n), i));
-    ['ct', 'cr', 'cs', 'bg', 'sp', 'rt', 'sc', 'gr', 'tl', 'lt', 'rim', 'bed', 'nt', 'up'].forEach((n) => {
+    ['ct', 'cr', 'cs', 'bg', 'sp', 'rt', 'sc', 'gr', 'tl', 'lt', 'rim', 'bed', 'nt', 'up', 'lg'].forEach((n) => {
       U[n] = gl.getUniformLocation(pr, n);
     });
+    Site.warm(gl, 5);
     gl.uniform1f(U.sc, SCALE);
     const im = await Promise.all(['base', 'parts', 'glass'].map(pull));
     for (const [i, x] of im.entries()) {
@@ -134,6 +136,7 @@ Site.ending.CASSETTE = (() => {
     gl.uniform3fv(U.lt, LT);
     gl.uniform1f(U.nt, NT);
     gl.uniform1f(U.up, up);
+    gl.uniform1f(U.lg, glow);
     gl.uniform3fv(U.rim, NT ? [0.5, 0.33, 0.16] : [0.95, 0.8, 0.56]);
     gl.uniform3fv(U.bed, NT ? [0.1, 0.02, 0.05] : [0.42, 0.13, 0.18]);
     gl.uniform2f(U.tl, tilt[0], tilt[1]);
@@ -146,6 +149,14 @@ Site.ending.CASSETTE = (() => {
     clock = 0;
   const tilt = [0, 0],
     lean = [0, 0];
+  /* 마법의 빛이 카세트 한가운데를 지나면 그 빛이 깃들어 남는다 */
+  let glow = 0,
+    lit = 0;
+  document.addEventListener('site:light', ({ detail }) => {
+    if (detail.scene !== 12) return;
+    const at = cv.getBoundingClientRect();
+    if (at.width && Math.hypot(detail.x - at.left - at.width / 2, detail.y - at.top - at.height / 2) < at.width * 0.16) lit = 1;
+  });
   const tick = (dt) => {
     if (!ready || !now) return;
     vel += (want - vel) * Math.min(1, dt * (want ? 2.2 : 1.6));
@@ -154,6 +165,7 @@ Site.ending.CASSETTE = (() => {
       dirty = true;
     }
     clock += dt;
+    glow += (lit - glow) * Math.min(1, dt * 1.4);
     [0, 1].forEach((i) => {
       const d = lean[i] + (i ? 0.1 : 0.16) * Math.sin(clock * (i ? 0.37 : 0.29)) - tilt[i];
       tilt[i] += d * Math.min(1, dt * 5);
@@ -197,6 +209,9 @@ Site.ending.CASSETTE = (() => {
   const shot = (up) => stills(1620, [spin], 0.03, up ? 1 : 0)[0];
   return {
     canvas: cv,
+    get ready() {
+      return ready && Boolean(now);
+    },
     load,
     size,
     paint,

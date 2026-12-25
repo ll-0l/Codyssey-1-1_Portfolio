@@ -44,15 +44,20 @@
     const wide = view.offsetWidth;
     return { x: view.offsetLeft + x / 100 * wide, y: view.offsetTop + y / 100 * view.offsetHeight, rx: rx / 100 * wide, ry: ry / 100 * wide, tilt: tilt * Math.PI / 180 };
   };
+  /* 이음 동안 화면에 붙어 있는 장면(data-rest, 12번)은 지금 보이는 자리 대신 main의 맨 아래가 제자리다 */
+  const main = document.querySelector('main');
+  const rest = (el) => {
+    const { top, height } = el.getBoundingClientRect();
+    return scrollY + ('rest' in el.dataset ? main.getBoundingClientRect().bottom - height : top);
+  };
   const measure = () => {
     if (!scenes.length) return;
     page.classList.toggle('staged', !calm.matches);
     W = scenes[0].stage.offsetWidth;
     H = scenes[0].stage.offsetHeight;
     [...scenes, ...others].forEach((scene) => {
-      const { top, height } = scene.el.getBoundingClientRect();
-      scene.top = top + scrollY;
-      scene.height = height;
+      scene.top = rest(scene.el);
+      scene.height = scene.el.offsetHeight;
       if (!scene.stage || calm.matches) return;
       scene.in = length(scene.el, '--in') * H;
       scene.hold = length(scene.el, '--hold') * H;
@@ -162,7 +167,7 @@
   const find = (el) => scenes.find((scene) => scene.el === el) ?? scenes.find((scene) => el.contains(scene.el));
   const top = (el) => {
     const scene = find(el);
-    const place = (scene?.el ?? el).getBoundingClientRect().top + scrollY;
+    const place = rest(scene?.el ?? el);
     if (!scene?.in || calm.matches) return Math.round(place);
     const stop = Number(scene.el.dataset.stop);       // 머무는 길이의 어디에 설지. 없으면 다 들어온 바로 뒤
     return Math.round(place + scene.in + (stop ? scene.hold * stop : Math.min(scene.hold * 0.04, 24)));
@@ -234,7 +239,7 @@
     const scene = scenes.find(({ stage }) => stage.contains(target));
     if (scene && !calm.matches && (scene.now.in < 1 || scene.now.out > 0) && target.matches(':focus-visible')) go(scene.el);
   });
-  new ResizeObserver(() => { measure(); stay(); }).observe(document.querySelector('main'));
+  new ResizeObserver(() => { measure(); stay(); }).observe(main);
 
   /* 캔버스에 글자를 그릴 때도 css/fonts.css의 글꼴을 쓴다 */
   Site.font = getComputedStyle(page).getPropertyValue('--font').trim();
@@ -245,6 +250,10 @@
   /* 주소에 #장면이 있으면 그 자리에서 시작한다 */
   if (location.hash.length > 1) {
     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (target) requestAnimationFrame(() => scrollTo({ top: top(target), behavior: 'instant' }));
+    if (target) {
+      home = target;
+      requestAnimationFrame(() => scrollTo({ top: top(target), behavior: 'instant' }));
+      addEventListener('load', () => setTimeout(stay, 0));   // 다 받은 뒤 브라우저가 # 자리로 한 번 더 옮긴다
+    }
   }
 })();

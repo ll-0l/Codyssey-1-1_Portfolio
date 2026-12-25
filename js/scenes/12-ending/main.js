@@ -1,7 +1,7 @@
 /* 12번의 시작: 가까이 오면 그림을 받고, 화면에 보이는 동안만 카세트를 그린다 */
 (() => {
   'use strict';
-  const { CASSETTE, MAKE, PLAYER, MAIL } = Site.ending;
+  const { CASSETTE, MAKE, PLAYER, MAIL, FLIP } = Site.ending;
   const room = document.getElementById('contact');
   let last = 0;
   let frame = 0;
@@ -16,12 +16,16 @@
   CASSETTE.mood(Site.theme.dark);
   document.addEventListener('site:theme', ({ detail }) => CASSETTE.mood(detail.dark));
 
+  FLIP?.start();                          // 11→12 이음(flip.js)이 없는 판도 있다
+
   /* ---------- 그리기: 보이는 동안만 ---------- */
   const tick = (time) => {
     const gap = Math.min(0.05, (time - last) / 1000);
     last = time;
-    CASSETTE.tick(gap);
-    PLAYER.tick(gap);
+    if (!FLIP?.turning) {                 // 카세트가 뒤집혀 오는 동안에는 찍어 둔 그림이 대신한다
+      CASSETTE.tick(gap);
+      PLAYER.tick(gap);
+    }
     frame = requestAnimationFrame(tick);
   };
   new IntersectionObserver(([{ isIntersecting }]) => {
@@ -41,10 +45,12 @@
       await Promise.all([CASSETTE.load(), document.fonts.ready]);
       await MAKE.paint();
       PLAYER.fit();
+      room.dispatchEvent(new Event('site:cassette'));   // 카세트를 그릴 수 있게 되었다
     } catch (error) {
       /* WebGL이 없으면 문장과 메일 창만 남긴다 */
       console.warn('카세트를 그리지 못해 메일 창만 보여요:', error.message);
       room.classList.remove('live');
+      FLIP?.settle();
       MAIL.open();
     }
   });

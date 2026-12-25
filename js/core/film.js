@@ -1,7 +1,9 @@
 /* 이음 그림: 두 장면 사이를 미리 그려 둔 그림 36장으로 잇는다. 스크롤이 필름처럼 앞뒤로 넘긴다.
    장면에 data-film="23"과 data-film-sets="wide-day tall-day"(있는 묶음)를 적으면 쓰고,
    묶음이 없거나 아직 못 받았으면 portal.js가 ㅇ을 통과하는 방식으로 잇는다.
-   묶음은 images/joins/23-wide-day.bin처럼 그림 36장을 이어 붙인 파일이다 */
+   묶음은 images/joins/23-wide-day.bin처럼 그림 36장을 이어 붙인 파일이다.
+   그림은 앞 장면의 그림 상자(.view)에서 시작해 다음 장면의 그림 상자에서 끝난다. 상자가 없는 장면은 Site.film.place(장면, 함수)로
+   자리를 알려 준다. 함수는 { x, y, w, h }(화면 px)를, 이 화면에서 그림이 맞지 않으면 null을 돌려준다 */
 (() => {
   'use strict';
   const CUT = 18;                       // 18장까지는 앞 장면, 19장부터는 다음 장면
@@ -9,7 +11,8 @@
   const REST = 140;                     // 스크롤이 멈췄다고 보는 시간(ms)
   const BLEND = 0.025;                  // 처음과 끝에서 장면 그림과 겹치는 만큼
   const reels = new Map();              // 이름 → { frames, size }
-  const joins = new Map();              // 앞 장면 → { reel, layers } 지금 이어지는 중인 것
+  const joins = new Map();              // 앞 장면 → { reel } 지금 이어지는 중인 것
+  const places = new Map();             // 그림 상자가 없는 장면 → 자리를 알려 주는 함수
   const hidden = new Set();             // 이음 그림이 앞 장면 위에 있는 동안 가려 둘 다음 장면
 
   /* ---------- 받기 ---------- */
@@ -36,10 +39,13 @@
     }
   };
   /* 지금 화면 모양과 낮밤에 맞는 묶음의 이름. 없으면 '' */
-  const pick = ({ el, view }) => {
-    const { film, filmSets = '' } = el.dataset;
+  const art = ({ view }) => (view ? getComputedStyle(view).getPropertyValue('--art').trim() || 'wide' : '');
+  const pick = (outer, inner) => {
+    const { film, filmSets = '' } = outer.el.dataset;
     if (!film) return '';
-    const kind = `${getComputedStyle(view).getPropertyValue('--art').trim() || 'wide'}-${Site.theme.dark ? 'night' : 'day'}`;
+    const [from, to] = [art(outer), art(inner)];
+    if (from && to && from !== to) return '';          // 두 장면의 그림 모양이 다르면 이을 수 없다
+    const kind = `${from || to}-${Site.theme.dark ? 'night' : 'day'}`;
     return filmSets.split(' ').includes(kind) ? `${film}-${kind}` : '';
   };
 
@@ -76,11 +82,44 @@
     box.setAttribute('aria-hidden', 'true');
     const canvas = document.createElement('canvas');
     box.append(canvas, document.createElement('i'));
-    scene.view.append(box);
+    scene.pane.append(box);
     scene.film = { box, canvas, pen: canvas.getContext('2d'), shown: '' };
     return scene.film;
   };
-  const show = (scene, reel, at, opacity) => {
+  /* 그림이 놓일 자리. 앞 장면의 자리에서 다음 장면의 자리로 옮겨 간다.
+     그림 상자가 없는 장면(6번)은 화면을 다 채우지 않을 수 있어, 카메라가 멀리 있을 때만 그 자리에 맞춘다 */
+  const seat = (scene, side, kind) => {
+    if (places.has(scene.el)) return places.get(scene.el)(side, kind);
+    const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = scene.view;
+    return { x, y, w, h };
+  };
+  const seats = (outer, inner, kind) => {
+    const [from, to] = [seat(outer, 'exit', kind), seat(inner, 'enter', kind)];
+    const [first, last] = places.has(outer.el) ? [0, 6] : places.has(inner.el) ? [CUT, 35] : [0, 35];
+    return from && to ? { from, to, first, last, W: outer.stage.offsetWidth, H: outer.stage.offsetHeight } : null;
+  };
+  const spot = ({ from, to, first, last }, at) => {
+    const t = Math.min(1, Math.max(0, (at - first) / (last - first)));
+    const k = t * t * (3 - 2 * t);
+    return ['x', 'y', 'w', 'h'].map((key) => from[key] + (to[key] - from[key]) * k);
+  };
+  /* 자리가 화면보다 좁으면 남는 옆을, 그림의 맨 가장자리(하늘과 구름)를 거울처럼 번갈아 뒤집어 채운다 */
+  const EDGE = 0.18;                    // 거울로 쓸 가장자리의 너비. 이보다 안쪽에는 물건이 있다
+  const spread = (pen, picture, [x, y, w, h], wide) => {
+    const strip = w * EDGE;
+    const cut = picture.width * EDGE;
+    const lay = (from, left, turned) => {
+      pen.save();
+      pen.translate(left + (turned ? strip : 0), y);
+      if (turned) pen.scale(-1, 1);
+      pen.drawImage(picture, from, 0, cut, picture.height, 0, 0, strip + 1 / 2, h);
+      pen.restore();
+    };
+    for (let i = 1, left = x - strip; left > -strip; i += 1, left -= strip) lay(0, left, i % 2 === 1);
+    for (let i = 1, left = x + w; left < wide; i += 1, left += strip) lay(picture.width - cut, left, i % 2 === 1);
+    pen.drawImage(picture, x, y, w, h);
+  };
+  const show = (scene, { reel, place }, at, opacity) => {
     const film = layer(scene);
     const here = Math.floor(at);
     const picture = nearest(reel, here);
@@ -89,26 +128,33 @@
     const next = here !== CUT ? reel.frames[here + 1]?.picture : null;
     const part = next && picture === reel.frames[here].picture ? Math.min(1, Math.max(0, (at - here - 0.2) / 0.6)) : 0;   // 넘어가는 동안만 두 장을 섞는다
     const { canvas, pen } = film;
-    if (canvas.width !== picture.width || canvas.height !== picture.height) Object.assign(canvas, { width: picture.width, height: picture.height });
+    const sharp = picture.width / Math.min(place.from.w, place.to.w);
+    const [wide, tall] = [Math.round(place.W * sharp), Math.round(place.H * sharp)];
+    if (canvas.width !== wide || canvas.height !== tall) Object.assign(canvas, { width: wide, height: tall });
+    const where = spot(place, at);
+    pen.setTransform(sharp, 0, 0, sharp, 0, 0);
     pen.globalAlpha = 1;
-    pen.drawImage(picture, 0, 0);
+    spread(pen, picture, where, place.W);
     if (part) {
       pen.globalAlpha = part;
-      pen.drawImage(next, 0, 0);
+      spread(pen, next, where, place.W);
     }
   };
   const hide = (scene) => { if (scene.film) scene.film.box.style.opacity = 0; };
 
   /* t: 0이면 앞 장면, 1이면 다음 장면. 이을 수 있으면 true */
   const draw = (outer, inner, t) => {
-    const name = pick(outer);
+    const name = pick(outer, inner);
     const ready = reels.get(name)?.frames ? reels.get(name) : null;
     if (!joins.has(outer)) {
-      joins.set(outer, { reel: ready });          // 도중에 방식이 바뀌지 않게 처음에 정한다
+      const place = ready && seats(outer, inner, art(outer) || art(inner));
+      joins.set(outer, { reel: place ? ready : null, place });   // 도중에 방식이 바뀌지 않게 처음에 정한다
       if (!ready) load(name);
     }
     const join = joins.get(outer);
     if (!join.reel) return false;
+    join.place ??= seats(outer, inner, art(outer) || art(inner));
+    if (!join.place) { clear(outer, inner); return false; }
     if (ready) join.reel = ready;
     else load(name);
     if (join.t !== t) {
@@ -121,7 +167,7 @@
     const at = join.still ? Math.round(flow) : flow;   // 멈추면 두 장이 겹쳐 보이지 않게 한 장에 맞춘다
     const passed = at > CUT + 0.5;
     open(join.reel, Math.floor(at));
-    show(passed ? inner : outer, join.reel, passed ? Math.max(at, CUT + 1) : Math.min(at, CUT), Math.min(1, passed ? (1 - t) / BLEND : t / BLEND));
+    show(passed ? inner : outer, join, passed ? Math.max(at, CUT + 1) : Math.min(at, CUT), Math.min(1, passed ? (1 - t) / BLEND : t / BLEND));
     hide(passed ? outer : inner);
     if (passed) hidden.delete(inner);
     else hidden.add(inner);
@@ -140,10 +186,12 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (navigator.connection?.saveData) return;   // 데이터 절약을 켠 기기에는 받게 하지 않는다
-    document.querySelectorAll('[data-film]').forEach((el) => {
-      Site.stage.near(el, () => load(pick({ el, view: el.querySelector('.view') })));
+    const all = [...document.querySelectorAll('.scene')].map((el) => ({ el, view: el.querySelector('.view') }));
+    all.forEach((scene, i) => {
+      if (scene.el.dataset.film && all[i + 1]) Site.stage.near(scene.el, () => load(pick(scene, all[i + 1])));
     });
+    Site.stage.size(() => joins.forEach((join) => { join.place = null; }));   // 화면 크기가 바뀌면 자리를 다시 잰다
   });
 
-  Site.film = { draw, clear, hides: (scene) => hidden.has(scene) };
+  Site.film = { draw, clear, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
 })();

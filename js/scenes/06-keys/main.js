@@ -1,7 +1,7 @@
 /* 순서: 빈칸 → 글자를 누름 → 휴대폰 앞으로 떨어짐 → ㅇ이면 굴러가 스위치가 됨 → 그린 화면이 살아남 */
 (() => {
   'use strict';
-  const { LETTERS, calm, View, SIZE, R, CARDS, HOLE, ease, pose, PACE, ROLL, Ball, Lump, Pile, Screen, Click, Keys } = Site.six;
+  const { LETTERS, calm, View, SIZE, R, CARDS, HOLE, ease, pose, PACE, G, ROLL, Ball, Lump, Pile, Screen, Click, Keys } = Site.six;
 
   const $ = id => document.getElementById(`six-${id}`), code = $('code'), again = $('again'), sheen = $('sheen'), flip = $('flip'), stage = $('stage'), plate = $('plate');
   let items = [], live = 0, solved = false, mouse = null, hole = 0, open = 0, last = performance.now(), t = 0, tx = 0, ty = 0, ox = 9, oy = 9, px = 0, py = 0, near = -1;
@@ -95,6 +95,11 @@
     const [x, y] = View.toPhone(e.clientX, e.clientY); stir(x, y, e.timeStamp); const hit = x > 0 && x < 100 ? CARDS.findIndex((_, i) => { const p = pose(i, live); return Math.abs(x - p.x) < p.w / 2 + 3 && Math.abs(y - p.y) < p.h / 2 + 4; }) : -1;
     if (hit !== near && hit >= 0 && !live) CARDS[hit].hit = .7; near = hit;
   });
+  /* 마법의 빛이 지나가면 쌓인 글자가 살짝 떠오른다 */
+  document.addEventListener('site:light', ({ detail }) => {
+    if (detail.scene !== 6 || !ready) return; const [x, y] = View.toPhone(detail.x, detail.y);
+    pile().forEach(p => { const k = 1 - Math.hypot(p.x - x, p.y - y) / 34; if (k > 0) { p.vy -= G * 2.2 * k * detail.dt * PACE; p.w += (p.x - x) * k * detail.dt * .5; } });
+  });
   stage.addEventListener('pointerleave', () => { px = py = 0; near = -1; });
   again.addEventListener('click', () => { reset(); $('keys').firstElementChild.focus({ preventScroll: true }); }); flip.addEventListener('click', toggle);
   const clock = () => { const d = new Date(); $('clock').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }; clock(); setInterval(clock, 20000); $('bugs').textContent = '1'; say('⚠', 'screen.js:4  letter is empty');
@@ -116,7 +121,9 @@
     /* 나가는 문: ㅇ이 스위치에 앉았으면 스위치, 아니면 ㅇ 키캡. 나가는 도중에는 바꾸지 않는다 */
     if (now.out === 0) way = null; else way ??= ball() && ball().mode === 'knob' ? 'knob' : 2;
     if (active && ready && now.hold > .62 && !ball() && !helped) { helped = true; Keys.tap('ㅇ'); }
-    if (!active && helped) { helped = false; reset(); }   /* 저절로 눌린 것은 다음에 다시 만져 볼 수 있게 비운다 */
+    if (!active && helped && now.out === 0) { helped = false; reset(); }   /* 저절로 눌린 것은 앞으로 되돌아가면 비워, 다시 만져 볼 수 있게 한다 */
   });
+  /* 7번으로 가는 이음 그림은 ㅇ이 스위치에 앉은 모습에서 시작한다 */
+  Site.film.place(scene, (side, kind) => (ready && (side === 'enter' || ball()?.mode === 'knob') ? View.film(kind) : null));
   Site.stage.setRing(scene, 'enter', () => ready && View.ring(2)); Site.stage.setRing(scene, 'exit', () => ready && View.ring(way ?? 2));
 })();
