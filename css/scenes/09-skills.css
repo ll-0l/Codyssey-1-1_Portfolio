@@ -1,7 +1,7 @@
 /* 9번 역량: 유리 ㅇ의 그림자가 다섯 역량의 모양으로 맺힌다. 원본은 9-역량/그림자-v13.
    빛은 WebGL 2로 직접 그린다(js/scenes/09-skills/light.js) */
 #skills {
-  --hold: 3;
+  --hold: 3.6;                   /* 끝의 .6은 10번으로 넘어가는 이음(09-pull.css)이 쓴다 */
   --melt: #8150cf;
   --ground: #d3e2ec;
 }

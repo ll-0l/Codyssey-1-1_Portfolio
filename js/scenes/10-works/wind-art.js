@@ -20,6 +20,11 @@
      처음 두 장(BEFORE)은 10번과 같은 모습이라, 그림 대신 찍어 둔 화면을 그대로 보인다 */
   const BEFORE = 2;
   const SPOT = [[608, 733, 287], [608, 617, 253]];   // 세로 그림에서 창에서 든 둥근 빛의 자리와 반지름: 9번 장까지, 25번 장부터
+  /* 그 빛의 색과 위아래 벽의 색: 9번 장까지, 25번 장부터 */
+  const GLOW = {
+    day: { top: [[205, 123, 128], [188, 111, 121]], foot: [[202, 123, 129], [206, 130, 138]], light: [[232, 191, 155], [240, 209, 162]] },
+    night: { top: [[65, 21, 69], [67, 25, 71]], foot: [[75, 27, 73], [90, 39, 83]], light: [[218, 161, 89], [207, 152, 104]] }
+  };
   const RIM = [[1, 0], [1, 0], [1, 0.42], [0.995, 0], [0.976, 0], [0.904, 0]];
   /* 렌즈 속 작품이 감기는 동안(0~8번 장): 그림 속에서 작품이 보이는 반지름, 커지는 배율, 가장자리와 가운데가 도는 각도 */
   const CURL = [[346, 1, 0, 0], [346, 1, 0, 0.03], [346, 1, 0.05, 0.3], [344, 1, 0.3, 1], [340, 1, 0.6, 2], [240, 0.96, 2.2, 4.4], [180, 0.8, 3.7, 6.6], [122, 0.62, 5.3, 9], [28, 0.3, 7, 11.5]];
@@ -129,7 +134,20 @@
     { at: start, long: size, from: 0, take: length },
     { at: start + size, long: room - start - size, from: length * (1 - share), take: length * share, turned: true }
   ].filter(({ long }) => long > 0);
-  const fill = (wall, [x, y, w, h]) => {
+  /* 띠를 그대로 늘이면 종이 결이 줄무늬가 되므로, 작게 줄여 결을 고른 뒤에 늘인다. 장마다 한 번만 */
+  const plain = new WeakMap();
+  const even = (picture) => {
+    if (!plain.has(picture)) {
+      const small = sheet(picture.width / 20, picture.height / 20);
+      const ink = small.getContext('2d');
+      ink.imageSmoothingQuality = 'high';
+      ink.drawImage(picture, 0, 0, small.width, small.height);
+      plain.set(picture, small);
+    }
+    return plain.get(picture);
+  };
+  const fill = (picture, [x, y, w, h]) => {
+    const wall = even(picture);
     const across = split(x, w, place.W, wall.width, 0.04);
     const down = split(y, h, place.H, wall.height, 0.02);
     across.forEach((a) => down.forEach((b) => {
@@ -147,15 +165,15 @@
     const k = clamp((at - 9) / 16);
     const mix = (one, two, clear = '') => `rgb(${one.map((value, i) => Math.round(value + (two[i] - value) * k)).join()}${clear})`;
     const [cx, cy, r] = SPOT[0].map((value, i) => (value + (SPOT[1][i] - value) * k) * scale);
-    const reach = Math.sqrt(r * r - (w * 0.95 - cx) ** 2) + 12 * scale;   // 뒤집어 늘인 띠에서 빛이 닿는 위아래
+    const reach = Math.sqrt(r * r - (w * 0.95 - cx) ** 2) + 30 * scale;   // 뒤집어 늘인 띠에서 빛이 닿는 위아래
     const [left, wide] = [x + w - 1, place.W - x - w + 1];
     if (wide <= 1) return;
     const wall = pen.createLinearGradient(0, y + cy - reach, 0, y + cy + reach);
-    wall.addColorStop(0, mix([205, 123, 128], [188, 111, 121]));
-    wall.addColorStop(1, mix([202, 123, 129], [206, 130, 138]));
+    const { top, foot, light } = GLOW[Site.theme.dark ? 'night' : 'day'];
+    wall.addColorStop(0, mix(...top));
+    wall.addColorStop(1, mix(...foot));
     pen.fillStyle = wall;
     pen.fillRect(left, y + cy - reach, wide, reach * 2);
-    const light = [[232, 191, 155], [240, 209, 162]];
     const round = pen.createRadialGradient(x + cx, y + cy, 0, x + cx, y + cy, r + 5 * scale);
     round.addColorStop(1 - 10 * scale / r, mix(...light));
     round.addColorStop(1, mix(...light, ',0'));
@@ -250,7 +268,8 @@
     erase(0, 0, 0, side, 0, 0, width, side);
     const { size: [wide], film } = ART.wide;
     const [low, high] = [film[0] - 14, film[1] + 14].map((edge) => edge * width / wide);
-    [[0, low], [high, height - high]].forEach(([y, tall]) => {
+    const rows = RIM[at]?.[1] ? [[0, height]] : [[0, low], [high, height - high]];   // 찍어 둔 필름이 밑에 이어져 있는 장은 필름의 끝도 비워 층이 지지 않게
+    rows.forEach(([y, tall]) => {
       erase(0, 0, side, 0, 0, y, side, tall);
       erase(width, 0, width - side, 0, width - side, y, side, tall);
     });

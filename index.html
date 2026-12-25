@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="css/scenes/07-world.css">
   <link rel="stylesheet" href="css/scenes/08-wires.css">
   <link rel="stylesheet" href="css/scenes/09-skills.css">
+  <link rel="stylesheet" href="css/scenes/09-pull.css">
   <link rel="stylesheet" href="css/scenes/10-works.css">
   <link rel="stylesheet" href="css/scenes/10-wind.css">
   <link rel="stylesheet" href="css/scenes/11-repos.css">
@@ -52,6 +53,7 @@
   <script src="js/core/pictures.js" defer></script>
   <script src="js/core/portal.js" defer></script>
   <script src="js/core/film.js" defer></script>
+  <script src="js/core/ride.js" defer></script>
   <script src="js/core/pause.js" defer></script>
   <script src="js/core/stage.js" defer></script>
   <script src="js/core/light.js" defer></script>
@@ -95,6 +97,8 @@
   <script src="js/scenes/09-skills/light.js" defer></script>
   <script src="js/scenes/09-skills/skills.js" defer></script>
   <script src="js/scenes/09-skills/main.js" defer></script>
+  <script src="js/scenes/09-skills/pull-art.js" defer></script>
+  <script src="js/scenes/09-skills/pull.js" defer></script>
   <script src="js/scenes/10-works/shader.js" defer></script>
   <script src="js/scenes/10-works/reel.js" defer></script>
   <script src="js/scenes/10-works/wind-art.js" defer></script>
@@ -215,7 +219,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-6" data-scene="6" data-film="67" data-film-sets="tall-day wide-day" data-pause>
+    <article class="scene" id="scene-6" data-scene="6" data-film="67" data-film-sets="tall-day wide-day wide-night" data-pause>
       <div class="stage">
         <div class="pane">
           <div id="six-stage">
@@ -256,7 +260,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-7" data-scene="7" data-ring="66.2 67.9 21.7 10.1 -20" data-ring-tall="50.5 57.1 49.1 22.3 -20" data-film="78" data-film-sets="tall-day wide-day" data-pause>
+    <article class="scene" id="scene-7" data-scene="7" data-ring="66.2 67.9 21.7 10.1 -20" data-ring-tall="50.5 57.1 49.1 22.3 -20" data-film="78" data-film-sets="tall-day wide-day wide-night" data-pause>
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -295,7 +299,7 @@
   </section>
 
   <!-- 3. Skills: 역량 (장면 9) -->
-  <section class="scene last" id="skills" data-scene="9" data-rewind="in" data-stop=".1" aria-labelledby="skills-title">
+  <section class="scene last" id="skills" data-scene="9" data-rewind="in"  data-pull-sets="wide-night" data-stop=".08" aria-labelledby="skills-title">
     <div class="stage">
       <div class="pane">
         <h2 class="sr" id="skills-title" lang="en">Ryeong's Skills</h2>
@@ -322,7 +326,7 @@
   <!-- 4. Projects: 작품 (장면 10, 11)과 GitHub 저장소 -->
   <section id="projects" data-light="left" aria-labelledby="projects-title">
     <!-- 장면 10 돋보기: 필름이 렌즈 아래로 흐른다. 작품은 data/works.json에서 읽는다 -->
-    <article class="reel" id="scene-10" data-scene="10" data-film="1011" data-film-sets="tall-day wide-day" data-nav-bare aria-labelledby="projects-title">
+    <article class="reel" id="scene-10" data-scene="10" data-film="1011" data-film-sets="tall-day tall-night wide-day wide-night" data-nav-bare aria-labelledby="projects-title">
       <div class="reel-stage">
         <canvas class="reel-canvas" tabindex="0" role="img" aria-label="돋보기 아래로 작품이 담긴 필름이 흐른다"></canvas>
         <div class="reel-text">

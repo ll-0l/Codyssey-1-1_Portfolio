@@ -174,10 +174,11 @@
     glide = { from: base, to: to - gone, t: 0, time };
   };
   /* ---------- 한 번에 한 작품씩 ---------- */
-  const top = () => root.getBoundingClientRect().top + scrollY, count = () => now.length - 1, slide = (y) => { if (!Site.wind?.ride(y)) scrollTo({ top: y, behavior: calm.matches ? 'instant' : 'smooth' }); };   // 11번으로 넘어가는 동안은 wind.js가 천천히 넘긴다
+  const top = () => root.getBoundingClientRect().top + scrollY, count = () => now.length - 1, slide = (y) => { if (!Site.wind?.ride(y) && !Site.pull?.ride(y)) scrollTo({ top: y, behavior: calm.matches ? 'instant' : 'smooth' }); };   // 11번과 9번으로 넘어가는 동안은 wind.js와 pull.js가 천천히 넘긴다
+  const lead = () => Site.pull?.lead || innerHeight;   // 9번과 이어지는 길이
   const pinned = () => scrollY > top() - 2 && scrollY < top() + count() * step() + 2;   // 돋보기가 화면에 꽉 차 있는 동안
-  const end = () => top() + root.offsetHeight, near = () => scrollY > top() - innerHeight + 2 && scrollY < end() + 2;   // 옆 장면과 반씩 걸쳐 있는 동안까지
-  const out = (way) => clamp(way > 0 ? end() : top() - innerHeight, 0, document.documentElement.scrollHeight - innerHeight);
+  const end = () => top() + root.offsetHeight, near = () => scrollY > top() - lead() + 2 && scrollY < end() + 2;   // 옆 장면과 반씩 걸쳐 있는 동안까지
+  const out = (way) => clamp(way > 0 ? end() : top() - lead(), 0, document.documentElement.scrollHeight - innerHeight);
   const ride = (to) => { trip = { to, until: performance.now() + 900 }; slide(top() + to * step()); };
   /* 휠과 트랙패드: 손짓 한 번에 한 작품. 트랙패드의 남은 미끄러짐은 세지 않는다 */
   const push = { time: 0, size: 0, from: 0, out: false, leave: false };
@@ -192,7 +193,7 @@
     trip = null; push.leave = true; slide(y); return true;
   };
   const settle = () => {                   // 스크롤 막대를 끌다 놓는 것처럼 어중간하게 멈추면 가까운 작품으로
-    if (Site.stage.going) return later();     // 메뉴로 지나가는 중에는 붙잡지 않는다
+    if (Site.stage.going || page.classList.contains('riding')) return later();     // 메뉴로 지나가거나 이음을 넘기는 중(js/core/ride.js)에는 붙잡지 않는다
     if (finger || !works.length || !near() || Math.abs(scrollY - end()) < 2) return;   // 다음 장면에 딱 맞게 섰으면 그대로 둔다
     if (!pinned()) { const low = scrollY < top(), y = heading > 0 ? (low ? top() : out(1)) : (low ? out(-1) : top() + count() * step()); if (Math.abs(y - scrollY) > 2) slide(y); return; }   // 가던 쪽으로 마저 간다
     const at = (scrollY - top()) / step(); if (Math.abs(at - Math.round(at)) * step() > 1.5) ride(clamp(Math.round(at), 0, count()));
@@ -311,6 +312,7 @@
   canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
   canvas.addEventListener('pointerleave', () => { still = document.activeElement === canvas && canvas.matches(':focus-visible'); hover = -99; lens.to = 1; dirty = true; });
   root.addEventListener('wheel', wheel, { passive: false });
+  Site.reel.wheel = wheel;                 // 9번에서 넘어오는 동안은 9번 위의 휠도 같은 규칙을 따른다(pull.js)
   addEventListener('touchstart', () => { finger = true; trip = null; }, { passive: true });
   ['touchend', 'touchcancel'].forEach((n) => addEventListener(n, (e) => { finger = e.touches.length > 0; later();
     if (!finger && near() && !pinned() && (heading > 0 ? scrollY > top() + count() * step() + 60 : scrollY < top() - 60)) settle(); }, { passive: true }));

@@ -1,0 +1,37 @@
+/* 9번에서 10번으로: 이름 종이가 위로 빠지고, 보라 유리 ㅇ이 돋보기가 되어 필름 위에 내려앉는다. 움직임은 js/scenes/09-skills/pull.js.
+   그림은 9번이 머무는 끝의 .6 화면부터 10번이 화면에 다 올라온 자리까지 붙어 있고, 그 뒤 반 화면 동안 옅어진다 */
+.pull {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 -150lvh;
+  height: 310lvh;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pull > div {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .42s, visibility .42s;
+}
+.pull.on > div {
+  opacity: 1;
+  visibility: visible;
+  transition-duration: .26s;
+}
+.pull canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 그림이 다 덮기 전에는, 아래에서 올라오는 10번을 보이지 않을 만큼 옅게 둔다 */
+.reel.later {
+  opacity: .001;
+}
+/* 넘어가는 동안에는 작품마다 멈추는 자리가 붙잡지 않는다 */
+:root.pulls:has(.reel:not(.plain)) {
+  scroll-snap-type: none;
+}

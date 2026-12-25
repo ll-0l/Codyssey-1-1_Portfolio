@@ -28,16 +28,19 @@
   /* 역량 글은 화면이 다 내려간 자리를 기준으로 놓는다 */
   const settle = () => Skills.place(scene, { ...b, y: top - scene.pan * b.k }, W, H);
   const at = e => [(e.clientX - b.x) / b.k, (e.clientY - top) / b.k];
-  let active = false, looping = false, coming = false;
+  let active = false, looping = false, coming = false, covered = false, end = null;   // covered: 10번으로 넘어가는 그림(pull.js)이 화면을 다 덮었다
   function tick(n) {
-    if (!active) { looping = false; return; }   // 화면에 없을 때는 쉰다
-    const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
+    if (!active || covered) { looping = false; return; }   // 화면에 없을 때는 쉰다
+    const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = end = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
     if (gl) { Light.draw(scene, e, n / 1000); if (Light.ready && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
     Skills.follow(e, scene, b);
     if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }
     const r = scene.shadow.r * 2.3 * b.k; Object.assign(bar.style, { left: `${b.x + e.x * b.k}px`, top: `${b.y + e.y * b.k}px`, width: `${r}px`, height: `${r}px` });
     requestAnimationFrame(tick);
   }
+  const wake = () => { if (active && !covered && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); } };
+  /* 10번으로 넘어가는 이음(pull.js)이 쓰는 것: 지금 종이의 자리, 지금 모습을 그린 캔버스(빛이 없으면 null), 덮인 동안 쉬기 */
+  Object.assign(Site.nine, { seat: () => [b.x, b.y, b.w, b.h], shoot: () => { if (!shown || !end) return null; Light.draw(scene, end, performance.now() / 1000); return $('paper'); }, rest: on => { covered = on; wake(); } });
   stage.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { if (seen && (seen[0] !== e.clientX || seen[1] !== e.clientY)) Shade.aim(...at(e)); seen = [e.clientX, e.clientY]; return; }   // 화면이 열릴 때 저절로 오는 신호는 움직임이 아니다
     if (!down || down.id !== e.pointerId) return; if (!Shade.held && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) Shade.take();
@@ -61,8 +64,8 @@
   Site.stage.add(scene9, now => {
     active = now.active; coming = now.in < 1;
     document.documentElement.classList.toggle('skills-on', active && now.hold >= .05 && now.out < .4);   // 역량 글이 나와 있는 동안
-    if (active && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); }
-    const next = now.hold < .05 ? 0 : Math.min(5, 1 + Math.floor((now.hold - .05) / .19)); if (next === turn) return;
+    wake();
+    const at = Math.min(1, now.hold / (Site.pull?.share ?? 1)), next = at < .05 ? 0 : Math.min(5, 1 + Math.floor((at - .05) / .19)); if (next === turn) return;
     turn = next; if (Shade.held) return; if (turn) Shade.go(turn); else Shade.home();
   });
   /* 8번에서 빠져나오는 자리: 보라 유리 ㅇ의 구멍 */

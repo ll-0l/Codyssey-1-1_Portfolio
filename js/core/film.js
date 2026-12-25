@@ -302,6 +302,6 @@
   });
 
   Site.film = { draw, clear, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
-  /* 붙어 있지 않은 두 장면(10번과 11번)을 잇는 js/scenes/10-works/wind.js도 같은 묶음을 같은 방법으로 받고 풀어 쓴다 */
-  Site.film.strip = { load, open, nearest, get: (name) => reels.get(name) };
+  /* 붙어 있지 않은 장면을 잇는 9→10(js/scenes/09-skills/pull.js)과 10→11(js/scenes/10-works/wind.js)도 같은 묶음을 같은 방법으로 받고 풀어 쓴다 */
+  Site.film.strip = { load, open, nearest, spread, get: (name) => reels.get(name) };
 })();

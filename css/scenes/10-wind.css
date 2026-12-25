@@ -36,7 +36,7 @@
 .winds .reel-stage::after {
   display: none;
 }
-/* 스스로 넘기는 동안에는 작품마다 멈추는 자리가 붙잡지 않는다 */
-:root.winding:has(.reel:not(.plain)) {
+/* 스스로 넘기는 동안(js/core/ride.js)에는 작품마다 멈추는 자리가 붙잡지 않는다 */
+:root.riding:has(.reel:not(.plain)) {
   scroll-snap-type: none;
 }
