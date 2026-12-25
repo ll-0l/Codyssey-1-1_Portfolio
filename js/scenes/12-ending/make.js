@@ -1,0 +1,215 @@
+/* 꾸미기: 라벨에 바로 문구를 쓰고, 카세트의 부품을 누르면 그 부품의 색을 고를 수 있다 */
+Site.ending.MAKE = (() => {
+  'use strict';
+  const { PALETTE, SOUND, LABEL, CASSETTE } = Site.ending;
+  const ROOM = document.getElementById('contact');
+  const $ = (id) => document.getElementById(`end-${id}`),
+    who = $('who'),
+    box = $('tape'),
+    KEYS = ['tape', 'reel', 'label', 'shell', 'art', 'font', 'ink'];
+  const st = { text: who.value, tape: 'candy', reel: 'lime', label: 'cream', shell: 'clear', art: 'ring', font: 'pen', ink: 'night' };
+  let part = 'text',
+    turn = 0,
+    tok = 0;
+  /* 글씨체를 다 받은 뒤에 라벨을 그린다 */
+  const paint = () => {
+    const k = ++tok;
+    Site.ending.MAIL.about(st.text);
+    return LABEL.fonts(st).then(() => {
+      if (k !== tok || !CASSETTE.ready) return;
+      CASSETTE.paint(st);
+      const m = LABEL.last,
+        s = box.style;
+      s.setProperty('--x0', m.x0 + 0.5);
+      s.setProperty('--tw', m.w);
+      s.setProperty('--fs', m.size);
+      who.style.fontFamily = m.font;
+    });
+  };
+  const el = (t, c, f) => {
+    const e = document.createElement(t);
+    if (c) e.className = c;
+    if (f) f(e);
+    return e;
+  };
+  const set = (k, v) => {
+    st[k] = v;
+    SOUND.tick();
+    paint();
+    opts();
+  };
+  const press = (b, on) => b.setAttribute('aria-pressed', on);
+  const swatch = (k, id, hex, name) =>
+    el('button', 'ui-bead', (b) => {
+      b.type = 'button';
+      b.style.setProperty('--c', hex);
+      b.setAttribute('aria-label', name);
+      press(b, st[k] === id);
+      b.addEventListener('click', () => set(k, id));
+    });
+  /* 목록에 없는 색은 직접 고른다 */
+  const any = (k) =>
+    el('label', 'ui-bead end-any', (l) => {
+      const own = st[k][0] === '#';
+      if (own) l.style.setProperty('--c', st[k]);
+      l.setAttribute('aria-pressed', own);
+      const i = el('input');
+      i.type = 'color';
+      i.setAttribute('aria-label', '다른 색');
+      i.value = PALETTE.hex(st[k]);
+      i.addEventListener('input', () => {
+        st[k] = i.value;
+        l.setAttribute('aria-pressed', true);
+        paint();
+      });
+      l.append(i);
+    });
+  const colors = (k) =>
+    el('div', 'end-row end-hue', (r) => {
+      (k === 'shell'
+        ? Object.entries(PALETTE.SHELL).map(([id, [h, n]]) => [id, h, n])
+        : Object.entries(PALETTE.C).map(([id, h]) => [id, h, PALETTE.NAME[id]])
+      ).forEach(([id, h, n]) => r.append(swatch(k, id, h, n)));
+      r.append(any(k));
+    });
+  const opts = () => {
+    const o = $('opts'),
+      f = document.activeElement && o.contains(document.activeElement) ? [...o.querySelectorAll('button,input')].indexOf(document.activeElement) : -1;
+    o.textContent = '';
+    if (part === 'text')
+      o.append(
+        el('div', 'end-row', (r) =>
+          Object.entries(PALETTE.FONT).forEach(([id, [f2, k, n]]) =>
+            r.append(
+              el('button', 'ui-chip end-face', (b) => {
+                b.type = 'button';
+                b.textContent = id === 'script' || id === 'thin' ? 'Mix' : '믹스';
+                b.style.fontFamily = f2;
+                b.setAttribute('aria-label', n);
+                press(b, st.font === id);
+                b.addEventListener('click', () => set('font', id));
+              })
+            )
+          )
+        )
+      );
+    if (part === 'label')
+      o.append(
+        el('div', 'end-row', (r) =>
+          Object.entries(PALETTE.ART).forEach(([id, n]) =>
+            r.append(
+              el('button', 'ui-chip', (b) => {
+                b.type = 'button';
+                b.textContent = n;
+                press(b, st.art === id);
+                b.addEventListener('click', () => set('art', id));
+              })
+            )
+          )
+        )
+      );
+    o.append(colors(part === 'text' ? 'ink' : part));
+    if (f >= 0) {
+      const b = o.querySelectorAll('button,input')[f];
+      if (b) b.focus();
+    }
+  };
+  const show = (p) => {
+    part = p;
+    [...$('parts').children].forEach((b) => press(b, b.dataset.p === p));
+    opts();
+  };
+  Object.entries(PALETTE.PART).forEach(([p, n]) =>
+    $('parts').append(
+      el('button', '', (b) => {
+        b.type = 'button';
+        b.dataset.p = p;
+        b.textContent = n;
+        b.addEventListener('click', () => {
+          SOUND.tick();
+          show(p);
+        });
+      })
+    )
+  );
+  who.addEventListener('input', () => {
+    st.text = who.value;
+    SOUND.tick();
+    paint();
+  });
+  who.addEventListener('focus', () => show('text'));
+  who.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) who.blur();
+  });
+  $('mix').addEventListener('click', () => {
+    turn = (turn + 1) % PALETTE.MIX.length;
+    PALETTE.MIX[turn].forEach((v, i) => {
+      st[KEYS[i]] = v;
+    });
+    SOUND.click();
+    CASSETTE.kick(9);
+    paint();
+    opts();
+  });
+  /* 카세트 만지기: 부품을 누르면 고르고, 릴은 손으로 돌린다 */
+  const mm = (e) => {
+    const r = box.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width - 0.5) * 108, (0.5 - (e.clientY - r.top) / r.height) * 70.4];
+  };
+  const hit = (x, y) => {
+    const d = Math.min(...[-21.25, 21.25].map((c) => Math.hypot(x - c, y + 1.2)));
+    return Math.abs(x) < 41 && y > 10.5 && y < 27.5
+      ? 'label'
+      : d < 10.6
+        ? 'reel'
+        : d < 22.4
+          ? 'tape'
+          : Math.abs(x) < 50.2 && Math.abs(y) < 32
+            ? 'shell'
+            : null;
+  };
+  let drag = null;
+  const ang = (x, y, c) => Math.atan2(y + 1.2, x - c);
+  box.addEventListener('pointerdown', (e) => {
+    if (ROOM.dataset.step !== 'make' || e.target === who || (e.pointerType === 'touch' && !ROOM.classList.contains('made'))) return;
+    const [x, y] = mm(e),
+      h = hit(x, y);
+    if (!h) return;
+    who.blur();
+    SOUND.click();
+    show(h);
+    if (h === 'reel' || h === 'tape') {
+      const c = x < 0 ? -21.25 : 21.25;
+      drag = { c, a: ang(x, y, c) };
+      box.setPointerCapture(e.pointerId);
+    }
+  });
+  box.addEventListener('pointermove', (e) => {
+    const [x, y] = mm(e);
+    if (drag) {
+      const a = ang(x, y, drag.c);
+      let d = a - drag.a;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      drag.a = a;
+      drag.v = d;
+      CASSETTE.turn(d);
+      return;
+    }
+    if (e.pointerType === 'mouse' && ROOM.dataset.step === 'make') {
+      box.style.cursor = hit(x, y) ? 'pointer' : '';
+      $('tilt').style.transform = `rotateX(${y * 0.14}deg) rotateY(${x * 0.11}deg)`;
+      CASSETTE.tip(x / 70, y / 50);
+    }
+  });
+  ['pointerup', 'pointercancel'].forEach((t) =>
+    box.addEventListener(t, () => {
+      if (drag && drag.v) CASSETTE.kick(Math.max(-14, Math.min(14, drag.v * 60)));
+      drag = null;
+    })
+  );
+  box.addEventListener('pointerleave', () => {
+    $('tilt').style.transform = '';
+    CASSETTE.tip(0, 0);
+  });
+  return { st, paint, show, opts };
+})();

@@ -1,0 +1,277 @@
+/* 사이트 전체가 함께 쓰는 값과 규칙. 모바일 화면을 먼저 쓰고 768px, 1024px에서 넓힌다 */
+
+/* ---------- 1. 변수: 낮 ---------- */
+:root {
+  color-scheme: light;
+  /* 색: 의령이 고른 "컬러 필름 하늘" */
+  --ink: #1d1a4d;
+  --soft: #2f2a5c;
+  --on-ink: #fff6ee;
+  --on-sky: #fff;
+  --paper: #cfdce4;
+  --paper-lip: #f6fbfd;
+  --paper-shade: rgba(29, 26, 77, .38);
+  --desk: #e6959f;
+  --desk-lit: #eda3aa;
+  --desk-shade: #8a5876;
+  --accent: #e0331f;
+  --cast: rgba(40, 26, 92, .5);
+  --cast-soft: rgba(40, 26, 92, .34);
+  --on-mount: #1d1a4d;
+  /* 글자 크기와 여백 (기준: 재기획-v01/글자-기준 v03) */
+  --head: 60px;
+  --side: 6vw;
+  --main: 7.8vw;
+  --sub: 4.35vw;
+  --line-top: calc(var(--head) + 48px);
+  --gap-line: 6px;
+  --gap-pic: 32px;
+  --gap-sub: 16px;
+}
+
+/* ---------- 2. 변수: 밤 ("금빛 달밤") ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #ffe6c2;
+  --soft: #f3d2b6;
+  --on-ink: #1d1a4d;
+  --on-sky: #fff1da;
+  --paper: #3a3f6d;
+  --paper-lip: #8a86ad;
+  --paper-shade: rgba(10, 8, 40, .62);
+  --desk: #6b2d54;
+  --desk-lit: #874664;
+  --desk-shade: #2c0f2c;
+  --accent: #ffb35c;
+  --cast: rgba(24, 4, 36, .7);
+  --cast-soft: rgba(24, 4, 36, .46);
+}
+
+/* ---------- 3. 기본 ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  margin: 0;
+  min-width: 0;
+}
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--desk);
+  color: var(--ink);
+  font: 500 16px/1.55 var(--font);
+  word-break: keep-all;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+:where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+:where(button) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+:where(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* 낮 그림과 밤 그림은 두 벌이고, 지금 것만 보이고 내려받는다 */
+:root:not([data-theme="dark"]) .night,
+:root[data-theme="dark"] .day {
+  display: none !important;
+}
+
+/* 눈에는 보이지 않고 화면 낭독기만 읽는 글 */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: fixed;
+  left: 16px;
+  top: -80px;
+  z-index: 60;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.skip:focus {
+  top: 12px;
+}
+
+/* ---------- 4. 장면의 문장: 작은 줄(.sub)과 큰 줄(.main) ---------- */
+.line {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  top: var(--line-top);
+  color: var(--on-sky);
+  word-break: keep-all;
+  pointer-events: none;
+}
+.line > span {
+  display: block;
+}
+.line > * + * {
+  margin-top: var(--gap-line);
+}
+.line .main {
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: var(--main);
+  line-height: 1.24;
+  letter-spacing: -.045em;
+}
+/* 큰 문구 속의 영문(UX/UI, AI)은 붙으면 읽기 어렵다 */
+.en {
+  letter-spacing: 0;
+}
+.line .sub {
+  font-weight: 600;
+  font-size: var(--sub);
+  line-height: 1.45;
+  letter-spacing: -.02em;
+}
+/* 휴대폰에서만 줄을 나누는 자리 */
+.line i {
+  display: block;
+  font-style: normal;
+}
+
+/* ---------- 5. 푸터 ---------- */
+.foot {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 24px var(--side) 32px;
+  background: #1d1a4d;
+  color: #fff1da;
+  font-size: 14px;
+}
+[data-theme="dark"] .foot {
+  background: #0d1030;
+}
+.foot ul {
+  display: flex;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 5px;
+  transition: text-decoration-color .25s;
+}
+.foot a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- 6. 태블릿 768px ---------- */
+@media (min-width: 768px) {
+  :root {
+    --side: 5vw;
+    --main: 5vw;
+    --sub: 2.7vw;
+    --line-top: calc(var(--head) + 60px);
+    --gap-line: 8px;
+    --gap-pic: 40px;
+    --gap-sub: 20px;
+    --foot: 76px;
+  }
+  .foot {
+    min-height: var(--foot);
+    padding-block: 16px;
+  }
+  .line i {
+    display: inline;
+  }
+}
+
+/* ---------- 7. 데스크톱 1024px ---------- */
+@media (min-width: 1024px) {
+  :root {
+    --main: min(4vw, 6.4vh, 68px);
+    --sub: min(1.95vw, 3.1vh, 32px);
+    --line-top: max(calc(var(--head) + 64px), 17vh);
+    --gap-line: 10px;
+    --gap-pic: 56px;
+    --gap-sub: 24px;
+  }
+  .line .main {
+    line-height: 1.2;
+  }
+}
+
+/* ---------- 8. 움직임 줄이기 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* 등불빛처럼 화면보다 넓은 장식이 가로 스크롤을 만들지 않게 자른다 */
+main,
+footer {
+  overflow-x: clip;
+}
+
+/* 저장한 낮밤을 읽기 전에 낮 그림이 비치지 않게 잠깐 기다린다. 스크립트가 멈춰도 2초 뒤에는 보인다 */
+@media not (scripting: none) {
+  html:not([data-theme]) body {
+    animation: wait-theme 2s step-end;
+  }
+}
+@keyframes wait-theme {
+  from {
+    visibility: hidden;
+  }
+}

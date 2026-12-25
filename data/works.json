@@ -1,0 +1,68 @@
+[
+  {
+    "id": "carebridge",
+    "name": "CareBridge",
+    "line": "외국인 요양보호사를 위한 AI 돌봄 기록 서비스",
+    "kind": "service",
+    "team": true,
+    "role": "프론트엔드 개발, UI/UX 디자인",
+    "alt": "두 땅 사이에 선 새싹로봇의 머리 위 새싹을 다리 삼아, 요양보호사가 어르신의 휠체어를 밀며 건넌다",
+    "clip": null,
+    "url": "https://github.com/ll-0l/CareBridge"
+  },
+  {
+    "id": "lush",
+    "name": "LUSH redesign",
+    "line": "러쉬 웹사이트 리뉴얼",
+    "kind": "uxui",
+    "team": false,
+    "role": "UI/UX 디자인",
+    "alt": "커서 화살표가 새겨진 분홍 입욕제가 녹으며 소용돌이를 그린다",
+    "clip": null,
+    "url": null
+  },
+  {
+    "id": "bespoke-factory",
+    "name": "BESPOKE FACTORY",
+    "line": "3D로 만든 인터랙티브 웹사이트",
+    "kind": "uxui",
+    "team": false,
+    "role": "UI/UX 디자인",
+    "alt": "둥근 컨베이어 벨트 가운데서 집게가 냉장고에 색 패널을 끼운다",
+    "clip": null,
+    "url": null
+  },
+  {
+    "id": "pick-fight",
+    "name": "PICK FIGHT",
+    "line": "두 선택지를 AI에게 싸움 붙여 오늘의 PICK을 정하는 서비스",
+    "kind": "service",
+    "team": false,
+    "role": null,
+    "alt": "픽셀로 쌓은 둥근 경기장에서 피자와 닭다리가 맞붙는다",
+    "clip": null,
+    "url": "https://github.com/ll-0l/pick-fight"
+  },
+  {
+    "id": "time-black-market",
+    "name": "Time Black Market",
+    "line": "미룬 일을 외상으로 달고 하나씩 갚는 시간 장부",
+    "kind": "service",
+    "team": false,
+    "role": null,
+    "alt": "한 조각을 잘라 외상 꼬리표를 단 둥근 시계",
+    "clip": null,
+    "url": "https://github.com/ll-0l/time-black-market"
+  },
+  {
+    "id": "kimi",
+    "name": "KIMI",
+    "line": "위시리스트로 지갑을 지키는 앱",
+    "kind": "service",
+    "team": false,
+    "role": null,
+    "alt": "카드를 입에 물고 놓지 않는 보라색 동전지갑",
+    "clip": null,
+    "url": null
+  }
+]

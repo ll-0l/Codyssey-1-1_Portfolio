@@ -1,0 +1,866 @@
+/* 12번 엔딩: 방문자가 꾸민 카세트를 그림으로 가져가고, 플레이어에 넣으면 메일 창이 열린다.
+   움직임은 js/scenes/12-ending/이 맡는다. 상태는 #contact에 붙는다:
+   data-step(make 꾸미기, play 재생), .made 꾸미기 도구가 열림, .seated .shut .playing 플레이어에 넣은 뒤 */
+#contact {
+  position: relative;
+  height: 100svh;
+  min-height: 620px;
+  overflow: clip;
+  background: var(--deskc);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+#end-who {
+  font: inherit;
+}
+@font-face {
+  font-family: Pen;
+  src: url(../../fonts/hand-pen.woff2) format('woff2');
+}
+@font-face {
+  font-family: Brush;
+  src: url(../../fonts/hand-brush.woff2) format('woff2');
+}
+@font-face {
+  font-family: Dokdo;
+  src: url(../../fonts/hand-dokdo.woff2) format('woff2');
+}
+@font-face {
+  font-family: Gaegu;
+  src: url(../../fonts/hand-gaegu.woff2) format('woff2');
+}
+@font-face {
+  font-family: Kaushan;
+  src: url(../../fonts/hand-kaushan.woff2) format('woff2');
+}
+@font-face {
+  font-family: Sacra;
+  src: url(../../fonts/hand-sacra.woff2) format('woff2');
+}
+@font-face {
+  font-family: Reenie;
+  src: url(../../fonts/hand-reenie.woff2) format('woff2');
+}
+/* 그림은 가까이 왔을 때부터 받는다(js/scenes/12-ending/main.js가 .near를 붙인다) */
+#contact.near {
+  --veil: url(../../images/12-ending/veil-day.webp);
+  --sky: url(../../images/12-ending/sky-day.webp);
+  --desk: url(../../images/12-ending/desk-day.webp);
+}
+[data-theme='dark'] #contact.near {
+  --veil: url(../../images/12-ending/veil-night.webp);
+  --sky: url(../../images/12-ending/sky-night.webp);
+  --desk: url(../../images/12-ending/desk-night.webp);
+}
+@media (scripting: none) {
+  #contact {
+    --veil: url(../../images/12-ending/veil-day.webp);
+    --sky: url(../../images/12-ending/sky-day.webp);
+    --desk: url(../../images/12-ending/desk-day.webp);
+  }
+  [data-theme='dark'] #contact {
+    --veil: url(../../images/12-ending/veil-night.webp);
+    --sky: url(../../images/12-ending/sky-night.webp);
+    --desk: url(../../images/12-ending/desk-night.webp);
+  }
+}
+/* 하늘색과 조작판 색은 여기만 바꾸면 전체가 따라온다 */
+#contact {
+  --sx: 82vw;
+  --sy: calc(var(--head) + 146px);
+  --sd: 78px;
+  --say: #ffffff;
+  --tool: rgba(253, 246, 234, 0.62);
+  --deskc: #d48792;
+  --ink: #1d1a4d;
+  --on: #ffffff;
+  --card: #fdf6ea;
+  --soft: rgba(253, 246, 234, 0.92);
+  --accent: #ea5f6d;
+  --lime: #ffcf4d;
+  --field: #ffffff;
+  --line: #c9bfae;
+  --err: #b3132a;
+  --sh: rgba(32, 24, 84, 0.52);
+  --skew: 52deg;
+  --moon: 0;
+  --chk: rgba(90, 28, 245, 0.09);
+}
+[data-theme='dark'] #contact {
+  --say: #fff1da;
+  --tool: rgba(23, 36, 74, 0.62);
+  --deskc: #4c1f3c;
+  --ink: #ffe6c2;
+  --on: #14203f;
+  --card: #17244a;
+  --soft: rgba(23, 36, 74, 0.92);
+  --accent: #ffb45e;
+  --lime: #ffc27a;
+  --field: #0f1a38;
+  --line: #52608f;
+  --err: #ffa79a;
+  --sh: rgba(18, 4, 26, 0.66);
+  --skew: -48deg;
+  --moon: 1;
+  --chk: rgba(255, 236, 205, 0.1);
+}
+.end-off {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#end-sky {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--edge, 60vh) + 1px);
+  background: var(--sky) 50% var(--sp, 100%) / cover no-repeat;
+  overflow: hidden;
+}
+/* 해와 달은 구름 뒤에 있다. 앞쪽 구름은 #end-veil로 한 번 더 덮는다 */
+#end-sun,
+#end-moon {
+  position: absolute;
+  left: var(--sx);
+  top: var(--sy);
+  translate: -50% -50%;
+}
+#end-moon {
+  width: calc(var(--sd) * 3);
+  opacity: var(--moon);
+}
+#end-sun {
+  width: calc(var(--sd) * 4.6);
+  opacity: calc(1 - var(--moon));
+}
+#end-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--veil) 50% var(--sp, 100%) / cover no-repeat;
+}
+/* 필름: 해와 달의 빛이 구름, 책상, 카세트 위로 함께 번지고(#end-glow), 모두 같은 알갱이 아래에 놓인다(#end-film). 단추와 글자는 그 위에 있다 */
+#end-glow {
+  position: absolute;
+  z-index: 4;
+  left: var(--sx);
+  top: var(--sy);
+  width: max(150vw, 130vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 238, 206, 0.26), rgba(255, 226, 190, 0.17) 16%, rgba(214, 216, 214, 0.085) 38%, rgba(169, 211, 236, 0.05) 66%, transparent);
+}
+[data-theme='dark'] #end-glow {
+  background: radial-gradient(closest-side, rgba(255, 200, 128, 0.12), rgba(240, 170, 110, 0.1) 14%, rgba(110, 130, 198, 0.06) 36%, rgba(95, 127, 196, 0.035) 64%, transparent);
+}
+#end-film {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  pointer-events: none;
+  background: url(../../images/12-ending/film.webp) 0 0/240px;
+}
+#end-desk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--edge, 60vh);
+  bottom: min(0px, var(--dy, 0px));
+  background:
+    var(--desk) 50% 0/100% 100% no-repeat,
+    var(--deskc);
+}
+
+#end-world {
+  position: absolute;
+  inset: 0;
+  perspective: 1500px;
+}
+#end-gift {
+  position: absolute;
+  z-index: 5;
+  left: var(--side);
+  right: var(--side);
+  top: calc(var(--head) + 28px);
+  color: var(--say);
+  font: 400 7.4vw/1.24 var(--font-title);
+  letter-spacing: -0.045em;
+  transition: opacity 0.4s;
+}
+#end-gift span {
+  display: block;
+  white-space: nowrap;
+}
+#end-gift span + span {
+  margin-top: 6px;
+  font: 600 17px/1.45 var(--font);
+  letter-spacing: -0.02em;
+}
+#contact:not([data-step='make']) #end-gift,
+.made #end-gift {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0s 0.3s;
+}
+#end-tape {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 108);
+  height: calc(var(--u) * 70.4);
+  transform-origin: 50% 50%;
+  z-index: 2;
+  touch-action: none;
+}
+#end-tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out;
+}
+#end-tape::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 4.6%;
+  height: calc(var(--u) * 8.4);
+  background: linear-gradient(0deg, var(--sh), var(--sh) 60%, transparent);
+  transform: skewX(var(--skew));
+  transform-origin: 50% 100%;
+  filter: blur(calc(var(--u) * 0.35));
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+:root:not([data-theme='dark']) #end-tape::before {
+  bottom: auto;
+  top: 94.6%;
+  height: calc(var(--u) * 5.2);
+  background: linear-gradient(180deg, rgba(64, 22, 92, 0.62), rgba(150, 40, 110, 0.34) 45%, transparent);
+  transform: skewX(-46deg);
+  transform-origin: 50% 0;
+  z-index: -1;
+}
+#end-tape::after {
+  content: '';
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  bottom: 3.4%;
+  height: calc(var(--u) * 1.7);
+  border-radius: 50%;
+  background: var(--sh);
+  filter: blur(calc(var(--u) * 0.5));
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+#contact:not([data-step='make']) #end-tape::after {
+  opacity: 0;
+}
+#contact:not([data-step='make']) #end-tape::before {
+  opacity: 0;
+}
+#end-cv,
+#end-cv canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#end-who {
+  position: absolute;
+  left: calc(var(--u) * (54 - 40.8 + var(--x0, 4.9)));
+  top: calc(var(--u) * 8.6);
+  width: calc(var(--u) * var(--tw, 46));
+  height: calc(var(--u) * 11.8);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: transparent;
+  caret-color: var(--accent);
+  outline-offset: 0;
+  border-radius: 4px;
+  font-size: max(16px, calc(var(--u) * var(--fs, 9)));
+}
+#end-who:focus-visible {
+  outline: 2px dashed var(--accent);
+}
+#contact:not([data-step='make']) #end-who {
+  pointer-events: none;
+}
+
+.end-deck {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--k) * 140);
+  height: calc(var(--k) * 190);
+  pointer-events: none;
+}
+.end-deck > img:not(.end-axis) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#end-deckB {
+  z-index: 1;
+  filter: drop-shadow(0 calc(var(--k) * 2.4) calc(var(--k) * 2.6) var(--sh));
+}
+#end-deckT {
+  z-index: 3;
+}
+#end-down {
+  opacity: 0;
+}
+.playing #end-down {
+  opacity: 1;
+}
+#end-count {
+  position: absolute;
+  left: calc(var(--k) * (70 + 36.5 - 13));
+  top: calc(var(--k) * (95 + 50 - 5));
+  width: calc(var(--k) * 26);
+  height: calc(var(--k) * 10);
+  display: grid;
+  place-content: center;
+  font: 500 calc(var(--k) * 8.4)/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  color: #ffd9a0;
+}
+.end-axis {
+  position: absolute;
+  width: calc(var(--k) * 12);
+  height: calc(var(--k) * 12);
+  left: calc(var(--k) * (70 - 21.25 - 6));
+  top: calc(var(--k) * (95 - 44 + 1.2 - 6));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#end-axB {
+  left: calc(var(--k) * (70 + 21.25 - 6));
+}
+.seated .end-axis {
+  opacity: 1;
+}
+#end-door {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% calc(var(--k) * (95 - 44 + 35));
+  transform: perspective(1100px) rotateX(-84deg);
+  transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.4, 1.08);
+  opacity: 0.98;
+}
+#end-door img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.shut #end-door {
+  transform: perspective(1100px) rotateX(0);
+}
+
+#end-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--side) max(16px, env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  transition:
+    transform 0.6s cubic-bezier(0.6, 0, 0.3, 1),
+    opacity 0.4s;
+  z-index: 5;
+  pointer-events: none;
+}
+/* 처음 화면의 두 단추 */
+#end-start {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  bottom: max(28px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  z-index: 5;
+  transition:
+    opacity 0.4s 0.25s,
+    transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) 0.2s;
+}
+#contact:not([data-step='make']) #end-start,
+.made #end-start {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(24px);
+  transition:
+    opacity 0.25s,
+    transform 0.3s,
+    visibility 0s 0.3s;
+}
+#end-sky,
+#end-desk {
+  transition: transform 0.76s cubic-bezier(0.3, 1, 0.4, 1);
+}
+.made #end-sky,
+.made #end-desk {
+  transform: translateY(var(--dy, 0px));
+}
+#end-panel > * {
+  pointer-events: auto;
+  width: min(560px, 100%);
+}
+#contact:not([data-step='make']) #end-panel,
+#contact:not(.made) #end-panel {
+  transform: translateY(110%);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.6s cubic-bezier(0.6, 0, 0.3, 1),
+    opacity 0.4s,
+    visibility 0s 0.6s;
+}
+#end-panel #end-opts {
+  width: min(620px, 100%);
+}
+#end-opts {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  min-height: 104px;
+  align-content: end;
+}
+.end-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.end-hue {
+  gap: 14px;
+}
+.end-any {
+  background: conic-gradient(#ff8cc6, #ffd55e, #b5de34, #66aaff, #c2a6ff, #ff8cc6);
+}
+.end-any input {
+  position: absolute;
+  inset: -5px;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+  cursor: pointer;
+}
+.end-any:has(:focus-visible) {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 5px;
+}
+.end-face {
+  font-size: 21px;
+}
+#end-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+}
+#end-acts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+#end-acts {
+  position: relative;
+}
+#end-acts .ui-btn,
+#end-start .ui-btn {
+  min-width: 0;
+  padding: 0 12px;
+}
+#end-start .ui-btn {
+  flex: 1 1 0;
+  max-width: 264px;
+}
+/* 저장할 모양 고르기: 저장될 그림을 줄여서 그대로 보여 준다 */
+#end-kinds {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 12px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 392px;
+  margin: auto;
+  padding: 8px;
+  border-radius: 26px;
+  background:
+    url(../../images/12-ending/film.webp) 0 0/240px,
+    var(--card);
+  box-shadow:
+    0 1px 2px var(--ui-cast),
+    0 24px 48px -8px var(--ui-cast);
+  transform-origin: 30% 100%;
+  animation: pop 0.36s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+#end-kinds button {
+  display: grid;
+  justify-items: center;
+  padding: 6px 4px 8px;
+  border-radius: 20px;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+#end-kinds canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/5;
+  border-radius: 14px;
+  margin-bottom: 8px;
+}
+#end-kinds b {
+  font: 700 17px/22px var(--font);
+}
+#end-kinds span {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+#end-kinds [data-kind='png'] canvas {
+  background: repeating-conic-gradient(var(--chk) 0 25%, transparent 0 50%) 0 0/16px 16px;
+}
+#end-kinds button:active {
+  transform: scale(0.97);
+}
+#end-kinds button:focus-visible {
+  outline-color: var(--ui-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  #end-kinds button:hover {
+    background: var(--chk);
+  }
+}
+#end-saved.end-note {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: max-content;
+  max-width: 100%;
+  margin: auto;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 12px 24px -8px var(--ui-cast);
+  font-size: 15px;
+  text-align: center;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+#end-opts,
+#end-tools {
+  transition: opacity 0.2s;
+}
+@media (max-width: 1023px) {
+  #end-panel:has(#end-kinds:not([hidden])) :is(#end-opts, #end-tools) {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 400px) {
+  #end-start .ui-btn {
+    font-size: 16px;
+    gap: 6px;
+    padding: 0 8px;
+    --icon: 20px;
+  }
+}
+#end-sun,
+#end-moon,
+#end-glow {
+  transition: transform 0.76s cubic-bezier(0.3, 1, 0.4, 1);
+}
+.made #end-sun,
+.made #end-moon,
+.made #end-glow {
+  transform: translateY(calc(var(--dy, 0px) * -0.6));
+}
+#end-mail {
+  position: absolute;
+  z-index: 6;
+  width: min(388px, calc(100vw - 24px));
+  background:
+    linear-gradient(90deg, var(--m1) 0 34%, var(--m2) 34% 67%, var(--m3) 67%) top/100% 11px no-repeat,
+    url(../../images/12-ending/film.webp) 0 0/240px,
+    var(--card);
+  border-radius: 22px;
+  padding: 24px 24px 18px;
+  box-shadow: 0 28px 60px rgba(24, 14, 84, 0.45);
+  animation: pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.86);
+  }
+}
+#end-mail h3 {
+  font: 400 26px/1.3 var(--font-title);
+  letter-spacing: -0.045em;
+}
+#end-mail h3,
+#end-mail h3 + p {
+  white-space: nowrap;
+}
+#end-mail h3 + p {
+  margin-top: 2px;
+  font: 500 17px/1.6 var(--font);
+  letter-spacing: -0.005em;
+}
+#end-addr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+#end-addr a {
+  color: inherit;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+#end-told {
+  font-size: 14px;
+}
+#end-told:empty {
+  display: none;
+}
+#end-close {
+  position: absolute;
+  right: 14px;
+  top: 22px;
+}
+#end-after {
+  position: absolute;
+  z-index: 4;
+  left: var(--ax, 50%);
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 380px) {
+  .ui-chip {
+    min-width: 50px;
+    padding: 0 9px;
+  }
+  .end-face {
+    font-size: 20px;
+  }
+}
+@media (max-width: 700px) {
+  #end-opts .end-hue {
+    max-width: 320px;
+  }
+  #end-mail {
+    left: 12px;
+    bottom: 12px;
+    padding: 22px 18px 10px;
+  }
+}
+@media (max-height: 760px) and (max-width: 700px) {
+  #contact {
+    --sx: 91vw;
+    --sy: calc(var(--head) + 66px);
+    --sd: 50px;
+  }
+  #end-gift {
+    top: calc(var(--head) + 4px);
+  }
+  #end-panel {
+    gap: 8px;
+  }
+  #end-opts {
+    min-height: 94px;
+  }
+}
+@media (min-width: 768px) {
+  #contact {
+    --sx: 86vw;
+    --sy: calc(var(--head) + 150px);
+    --sd: 130px;
+  }
+  #end-gift {
+    top: calc(var(--head) + 60px);
+    font-size: 5.4vw;
+  }
+  #end-gift span + span {
+    font-size: 22px;
+  }
+}
+@media (min-width: 1024px) {
+  #end-start {
+    bottom: 36px;
+  }
+  #contact {
+    --sx: 89vw;
+    --sy: calc(var(--head) + 16px + var(--sd) * 0.5 + 4vh);
+    --sd: clamp(130px, 12.4vw, 210px);
+  }
+  #end-gift {
+    top: max(calc(var(--head) + 60px), 13vh);
+    font-size: min(3.75vw, 65px);
+  }
+  #end-gift span + span {
+    margin-top: 8px;
+    font-size: min(1.8vw, 30px);
+  }
+  #end-panel {
+    padding-bottom: 24px;
+    gap: 16px;
+  }
+  #end-panel #end-opts {
+    width: auto;
+    display: flex;
+    gap: 22px;
+    min-height: 44px;
+    align-items: center;
+  }
+  #end-opts .end-row {
+    flex-wrap: nowrap;
+  }
+  #end-panel {
+    grid-template-columns: 392px 490px;
+    column-gap: 44px;
+    justify-content: center;
+    align-items: center;
+  }
+  #end-panel #end-opts {
+    grid-column: 1/3;
+  }
+  #end-panel #end-tools,
+  #end-panel #end-acts {
+    width: 100%;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1100px) {
+  #end-panel {
+    grid-template-columns: 376px 480px;
+  }
+  #end-opts {
+    gap: 14px !important;
+  }
+  #end-opts .end-row {
+    gap: 5px;
+  }
+  #end-opts .end-hue {
+    gap: 10px;
+  }
+}
+@media (min-width: 1024px) {
+  #end-mail h3 + p {
+    font-size: 20px;
+  }
+}
+/* 낮은 노트북 화면: 구름을 책상 뒤로 내려 문구와 해가 가리지 않게 */
+@media (min-width: 1024px) and (max-height: 820px) {
+  #contact {
+    --sp: 15%;
+  }
+  #end-gift {
+    top: calc(var(--head) + 44px);
+    font-size: min(3.75vw, 6.7vh);
+  }
+}
+/* 세로 화면의 처음: 문구 자리는 js/player.js가 정하고(--say-y), 해와 달은 메뉴와 문구 사이 하늘에 뜬다 */
+.long #end-gift {
+  top: var(--say-y);
+}
+#contact.long {
+  --sx: 84vw;
+  --sd: clamp(46px, calc((var(--say-y) - 62px) * 0.56), 130px);
+  --sy: calc((var(--say-y) + 58px) / 2);
+}
+
+/* 메일 창은 화면보다 길어지면 안에서 넘긴다 */
+#end-mail {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#end-mail [data-contact-form] {
+  margin-top: 10px;
+}
+#end-mail [data-contact-form] label {
+  margin-top: 6px;
+}
+#end-tape {
+  touch-action: pan-y;
+}
+#contact.made #end-tape {
+  touch-action: none;
+}
+
+/* 스크립트가 꺼졌거나 WebGL이 없으면 카세트 없이 문장과 메일 창만 차례로 놓는다 */
+#contact:not(.live) {
+  height: auto;
+  min-height: 100svh;
+  padding: calc(var(--head) + 44px) 12px 56px;
+}
+#contact:not(.live) :is(#end-tape, .end-deck, #end-start, #end-panel, #end-after, #end-close, #end-glow) {
+  display: none;
+}
+#contact:not(.live) :is(#end-world, #end-gift, #end-mail) {
+  position: relative;
+  inset: auto;
+  margin-inline: auto;
+}
+#contact:not(.live) #end-gift {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+#end-down {
+  position: absolute;
+  inset: 0;
+}
+#end-down img {
+  width: 100%;
+  height: 100%;
+}
+
+/* 띠가 걷힌 동안 윗줄의 이름은 하늘 위의 글자색 */
+[data-section='contact'] .bare :is([data-nav-logo], [data-top]:not(.ui-round)) {
+  color: var(--on-sky);
+}
+
+/* 넓은 화면에서는 맨 아래 띠까지 한 화면에 담는다. 끝까지 내려도 문구가 윗줄에 닿지 않는다 */
+@media (min-width: 768px) {
+  #contact.live {
+    height: calc(100svh - var(--foot));
+  }
+}
+
+/* 세로로 긴 화면에서 꾸미기를 열면 하늘과 책상이 함께 내려간다. 그때 드러나는 위쪽도 같은 하늘색으로 채운다 */
+#end-sky {
+  box-shadow: 0 -120px 0 #144e8b;
+}
+[data-theme='dark'] #end-sky {
+  box-shadow: 0 -120px 0 #060a1e;
+}

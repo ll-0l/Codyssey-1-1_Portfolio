@@ -1,0 +1,318 @@
+/* 10번 만든 것들.
+   3D로 미리 그린 빛(그림자, 반사, 렌즈 굴절) 위에 진짜 작품 그림을 올려 필름이 흐르게 한다.
+   pos: 지금 돋보기 아래에 있는 필름 칸 번호(소수까지) = base(끌기, 저절로 흐르기, 거르기) + gone(스크롤이 넘긴 칸 수)
+   한 번 넘길 때 작품 하나씩, 언제나 렌즈 정중앙에서 멈춘다. 마지막 작품을 지나면 다음 장면으로 나간다 */
+(() => {
+  'use strict';
+  const root = document.querySelector('.reel');
+  if (!root) return;
+  const stage = root.querySelector('.reel-stage'), canvas = root.querySelector('.reel-canvas'), head = root.querySelector('.reel-title');
+  const list = root.querySelector('.reel-list'), words = root.querySelectorAll('.reel-words'), filter = root.querySelector('.reel-filter');
+  const page = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)'), upright = matchMedia('(max-aspect-ratio: 1/1)');
+  const HOME = new URL('../../../images/10-works/', document.currentScript.src).href;
+  const mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.min(Math.max(v, a), b), ease = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+
+  /* 필름의 치수(mm). 3D 장면과 같은 값 */
+  const WIDE = { key: 'w', half: [1000, 600], r: 370, pitch: 42.15, pic: [19.758, 11.503], edge: 14.05, far: [1.02, 1.62], mag: 1.43 };
+  const TALL = { key: 't', half: [310, 560], r: 158, pitch: 83.7, pic: [22.4, 14.933], edge: 27, far: [1.12, 2.1], mag: 1.2 };
+  const PER = 29.4, BIG = 1.4;            // r은 29.4mm가 화면에서 차지하는 길이. 돋보기의 반지름은 그 1.4배
+  const NOTE = [49.38, 5.58], CUT = 544, BEAM = 500;   // 세로 화면의 글자 그림(1024x768): BEAM은 이름의 밑줄, CUT 아래는 설명. NOTE는 설명이 칸 가운데에서 떨어진 거리와 반높이(mm)
+  let works = [], old = [], now = [], cut = 0, form = WIDE, pos = 0, speed = 0, glide = null, shown = -1, kind = 'all';
+  let held = null, still = false, lens = { x: 0, y: 0, z: 1, to: 1 }, hover = -99, night = 0, slip = 0, visible = true, last = 0, dirty = true;
+  let base = 0, gone = 0, rest = 0, finger = false, trip = null, heading = 1, seen = 0;   // rest: 가만히 있은 시간(초), trip: 스크롤로 가는 중인 칸
+
+  /* ---------- 그리기 (WebGL 2) ---------- */
+  const { VS, FS } = Site.reel;
+
+  let gl, prog, U = {}, tex = {}, artReady = false;
+  const load = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(src)); im.src = src; });
+  const start = () => {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+    if (!gl) return false;
+    const make = (type, code) => { const x = gl.createShader(type); gl.shaderSource(x, code); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    prog = gl.createProgram(); gl.attachShader(prog, make(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    U = new Proxy({}, { get: (box, name) => box[name] ??= gl.getUniformLocation(prog, name) });
+    ['dk', 'ds', 'dd', 'nk', 'ns', 'nd', 'mu', 'mv', 'art', 'cap'].forEach((name, i) => gl.uniform1i(gl.getUniformLocation(prog, name), i));
+    return true;
+  };
+  const flat = (im, exact) => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    if (!exact) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, exact ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, exact ? gl.NEAREST : gl.LINEAR);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE)); return t;
+  };
+  const wait = {};
+  /* 필요한 그림만 받는다: 지금 화면 모양과 지금 낮밤 */
+  const need = (shape, time) => wait[shape + time] ??= (async () => {
+    const names = time === 'uv' ? ['u', 'v'] : ['k', 's', 'd'].map((n) => `${time}-${n}`);
+    const got = await Promise.all(names.map((n) => load(`${HOME}${shape}-${n}.${time === 'uv' ? 'png' : 'webp'}`)));
+    names.forEach((n, i) => { tex[`${shape}-${n}`] = flat(got[i], time === 'uv'); });
+  })();
+  const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const fit = (im, w, h) => { if (im.naturalWidth === w && im.naturalHeight === h) return im; const c = sheet(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return c; };
+  /* 세로 필름에 찍히는 글자: 위 288줄은 칩과 이름, 아래 224줄은 설명. 필름과 함께 흐른다 */
+  const TITLE = '"Hakgyoansim Mulgyeol"', PLAIN = '"NanumSquareRound"';
+  const TAGS = { 'Service': 'service', 'UX/UI': 'uxui', 'Team project': 'team', 'Personal project': 'personal' };
+  const FINE = 2.9;   // FINE: 화면 1px이 글자 그림에서 차지하는 점의 수
+  const chips = (x, names, mid, y) => {        // 필름에 찍힌 칩. HTML 칩(.ui-tag)과 같은 모양(tag.js)
+    const gap = 6 * FINE, size = names.map((n) => TAG.width(x, n, FINE)); let at = mid - (size.reduce((a, b) => a + b, 0) + gap * (names.length - 1)) / 2;
+    names.forEach((n) => { at += TAG.draw(x, { kind: TAGS[n], text: n, x: at, y, night: isDark(), scale: FINE, light: 'left' }) + gap; });
+  };
+  /* 이름을 한 줄로 둘지 두 줄로 나눌지: 나눠서 뚜렷이 커질 때만 나눈다. em은 가장 긴 줄의 길이(글자 크기의 배수) */
+  const ruler = sheet(1, 1).getContext('2d');
+  const cutName = (name, big, room) => {
+    ruler.font = `400 100px ${TITLE}, sans-serif`; ruler.letterSpacing = '-2px';
+    const em = (lines) => Math.max(...lines.map((q) => ruler.measureText(q).width / 100)), bits = name.split(' ');
+    let best = [name]; for (let n = 1; n < bits.length; n++) { const two = [bits.slice(0, n).join(' '), bits.slice(n).join(' ')]; if (Math.min(big, room / em(two)) > Math.min(big, room / em(best)) * 1.12) best = two; }
+    return { lines: best, em: em(best) };
+  };
+  let noted = null;
+  const needNotes = async () => {         // 낮밤이 바뀌면 칩의 색도 바뀌므로 다시 부른다
+    const W = 1024, H = 768, all = works.map((w) => w.name + w.line + w.chips.join('')).join('');
+    await Promise.all([`400 40px ${TITLE}`, `500 40px ${PLAIN}`, `600 40px ${PLAIN}`, `600 40px ${PLAIN}`].map((q) => document.fonts.load(q, all))).catch(() => {});
+    gl.activeTexture(gl.TEXTURE9); if (!noted) { noted = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, noted); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length); } gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    works.forEach((w, i) => {
+      const c = sheet(W, H), x = c.getContext('2d'), put = (text, y, face, size, color) => { x.font = `${face.replace('*', size + 'px')}, sans-serif`; const wide = x.measureText(text).width; if (wide > W - 24) x.font = `${face.replace('*', size * (W - 24) / wide + 'px')}, sans-serif`; x.fillStyle = color; x.fillText(text, W / 2, y); };
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      /* 이름은 언제나 한 줄. 필름보다 넓으면 책상까지 빛으로 비친다 */
+      const face = (n) => `400 ${n}px ${TITLE}, sans-serif`; x.font = face(100); x.letterSpacing = '-2px'; const big = Math.min(118, 930 / (x.measureText(w.name).width / 100));
+      x.font = face(big); x.letterSpacing = `${-.02 * big}px`; x.fillStyle = '#fff1dc'; x.fillText(w.name, W / 2, BEAM); x.letterSpacing = '0px';
+      chips(x, w.chips, W / 2, BEAM - big * .8 - 26 - 24 * FINE);
+      x.font = `500 67px ${PLAIN}, sans-serif`; const part = w.line.split(' '), size = (a) => x.measureText(a.join(' ')).width; let rows = [w.line];
+      if (size(part) > W - 24) { const cuts = part.map((_, n) => [n, n ? Math.max(size(part.slice(0, n)), size(part.slice(n))) : 1e9]), best = Math.min(...cuts.map((c) => c[1])), [at] = cuts.filter((c) => c[1] < best * 1.14).at(-1); rows = [part.slice(0, at).join(' '), part.slice(at).join(' ')]; }
+      rows.forEach((row, n) => put(row, CUT + 82 + n * 92, `500 * ${PLAIN}`, 67, '#fff1dc'));
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    });
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE));
+  };
+  const needArt = async () => {
+    const got = await Promise.all(works.map((w) => load(w.lens))), W = 1800, H = 1800, t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length);
+    got.forEach((im, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, fit(im, W, H)));
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE));
+    const fine = gl.getExtension('EXT_texture_filter_anisotropic'); if (fine) gl.texParameterf(gl.TEXTURE_2D_ARRAY, fine.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    await needNotes(); artReady = true;
+  };
+  const has = (time) => ['k', 's', 'd'].every((n) => tex[`${form.key}-${time}-${n}`]);
+  const place = () => {                    // 돋보기의 자리와 크기 (CSS 픽셀)
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (form === TALL) {                   // 위로는 필름에 찍힌 칩이 제목에 닿지 않고, 아래로는 설명이 거르기 단추에 닿지 않는 만큼 크게
+      const top = head.offsetTop + head.offsetHeight + 10, room = filter.offsetTop - 26 - top, up = 1.61, down = (NOTE[0] + NOTE[1]) / (PER * BIG);
+      const r = Math.max(Math.min(.53 * w, room / (up + down)), 90); return { x: w / 2, y: top + r * up + Math.max(room - r * (up + down), 0) * .15, s: r / (158 * BIG), r };
+    }
+    /* 위아래는 화면을 조금 넘고, 왼쪽 제목에는 닿지 않는 만큼 크게 */
+    const side = head.offsetLeft + head.offsetWidth, r = Math.min(.52 * h, (w / 2 - side - 24) / .9), s = Math.max(r / (370 * BIG), h / 1160, w / 2000);
+    const low = head.offsetTop + head.offsetHeight;   // 필름이 제목에 닿지 않는 만큼 위로
+    const R = 370 * BIG * s, tight = clamp(side + 18 + .85 * R - w / 2, 0, Math.max(1000 * s - w / 2, 0));   // 네모에 가까운 화면에서는 오른쪽으로 조금 비켜난다
+    return { x: w / 2 + tight, y: clamp(low + 18 + .35 * R, .455 * h, .485 * h), s, r: R };
+  };
+  const stops = root.appendChild(Object.assign(document.createElement('div'), { className: 'reel-stops', ariaHidden: 'true' }));
+  const step = () => form.pitch * form.r / PER * place().s;   // 필름 한 칸이 화면에서 차지하는 길이
+  const draw = () => {
+    const dark = isDark(), time = night > .5 ? 'night' : 'day';
+    if (!gl || !artReady || !tex[`${form.key}-u`] || !(has('day') || has('night'))) return;
+    const ratio = Math.min(devicePixelRatio || 1, 3, Math.sqrt(6.2e6 / (stage.clientWidth * stage.clientHeight))), w = Math.round(stage.clientWidth * ratio), h = Math.round(stage.clientHeight * ratio);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h); const p = place(), day = has('day') ? 'day' : 'night', eve = has('night') ? 'night' : 'day';
+    [`${day}-k`, `${day}-s`, `${day}-d`, `${eve}-k`, `${eve}-s`, `${eve}-d`, 'u', 'v'].forEach((n, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[`${form.key}-${n}`]); });
+    const at = pos + slip, base = Math.round(at);
+    gl.uniform2f(U.view, w, h); gl.uniform2f(U.mid, p.x * ratio, p.y * ratio); gl.uniform1f(U.s, p.s * ratio); gl.uniform2fv(U.halfs, form.half); gl.uniform2fv(U.pic, form.pic);
+    gl.uniform1f(U.mag, form.mag); gl.uniform2fv(U.note, NOTE); gl.uniform4f(U.soft, form.r * BIG * form.far[0], form.r * BIG * form.far[1], 2.3, form.r * BIG);
+    gl.uniform4f(U.beam, (p.y - p.r - Math.max(23, .14 * p.r)) * ratio, .98 * Math.min(stage.clientWidth, 2.3 * p.r) * ratio, step() * ratio, BEAM / 768); gl.uniform1f(U.pitch, form.pitch); gl.uniform1f(U.edge, form.edge); gl.uniform1f(U.pos, at); gl.uniform1i(U.tall, form === TALL); gl.uniform3f(U.lens, lens.x, lens.y, lens.z);
+    gl.uniform1f(U.night, night); gl.uniform1f(U.hot, hover);
+    gl.uniform1iv(U.order, Array.from({ length: 12 }, (_, i) => at_(base + i - 6)));
+    gl.drawArrays(gl.TRIANGLES, 0, 3); root.classList.add('ready');
+  };
+
+  /* ---------- 필름의 순서 ---------- */
+  const at_ = (k) => form === TALL ? now[mod(k, now.length)] : (k >= cut ? now[mod(k - cut, now.length)] : old[mod(k, old.length)]);
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  const tell = () => {                     // 가운데 온 작품의 이름을 바꾼다
+    const id = at_(form === TALL ? clamp(Math.round(pos), 0, now.length - 1) : Math.round(pos));
+    if (id === shown) return;
+    const first = shown < 0, w = works[id]; shown = id;
+    const put = () => { const h3 = root.querySelector('.reel-name h3'), fit = cutName(w.name, 40, 200); h3.textContent = fit.lines.join('\n'); h3.style.setProperty('--em', fit.em.toFixed(2)); root.querySelector('.reel-line').textContent = w.line; root.querySelector('.reel-chips').replaceChildren(...w.chips.map((c) => { const b = document.createElement('li'); b.className = 'ui-tag'; b.dataset.kind = TAGS[c]; b.textContent = c; return b; })); words.forEach((b) => b.classList.remove('away')); };
+    list.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', String(i === id)));
+    if (first || calm.matches) return put();
+    words.forEach((b) => { b.style.setProperty('--way', speed < 0 ? -1 : 1); b.classList.add('away'); }); clearTimeout(tell.timer); tell.timer = setTimeout(put, 200);
+  };
+  const goTo = (to, time = 900) => {
+    if (form === TALL) return ride(to);
+    rest = 0; if (calm.matches) { base = to - gone; pos = to; dirty = true; return; }
+    glide = { from: base, to: to - gone, t: 0, time };
+  };
+  /* ---------- 한 번에 한 작품씩 ---------- */
+  const top = () => root.getBoundingClientRect().top + scrollY, count = () => now.length - 1, slide = (y) => scrollTo({ top: y, behavior: calm.matches ? 'instant' : 'smooth' });
+  const pinned = () => scrollY > top() - 2 && scrollY < top() + count() * step() + 2;   // 돋보기가 화면에 꽉 차 있는 동안
+  const end = () => top() + root.offsetHeight, near = () => scrollY > top() - innerHeight + 2 && scrollY < end() + 2;   // 옆 장면과 반씩 걸쳐 있는 동안까지
+  const out = (way) => clamp(way > 0 ? end() : top() - innerHeight, 0, document.documentElement.scrollHeight - innerHeight);
+  const ride = (to) => { trip = { to, until: performance.now() + 900 }; slide(top() + to * step()); };
+  /* 휠과 트랙패드: 손짓 한 번에 한 작품. 트랙패드의 남은 미끄러짐은 세지 않는다 */
+  const push = { time: 0, size: 0, from: 0, out: false, leave: false };
+  const turn = (way) => {                  // 앞뒤 작품으로. 끝에서는 옆 장면으로. 갈 곳이 없으면 false
+    if (!pinned() && !(trip && performance.now() < trip.until)) {
+      const low = scrollY < top(); if (low === way > 0) { ride(low ? 0 : count()); return true; }
+    }
+    const from = trip && performance.now() < trip.until ? trip.to : Math.round((scrollY - top()) / step()), to = from + way;
+    if (to >= 0 && to <= count()) { ride(to); return true; }
+    const y = out(way);
+    if ((y - scrollY) * way < 2) return false;
+    trip = null; push.leave = true; slide(y); return true;
+  };
+  const settle = () => {                   // 스크롤 막대를 끌다 놓는 것처럼 어중간하게 멈추면 가까운 작품으로
+    if (Site.stage.going) return later();     // 메뉴로 지나가는 중에는 붙잡지 않는다
+    if (finger || !works.length || !near()) return;
+    if (!pinned()) { const low = scrollY < top(), y = heading > 0 ? (low ? top() : out(1)) : (low ? out(-1) : top() + count() * step()); if (Math.abs(y - scrollY) > 2) slide(y); return; }   // 가던 쪽으로 마저 간다
+    const at = (scrollY - top()) / step(); if (Math.abs(at - Math.round(at)) * step() > 1.5) ride(clamp(Math.round(at), 0, count()));
+  };
+  const wheel = (e) => {
+    if (e.ctrlKey || !works.length || root.classList.contains('plain')) return;
+    const flat = Math.abs(e.deltaX) > Math.abs(e.deltaY), d = (flat ? e.deltaX : e.deltaY) * (e.deltaMode ? 40 : 1), size = Math.abs(d), t = e.timeStamp;
+    if (!d || (flat && form === TALL)) return;
+    if (push.leave && !flat) { if (t - push.time < 140) { push.time = t; return e.preventDefault(); } push.leave = false; }
+    if (!flat && !near()) { push.time = t; push.size = size; push.out = true; return; }
+    const fresh = t - push.time > 140, notch = size >= 40 && (e.deltaMode || Math.abs(e.wheelDeltaY || e.wheelDeltaX) % 120 === 0), again = t - push.from > 620 && (notch || size > push.size * 1.3 + 8);
+    push.time = t; push.size = size;
+    if (push.out && !flat && !fresh) { push.out = false; push.from = t; e.preventDefault(); turn(Math.sign(d)); return; }   // 옆 장면에서 미끄러져 들어오면 첫 작품(위로 올 때는 마지막 작품)에서 멈춘다
+    push.out = false;
+    if (!fresh && !again) return e.preventDefault();
+    if (fresh && t - push.from < 260) return e.preventDefault();
+    push.from = t;
+    if (flat) { e.preventDefault(); goTo(Math.round(glide ? glide.to + gone : pos) + Math.sign(d), 620); } else if (turn(Math.sign(d))) e.preventDefault();
+  };
+  const pick = (next) => {
+    const only = works.map((w, i) => i).filter((i) => next === 'all' || works[i].kind === next);
+    if (next === kind || !only.length) return;
+    kind = next;
+    filter.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+    [...list.children].forEach((item, i) => { item.hidden = !only.includes(i); });
+    if (root.classList.contains('plain')) return;      // 3D를 못 그리는 기기는 목록만 거른다
+    if (form === TALL) {                   // 세로: 필름이 위로 빠지고, 새 필름이 아래에서 올라온다
+      const swap = () => { now = only; measure(); scrollTo({ top: top(), behavior: 'instant' }); follow(); };
+      if (calm.matches) return swap();
+      pull = { t: 0, swap }; return;
+    }
+    if (glide) { base = glide.to; glide = null; } pos = base + gone;
+    const front = Math.round(pos) + 3;     // 가로: 저만치 앞에 새 필름을 이어 붙이고 거기까지 감는다
+    old = Array.from({ length: 12 }, (_, i) => at_(front - 12 + i)); const shift = front - 12;
+    pos -= shift; cut = 12; now = only; measure();
+    if (scrollY > top()) scrollTo({ top: top(), behavior: 'instant' }); follow(); base = front - 3 - shift - gone; trip = null; goTo(cut + 2 + mod(-2, now.length), 1500);
+  };
+  let pull = null;
+
+  /* ---------- 움직임 ---------- */
+  const frame = (time) => {
+    requestAnimationFrame(frame);
+    const dt = Math.min((time - last) / 1000, .05); last = time;
+    if (!visible || document.hidden) return;
+    const goal = isDark() ? 1 : 0;
+    if (night !== goal && has(goal ? 'night' : 'day')) { night = calm.matches ? goal : clamp(night + Math.sign(goal - night) * dt / .7, 0, 1); dirty = true; }
+    if (form === WIDE) {
+      const before = pos;
+      if (glide) { glide.t = Math.min(glide.t + dt * 1000 / glide.time, 1); base = glide.from + (glide.to - glide.from) * ease(glide.t); if (glide.t === 1) glide = null; }
+      else if (!held && !calm.matches && !still && gone === 0 && Math.abs(scrollY - top()) < 2) { rest += dt; if (rest > 3.4) goTo(Math.round(pos) + 1, 1500); }   // 가만히 두면 한 작품씩 흘러가 멈춘다
+      else rest = 0;
+      pos = base + gone; if (Math.abs(pos - before) > 1e-5) { speed = pos - before; dirty = true; }
+    } else if (pull) {
+      pull.t += dt / .42;
+      if (pull.t < 1) slip = pull.t ** 3 * 5; else { if (pull.swap) { pull.swap(); pull.swap = null; } slip = -5 * (1 - Math.min(pull.t - 1, 1)) ** 3; if (pull.t >= 2) { pull = null; slip = 0; } }
+      dirty = true;
+    }
+    if (Math.abs(lens.z - lens.to) > .001) { lens.z += (lens.to - lens.z) * Math.min(dt * 7, 1); dirty = true; }
+    if (dirty) { dirty = false; tell(); draw(); }
+  };
+  const follow = () => {                   // 스크롤이 필름을 움직인다
+    if (scrollY !== seen) { heading = Math.sign(scrollY - seen); seen = scrollY; }
+    if (!works.length) return;
+    const run = clamp(scrollY - top(), 0, count() * step()), next = run / step(), k = Math.floor(next + 1e-6), f = clamp((next - k - .06) / .88, 0, 1), was = pos;
+    gone = k + f * f * (3 - 2 * f); pos = (form === TALL ? 0 : base) + gone; if (Math.abs(pos - was) > 1e-5) speed = pos - was; rest = 0;
+    dirty = true;
+    page.classList.toggle('film-head', form === TALL && !root.classList.contains('plain') && top() - scrollY < 24 && end() - scrollY > 40);   // 필름이 윗줄 밑을 지나는 동안
+  };
+  const measure = () => {
+    const next = upright.matches ? TALL : WIDE;
+    if (next !== form) { form = next; glide = null; hover = -99; lens.to = lens.z = 1; old = now; cut = 0; base = 0; }
+    const keep = pinned() ? Math.round(gone) : -1, size = step(); root.style.setProperty('--step', `${size}px`); root.style.setProperty('--run', `${count() * size}px`);
+    stops.replaceChildren(...now.map((_, i) => { const b = document.createElement('b'); b.style.top = `${i * size}px`; return b; }));   // 스크롤이 멈추는 자리
+    if (keep > 0) scrollTo({ top: top() + clamp(keep, 0, count()) * size, behavior: 'instant' });   // 화면을 돌려도 보던 작품에 머문다
+    const p = place(); page.style.setProperty('--film-x', `${p.x - .627 * p.r}px`); [['x', p.x], ['y', p.y], ['r', p.r]].forEach(([k, v]) => page.style.setProperty(`--lens-${k}`, `${v.toFixed(1)}px`));   // 필름의 왼쪽 끝. 글자가 필름 위에 놓이는 데부터 밝은 색이 된다(reel.css)
+    fetchPlates(); follow(); dirty = true;
+  };
+  const fetchPlates = async () => {
+    if (!gl) return;                       // 가까이 가기 전에는 그림을 받지 않는다
+    const key = form.key;
+    try { await Promise.all([need(key, 'uv'), need(key, isDark() ? 'night' : 'day')]); if (night === 0 && isDark() && !has('day')) night = 1; dirty = true; } catch { root.classList.add('plain'); }
+  };
+
+  /* ---------- 손과 마우스 ---------- */
+  const spot = (e) => { const b = stage.getBoundingClientRect(), p = place(), x = e.clientX - b.left - p.x, y = e.clientY - b.top - p.y; return { x, y, p, inLens: Math.hypot(x, y) < p.r * .85, onFilm: Math.abs(y) < form.edge * form.r / PER * p.s, k: Math.round(pos + x / step()) }; };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (form === TALL || e.button) return;
+    canvas.setPointerCapture(e.pointerId); held = { x: e.clientX, from: e.clientX, time: e.timeStamp }; if (glide) base = pos - gone; glide = null; speed = 0; held.start = Math.round(pos); hover = -99; lens.to = 1; root.classList.add('held');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (form === TALL) return;
+    if (held) { const d = -(e.clientX - held.x) / step(), dt = Math.max(e.timeStamp - held.time, 1) / 1000; base += d; held.push = (held.push || 0) * .6 + clamp(d / dt, -9, 9) * .4; held.x = e.clientX; held.time = e.timeStamp; dirty = true; return; }
+    if (e.pointerType === 'touch') return;
+    const q = spot(e); still = q.onFilm || q.inLens; lens.to = q.inLens ? 1.5 : 1; const h = !q.inLens && q.onFilm && Math.abs(q.x) > q.p.r ? q.k : -99;
+    if (q.inLens) { const m = 25.1 / (q.p.r * .85); lens.x = q.x * m; lens.y = -q.y * m; dirty = true; }
+    if (h !== hover) { hover = h; dirty = true; }
+  });
+  const drop = (e) => {
+    if (!held) return;
+    const tap = Math.abs(e.clientX - held.from) < 6, q = spot(e), { start, push: fling = 0 } = held, at = base + gone; held = null; root.classList.remove('held');
+    if (tap && q.onFilm && !q.inLens) return goTo(q.k);
+    goTo(tap ? Math.round(at) : clamp(Math.round(at + clamp(fling * .22, -.7, .7)), Math.min(start - 1, Math.round(at)), Math.max(start + 1, Math.round(at))), 520);   // 놓으면 가까운 작품이 가운데로
+  };
+  canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
+  canvas.addEventListener('pointerleave', () => { still = document.activeElement === canvas && canvas.matches(':focus-visible'); hover = -99; lens.to = 1; dirty = true; });
+  root.addEventListener('wheel', wheel, { passive: false });
+  addEventListener('touchstart', () => { finger = true; trip = null; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach((n) => addEventListener(n, (e) => { finger = e.touches.length > 0; later();
+    if (!finger && near() && !pinned() && (heading > 0 ? scrollY > top() + count() * step() + 60 : scrollY < top() - 60)) settle(); }, { passive: true }));
+  const later = () => { clearTimeout(later.timer); later.timer = setTimeout(settle, 170); };
+  addEventListener('scroll', later, { passive: true });
+  addEventListener('keydown', (e) => {     // 화살표, 스페이스, 페이지 키도 한 작품씩
+    const way = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key];
+    if (!way || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !works.length || !near() || root.classList.contains('plain')) return;
+    if (e.target.closest?.('input,textarea,select,[contenteditable]') || (e.key === ' ' && e.target.closest?.('button,a'))) return;
+    if (turn(way)) e.preventDefault();
+  });
+  canvas.addEventListener('keydown', (e) => {
+    const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!way) return;
+    e.preventDefault(); if (form === TALL) turn(way); else goTo(Math.round(glide ? glide.to + gone : pos) + way, 650);
+  });
+  canvas.addEventListener('focus', () => { still = canvas.matches(':focus-visible'); }); canvas.addEventListener('blur', () => { still = false; });
+  document.addEventListener('site:works', ({ detail }) => { if (works.length) pick(detail.kind); });   // 거르기 버튼은 js/features/works.js가 맡는다
+
+  /* ---------- 시작 ---------- */
+  const build = () => {
+    list.replaceChildren(...works.map((w, i) => {
+      const li = document.createElement('li'), b = document.createElement('button'), im = new Image(), t = document.createElement('p');
+      b.type = 'button'; b.textContent = w.name; t.textContent = `${w.line}. ${w.chips.join(', ')}`; im.alt = w.alt; im.loading = 'lazy'; im.width = 1500; im.height = 1000; im.src = w.lens;
+      b.addEventListener('click', () => { const from = Math.round(pos); for (let k = 0; k < 30; k++) if (at_(form === TALL ? k : from + k) === i) return goTo(form === TALL ? k : from + k); });
+      li.append(im, b, t); return li;
+    }));
+  };
+  (async () => {
+    try {
+      works = (await Site.works.ready).map((w) => ({ ...w, lens: `${HOME}lens-${w.id}.webp` })); if (!works.length) throw new Error('작품 자료가 없습니다');
+      now = old = works.map((w, i) => i); build();
+      form = upright.matches ? TALL : WIDE; night = isDark() ? 1 : 0;
+      new ResizeObserver(measure).observe(stage); addEventListener('scroll', follow, { passive: true });
+      new MutationObserver(() => { fetchPlates(); if (artReady) needNotes().then(() => { dirty = true; }); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; dirty = true; }).observe(stage);
+      canvas.addEventListener('webglcontextlost', () => root.classList.add('plain'));
+      measure();                           // 길이부터 정해 두어야 아래 장면의 자리가 나중에 밀리지 않는다
+      await new Promise((close) => new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); close(); } }, { rootMargin: '300% 0px' }).observe(root));
+      if (!start()) throw new Error('webgl2');
+      await Promise.all([needArt(), fetchPlates()]); dirty = true; requestAnimationFrame(frame);
+    } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); root.classList.add('plain'); }
+  })();
+})();

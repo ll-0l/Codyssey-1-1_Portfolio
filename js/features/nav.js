@@ -1,0 +1,106 @@
+/* 내비게이션.
+   1) 스크롤 60px부터 띠가 생긴다  2) 지금 보는 장면을 메뉴에 표시한다
+   3) 햄버거 버튼으로 오른쪽 메뉴를 펼치고 접는다  4) 메뉴를 누르면 그 장면으로 부드럽게 간다 */
+(() => {
+  'use strict';
+  const header = document.querySelector('[data-nav]');
+  if (!header) return;
+  const button = header.querySelector('[data-nav-toggle]');
+  const panel = header.querySelector('[data-nav-panel]');
+  const scrim = header.querySelector('[data-nav-scrim]');
+  const links = [...panel.querySelectorAll('a[href^="#"]')];
+  const sections = [...document.querySelectorAll('main > section[id]')];
+  const bareScenes = [...document.querySelectorAll('[data-nav-bare]')];   // 화면을 꽉 채우는 동안 띠를 걷는 장면
+
+  const store = Site.createStore({ open: false, stuck: false, bare: false, section: sections[0]?.id ?? '', pointed: -1 });
+
+  /* 장면의 id로 메뉴의 몇 번째 낱말인지 찾는다. 메뉴에 없는 장면은 data-nav-for에 적힌 낱말을 쓴다 */
+  const indexOf = (id) => {
+    const word = document.getElementById(id)?.dataset.navFor ?? id;
+    return links.findIndex(({ hash }) => hash === `#${word}`);
+  };
+
+  const renderOpen = (open) => {
+    if (panel.classList.contains('active') !== open) [panel, button, scrim].forEach((node) => node?.classList.toggle('active'));
+    header.classList.toggle('open', open);
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+    const behind = [...document.body.children].filter((node) => node !== header && !node.matches('script'));
+    [...behind, header.querySelector('[data-nav-logo]')].forEach((node) => { if (node) node.inert = open; });
+  };
+  const render = (state, before) => {
+    const { open, stuck, bare, section, pointed } = state;
+    header.classList.toggle('stuck', stuck);
+    header.classList.toggle('bare', bare);
+    if (open !== before?.open) renderOpen(open);
+    if (section !== before?.section) {
+      const here = indexOf(section);
+      links.forEach((link, index) => (index === here ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current')));
+      document.body.dataset.section = section;
+      if (before) Site.tell('section', { id: section });
+    }
+    /* 해와 달은 가리킨 낱말 옆으로 가고, 가리킨 것이 없으면 지금 보는 장면 옆에 있는다 */
+    panel.dataset.at = Math.max(pointed >= 0 ? pointed : indexOf(section), 0);
+  };
+  store.subscribe(render);
+
+  /* 스크롤 → stuck, bare, section. 멈출 자리까지 화면 절반이 남으면 그 장면에 온 것으로 본다 */
+  const readScroll = () => {
+    const here = sections.filter((node) => scrollY >= Site.topOf(node) - innerHeight / 2).at(-1);
+    store.set({
+      stuck: scrollY >= Site.limits.navStuck,
+      bare: bareScenes.some((scene) => {
+        const { top, bottom } = scene.getBoundingClientRect();
+        return top < 30 && bottom > innerHeight - 120;
+      }),
+      section: here?.id ?? ''
+    });
+  };
+  addEventListener('scroll', readScroll, { passive: true });
+  addEventListener('resize', readScroll);
+  readScroll();
+
+  /* 가리키거나 키보드로 고른 낱말 → pointed */
+  links.forEach((link, index) => {
+    ['pointerenter', 'focus'].forEach((name) => link.addEventListener(name, () => store.set({ pointed: index })));
+    ['pointerleave', 'blur'].forEach((name) => link.addEventListener(name, () => store.set({ pointed: -1 })));
+  });
+
+  /* 펼치기와 접기 → open */
+  const fold = () => { store.set({ open: false }); button.focus({ preventScroll: true }); };
+  button.addEventListener('click', () => store.set({ open: !store.state.open }));
+  scrim?.addEventListener('click', fold);
+  panel.addEventListener('click', ({ target }) => { if (target.closest('a')) store.set({ open: false, pointed: -1 }); });
+
+  /* 펼쳐진 동안의 키보드: Esc로 접고, Tab은 메뉴 안에서만 돌고, 위아래 화살표는 낱말 사이를 옮긴다 */
+  const keys = {
+    Escape: fold,
+    Tab: ({ shiftKey }) => {
+      const stops = [...header.querySelectorAll('button, [data-nav-panel] a')].filter((node) => !node.inert && node.getClientRects().length);
+      const now = stops.indexOf(document.activeElement);
+      stops[(now + (shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+    },
+    ArrowDown: () => step(1),
+    ArrowUp: () => step(-1)
+  };
+  const step = (way) => {
+    const now = links.indexOf(document.activeElement);
+    links[now < 0 ? (way > 0 ? 0 : links.length - 1) : (now + way + links.length) % links.length].focus();
+  };
+  addEventListener('keydown', (event) => {
+    if (!store.state.open || !keys[event.key]) return;
+    event.preventDefault();
+    event.stopPropagation();
+    keys[event.key](event);
+  }, { capture: true });
+
+  /* 펼쳐진 동안 뒤 화면은 스크롤되지 않는다. 메뉴 안이 넘칠 때는 메뉴만 움직인다 */
+  const words = links[0]?.closest('ul')?.parentElement;    // 낱말이 든 상자. 화면이 낮으면 안에서 스크롤된다
+  const hold = (event) => {
+    const inside = words?.contains(event.target) && words.scrollHeight > words.clientHeight + 1;
+    if (store.state.open && event.cancelable && !inside) event.preventDefault();
+  };
+  ['wheel', 'touchmove'].forEach((name) => header.addEventListener(name, hold, { passive: false }));
+
+  Site.nav = { get state() { return store.state; }, open: () => store.set({ open: true }), close: () => store.set({ open: false }) };
+})();

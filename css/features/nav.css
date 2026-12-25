@@ -1,0 +1,329 @@
+/* 내비게이션의 모양. 로고는 왼쪽, 낮밤과 메뉴 버튼은 오른쪽(Flexbox).
+   상태(stuck, bare, open, active, data-at)는 js/features/nav.js가 붙인다 */
+
+/* 해와 달이 옮겨 가는 자리. 숫자로 등록해 두면 부드럽게 이어진다(모르는 브라우저에서는 바로 바뀐다) */
+@property --at {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* 메뉴 안 하늘의 색과 빛. 값은 메뉴와-작품목록/v06과 같다.
+   --span은 그림 너비가 해(달) 반지름의 몇 배인지, --spill은 해와 달에서 구름 앞면으로 넘어오는 빛 */
+:root {
+  --veil: rgba(249,233,214,.62), rgba(249,233,214,.46);
+  --veil-lip: rgba(255,246,226,.62);
+  --film: url(../../images/features/film.png) 0 0/256px;
+  --air: #0e4c8b, #12549a 48%, #2b70ae 62%, #7ba6ca 76%, #b9ccd3 90%;
+  --say: #fff;
+  --say-low: #1d1a4d;
+  --mist: rgba(29,26,77,.38);
+  --air-lip: rgba(255,255,255,.55);
+  --orb: url(../../images/features/sun.webp);
+  --span: 9;
+  --spill: rgba(255,243,219,0.810) 0%, rgba(255,243,219,0.789) 10%, rgba(255,242,217,0.752) 16%, rgba(255,241,213,0.620) 20%, rgba(255,237,205,0.336) 24%, rgba(255,232,196,0.158) 28%, rgba(255,232,197,0.087) 33%, rgba(255,232,200,0.041) 40%, rgba(255,233,204,0.017) 50%, rgba(255,233,204,0.008) 62%, rgba(255,233,204,0.001) 78%, rgba(0,0,0,0.000) 100%;
+  --puff: url(../../images/features/cloud-day.webp);
+}
+[data-theme="dark"] {
+  --veil: rgba(26,20,70,.66), rgba(26,20,70,.48);
+  --veil-lip: rgba(255,214,160,.26);
+  --air: #070d2a, #081437 50%, #0b2558 76%, #0e2c62;
+  --say: #fff1da;
+  --say-low: #fff1da;
+  --mist: rgba(6,4,26,.58);
+  --air-lip: rgba(255,220,170,.4);
+  --orb: url(../../images/features/moon.webp);
+  --span: 6;
+  --spill: rgba(255,218,182,0.534) 0%, rgba(255,217,181,0.519) 10%, rgba(255,217,178,0.484) 16%, rgba(255,216,179,0.394) 20%, rgba(255,222,203,0.178) 24%, rgba(245,232,255,0.072) 28%, rgba(186,199,255,0.042) 33%, rgba(134,171,255,0.022) 40%, rgba(124,165,255,0.010) 50%, rgba(124,165,255,0.003) 62%, rgba(124,165,255,0.000) 78%, rgba(0,0,0,0.000) 100%;
+  --puff: url(../../images/features/cloud-night.webp);
+}
+
+/* 위쪽 띠: 60px 넘게 내려가면 뒤 장면의 색이 비치는 뿌연 유리가 생긴다 */
+.site {
+  --ui-toggle: 36px;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--head);
+  padding: 0 calc(var(--side) - 10px) 0 var(--side);
+}
+.site::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--film), linear-gradient(var(--veil));
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: inset 0 -1px 0 var(--veil-lip), 0 12px 26px -14px var(--cast);
+  opacity: 0;
+  transform: translateY(-100%);
+  transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .2s;
+}
+.site.stuck::before {
+  opacity: 1;
+  transform: none;
+}
+/* 돋보기처럼 위쪽까지 한 장면인 곳에서는 띠를 걷는다 */
+.site.bare::before {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+.site>button {
+  z-index: 3;
+}
+.logo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: auto;
+  font: 500 14px/22px var(--mono);
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.lines {
+  --d: 44px;
+}
+
+/* 접이식 메뉴: 접혀 있다가 오른쪽에서 왼쪽으로 하늘 한 폭이 펼쳐진다 */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--mist);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .5s, visibility 0s .5s;
+  touch-action: none;
+}
+.scrim.active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .5s;
+}
+.menu {
+  --wide: min(500px,100vw - 44px);
+  --row: clamp(50px,10svh,92px);
+  --pad: clamp(26px,8vw,44px);
+  --first: calc(var(--head) + clamp(6px,4.5svh,44px));
+  /* 해와 달: 반지름과, 메뉴 오른쪽 끝에서 가운데까지의 거리. 접혀 있을 때는 구름 뒤에 져 있다.
+     가장 긴 첫 이름 옆에서는 오른쪽 끝에 살짝만 걸치고, 아래로 가면서 안으로 들어온다 */
+  --r: clamp(44px,7.6svh,70px);
+  --orb-x: calc(var(--r)*(.42 - .8*max(0,1 - var(--at))));
+  --orb-y: calc(var(--first) + var(--row)*(var(--at) + .5));
+  --at: 3.6;
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 2;
+  width: var(--wide);
+  color: var(--say);
+  visibility: hidden;
+  transform: translateX(calc(100% + 24svh));
+  transition: transform .55s cubic-bezier(.5,0,.75,.4), visibility 0s .55s, --at 0s .55s;
+  overscroll-behavior: contain;
+}
+.menu.active {
+  visibility: visible;
+  transform: none;
+  transition: transform .8s cubic-bezier(.2,.75,.2,1), --at .9s cubic-bezier(.25,.6,.2,1);
+}
+.menu.active[data-at="0"] {
+  --at: 0;
+}
+.menu.active[data-at="1"] {
+  --at: 1;
+}
+.menu.active[data-at="2"] {
+  --at: 2;
+}
+.menu.active[data-at="3"] {
+  --at: 3;
+}
+.menu.active[data-at="4"] {
+  --at: 4;
+}
+.menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 36px 0 0 36px;
+  background: linear-gradient(var(--air));
+  box-shadow: inset 1.5px 1px 0 var(--air-lip), -2px 0 5px var(--cast-soft), -22px 0 60px -6px var(--cast);
+}
+
+/* 필름 알갱이: 하늘, 해와 달, 구름 위에 한 겹으로 얹어 한 장의 필름으로 묶는다. 글자는 그 위에 있다 */
+.menu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 36px 0 0 36px;
+  background: var(--film);
+  pointer-events: none;
+}
+/* 해(밤에는 달): data-at 번째 낱말 옆으로 옮겨 간다. 빛만 더하는 그림이라 screen으로 하늘에 섞인다 */
+.orb {
+  position: absolute;
+  right: var(--orb-x);
+  top: var(--orb-y);
+  width: calc(var(--r)*var(--span));
+  aspect-ratio: 1;
+  background: var(--orb) center/contain no-repeat;
+  mix-blend-mode: screen;
+  transform: translate(50%,-50%);
+  pointer-events: none;
+}
+.puff {
+  --drop: 9svh;
+  --puff-w: max(100%*1300/1080,62svh*1300/1150);
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--drop)*-1);
+  width: var(--puff-w);
+  aspect-ratio: 1300/1150;
+  background: var(--puff) center/contain no-repeat;
+  pointer-events: none;
+}
+/* 해와 달의 빛이 구름 앞면까지 넘어온다. 구름 모양으로만 비친다 */
+.puff::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask: var(--puff) center/100% 100%;
+  background: radial-gradient(circle calc(var(--r)*5.5) at calc(100% - var(--orb-x)) var(--lit-y,calc(100% - var(--drop) - 100svh + var(--orb-y))),var(--spill));
+  mix-blend-mode: screen;
+}
+
+.menu-in {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--first) var(--pad) max(20px,3svh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu-list a {
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  /* 가장 긴 About Ryeong(글자 크기의 8.3배 너비)이 옆에 뜬 해에 닿지 않는 크기까지만 커진다 */
+  font: 400 min(clamp(31px,5.3svh,46px),(var(--wide) - var(--pad) - var(--r)*.62 - 18px)/8.3)/1 var(--font-title);
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  transition: transform .45s cubic-bezier(.2,.7,.2,1);
+}
+.menu-list a:hover {
+  transform: translateX(8px);
+}
+.menu-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin: 0;
+  color: var(--say-low);
+  font-weight: 600;
+}
+.menu-foot a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.menu-foot a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+}
+[data-theme="dark"] .menu-foot {
+  text-shadow: 0 0 3px #0a1238, 0 0 9px #0a1238;
+}
+.menu :focus-visible {
+  outline-color: currentColor;
+  outline-offset: 2px;
+}
+
+/* 가로로 눕힌 휴대폰: 구름이 낱말을 덮지 않게 내린다 */
+@media (max-height:520px) {
+  .puff {
+    --lit-y: calc(var(--orb-y) - 46svh);
+    width: 100%;
+    top: 46svh;
+    bottom: auto;
+  }
+}
+@media (min-width:768px) {
+  .site {
+    --ui-toggle: 40px;
+    gap: 16px;
+  }
+  .lines {
+    --d: 48px;
+  }
+}
+@media (min-width:1024px) {
+  .logo {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .site::before,
+  .menu,
+  .scrim,
+  .menu-list a {
+    transition-duration: .01ms!important;
+    transition-delay: 0s!important;
+  }
+}
+
+/* 밤하늘의 별: 필름에 번진 빛점. 메뉴와-작품목록/v06의 css/light.css와 같은 자리와 밝기 */
+[data-theme="dark"] .menu::before {
+  background: radial-gradient(circle at 21.3% calc(var(--first) + var(--row)*5.82),rgba(233,236,255,0.29) 0.40px,rgba(233,236,255,0.15) 1.06px,rgba(233,236,255,0.04) 2.06px,rgba(233,236,255,0.01) 4.5px,transparent 8.1px),
+    radial-gradient(circle at 11.4% calc(var(--first) + var(--row)*5.45),rgba(255,240,216,0.46) 0.38px,rgba(255,240,216,0.23) 1.00px,rgba(255,240,216,0.06) 1.96px,rgba(255,240,216,0.02) 4.3px,transparent 7.7px),
+    radial-gradient(circle at 42.5% calc(var(--first) + var(--row)*-0.23),rgba(255,240,216,0.59) 0.43px,rgba(255,240,216,0.30) 1.13px,rgba(255,240,216,0.07) 2.19px,rgba(255,240,216,0.02) 4.8px,transparent 8.6px),
+    radial-gradient(circle at 50.4% calc(var(--first) + var(--row)*5.28),rgba(255,240,216,0.39) 0.41px,rgba(255,240,216,0.19) 1.07px,rgba(255,240,216,0.05) 2.08px,rgba(255,240,216,0.02) 4.5px,transparent 8.1px),
+    radial-gradient(circle at 60.9% calc(var(--first) + var(--row)*3.76),rgba(255,220,174,0.62) 0.41px,rgba(255,220,174,0.31) 1.06px,rgba(255,220,174,0.07) 2.07px,rgba(255,220,174,0.02) 4.5px,transparent 8.1px),
+    radial-gradient(circle at 72.0% calc(var(--first) + var(--row)*-0.03),rgba(255,230,189,0.71) 0.43px,rgba(255,230,189,0.36) 1.13px,rgba(255,230,189,0.09) 2.20px,rgba(255,230,189,0.03) 4.8px,transparent 8.6px),
+    radial-gradient(circle at 37.7% calc(var(--first) + var(--row)*4.77),rgba(255,240,216,0.51) 0.49px,rgba(255,240,216,0.26) 1.28px,rgba(255,240,216,0.06) 2.50px,rgba(255,240,216,0.02) 5.4px,transparent 9.8px),
+    radial-gradient(circle at 68.6% calc(var(--first) + var(--row)*2.60),rgba(255,230,189,0.22) 0.32px,rgba(255,230,189,0.11) 0.83px,rgba(255,230,189,0.03) 1.62px,rgba(255,230,189,0.01) 3.5px,transparent 6.3px),
+    radial-gradient(circle at 24.3% calc(var(--first) + var(--row)*5.61),rgba(255,220,174,0.18) 0.28px,rgba(255,220,174,0.09) 0.73px,rgba(255,220,174,0.02) 1.42px,rgba(255,220,174,0.01) 3.1px,transparent 5.5px),
+    radial-gradient(circle at 68.1% calc(var(--first) + var(--row)*4.00),rgba(255,240,216,0.12) 0.28px,rgba(255,240,216,0.06) 0.75px,rgba(255,240,216,0.01) 1.45px,rgba(255,240,216,0.00) 3.2px,transparent 5.7px),
+    radial-gradient(circle at 16.8% calc(var(--first) + var(--row)*-0.44),rgba(255,240,216,0.29) 0.29px,rgba(255,240,216,0.15) 0.76px,rgba(255,240,216,0.03) 1.49px,rgba(255,240,216,0.01) 3.2px,transparent 5.8px),
+    radial-gradient(circle at 11.9% calc(var(--first) + var(--row)*-0.22),rgba(233,236,255,0.29) 0.33px,rgba(233,236,255,0.15) 0.87px,rgba(233,236,255,0.04) 1.69px,rgba(233,236,255,0.01) 3.7px,transparent 6.6px),
+    radial-gradient(circle at 65.7% calc(var(--first) + var(--row)*2.86),rgba(255,240,216,0.27) 0.29px,rgba(255,240,216,0.14) 0.76px,rgba(255,240,216,0.03) 1.48px,rgba(255,240,216,0.01) 3.2px,transparent 5.8px),
+    radial-gradient(circle at 16.8% calc(var(--first) + var(--row)*-0.95),rgba(255,230,189,0.16) 0.32px,rgba(255,230,189,0.08) 0.84px,rgba(255,230,189,0.02) 1.64px,rgba(255,230,189,0.01) 3.6px,transparent 6.4px),
+    radial-gradient(circle at 20.9% calc(var(--first) + var(--row)*4.42),rgba(255,230,189,0.13) 0.27px,rgba(255,230,189,0.07) 0.71px,rgba(255,230,189,0.02) 1.39px,rgba(255,230,189,0.01) 3.0px,transparent 5.4px),
+    radial-gradient(circle at 7.1% calc(var(--first) + var(--row)*-0.93),rgba(255,220,174,0.17) 0.33px,rgba(255,220,174,0.08) 0.87px,rgba(255,220,174,0.02) 1.70px,rgba(255,220,174,0.01) 3.7px,transparent 6.6px),
+    radial-gradient(circle at 3.5% calc(var(--first) + var(--row)*4.96),rgba(255,220,174,0.16) 0.33px,rgba(255,220,174,0.08) 0.86px,rgba(255,220,174,0.02) 1.67px,rgba(255,220,174,0.01) 3.6px,transparent 6.6px),
+    radial-gradient(circle at 8.7% calc(var(--first) + var(--row)*-0.47),rgba(233,236,255,0.31) 0.29px,rgba(233,236,255,0.16) 0.75px,rgba(233,236,255,0.04) 1.46px,rgba(233,236,255,0.01) 3.2px,transparent 5.7px),
+    radial-gradient(circle at 60.9% calc(var(--first) + var(--row)*2.38),rgba(255,220,174,0.33) 0.28px,rgba(255,220,174,0.16) 0.73px,rgba(255,220,174,0.04) 1.41px,rgba(255,220,174,0.01) 3.1px,transparent 5.5px),
+    radial-gradient(circle at 67.3% calc(var(--first) + var(--row)*2.13),rgba(255,240,216,0.29) 0.30px,rgba(255,240,216,0.14) 0.78px,rgba(255,240,216,0.03) 1.53px,rgba(255,240,216,0.01) 3.3px,transparent 6.0px),
+    radial-gradient(circle at 32.6% calc(var(--first) + var(--row)*5.38),rgba(255,230,189,0.12) 0.31px,rgba(255,230,189,0.06) 0.80px,rgba(255,230,189,0.01) 1.57px,rgba(255,230,189,0.00) 3.4px,transparent 6.1px),
+    radial-gradient(circle at 30.0% calc(var(--first) + var(--row)*-0.06),rgba(233,236,255,0.20) 0.29px,rgba(233,236,255,0.10) 0.75px,rgba(233,236,255,0.02) 1.46px,rgba(233,236,255,0.01) 3.2px,transparent 5.7px),
+    radial-gradient(circle at 75.0% calc(var(--first) + var(--row)*3.39),rgba(255,240,216,0.20) 0.30px,rgba(255,240,216,0.10) 0.79px,rgba(255,240,216,0.02) 1.55px,rgba(255,240,216,0.01) 3.4px,transparent 6.1px),
+    radial-gradient(circle at 74.6% calc(var(--first) + var(--row)*1.77),rgba(233,236,255,0.15) 0.28px,rgba(233,236,255,0.07) 0.74px,rgba(233,236,255,0.02) 1.44px,rgba(233,236,255,0.01) 3.1px,transparent 5.6px),
+    radial-gradient(circle at 11.9% calc(var(--first) + var(--row)*4.80),rgba(233,236,255,0.19) 0.34px,rgba(233,236,255,0.10) 0.88px,rgba(233,236,255,0.02) 1.72px,rgba(233,236,255,0.01) 3.7px,transparent 6.7px),
+    radial-gradient(circle at 4.6% calc(var(--first) + var(--row)*6.17),rgba(255,230,189,0.13) 0.33px,rgba(255,230,189,0.07) 0.87px,rgba(255,230,189,0.02) 1.69px,rgba(255,230,189,0.01) 3.7px,transparent 6.6px),
+    radial-gradient(circle at 67.7% calc(var(--first) + var(--row)*3.66),rgba(233,236,255,0.14) 0.32px,rgba(233,236,255,0.07) 0.83px,rgba(233,236,255,0.02) 1.61px,rgba(233,236,255,0.01) 3.5px,transparent 6.3px),
+    radial-gradient(circle at 24.6% calc(var(--first) + var(--row)*4.80),rgba(255,230,189,0.22) 0.33px,rgba(255,230,189,0.11) 0.87px,rgba(255,230,189,0.03) 1.69px,rgba(255,230,189,0.01) 3.7px,transparent 6.6px),
+    radial-gradient(circle at 48.2% calc(var(--first) + var(--row)*4.56),rgba(255,230,189,0.12) 0.29px,rgba(255,230,189,0.06) 0.77px,rgba(255,230,189,0.01) 1.50px,rgba(255,230,189,0.00) 3.3px,transparent 5.9px),
+    radial-gradient(circle at 74.8% calc(var(--first) + var(--row)*2.49),rgba(255,220,174,0.21) 0.33px,rgba(255,220,174,0.11) 0.87px,rgba(255,220,174,0.03) 1.70px,rgba(255,220,174,0.01) 3.7px,transparent 6.7px),
+    radial-gradient(circle at 9.2% calc(var(--first) + var(--row)*4.19),rgba(255,240,216,0.22) 0.30px,rgba(255,240,216,0.11) 0.80px,rgba(255,240,216,0.03) 1.55px,rgba(255,240,216,0.01) 3.4px,transparent 6.1px),
+    radial-gradient(circle at 69.4% calc(var(--first) + var(--row)*3.27),rgba(255,240,216,0.17) 0.27px,rgba(255,240,216,0.08) 0.72px,rgba(255,240,216,0.02) 1.40px,rgba(255,240,216,0.01) 3.0px,transparent 5.5px),
+    radial-gradient(circle at 69.0% calc(var(--first) + var(--row)*1.33),rgba(233,236,255,0.23) 0.31px,rgba(233,236,255,0.11) 0.81px,rgba(233,236,255,0.03) 1.58px,rgba(233,236,255,0.01) 3.4px,transparent 6.2px),
+    linear-gradient(var(--air));
+}

@@ -1,0 +1,122 @@
+/* 순서: 빈칸 → 글자를 누름 → 휴대폰 앞으로 떨어짐 → ㅇ이면 굴러가 스위치가 됨 → 그린 화면이 살아남 */
+(() => {
+  'use strict';
+  const { LETTERS, calm, View, SIZE, R, CARDS, HOLE, ease, pose, PACE, ROLL, Ball, Lump, Pile, Screen, Click, Keys } = Site.six;
+
+  const $ = id => document.getElementById(`six-${id}`), code = $('code'), again = $('again'), sheen = $('sheen'), flip = $('flip'), stage = $('stage'), plate = $('plate');
+  let items = [], live = 0, solved = false, mouse = null, hole = 0, open = 0, last = performance.now(), t = 0, tx = 0, ty = 0, ox = 9, oy = 9, px = 0, py = 0, near = -1;
+  code.innerHTML = "<span><i>import</i> <q>{</q> phone <q>}</q> <i>from</i> <s>'./phone.js'</s><q>;</q></span><span></span><span><i>const</i> screen <i>=</i> phone.screen<q>;</q></span><span class=\"q\"><i>const</i> letter <i>=</i> <s>'</s><b id=\"six-slot\"></b><s>'</s><q>;</q></span><span>screen.<u>append</u><q>(</q>letter<q>);</q></span><span class=\"run\"><em>screen.<u>play</u><q>();</q></em></span>";
+  /* 터미널의 마지막 줄 */
+  const say = (mark, text, kind = '') => { $('log').innerHTML = `<i>$</i> run screen.js\n<b class="${kind}">${mark}</b> ${text}`; };
+  const slot = $('slot'), run = code.querySelector('.run em'), verb = run.querySelector('u');
+  const ball = () => items.find(i => i.ch === 'ㅇ'), pile = () => items.filter(i => i.mode === 'pile');
+  let word = '', cool;
+
+  /* 누른 글자가 코드에 한 자씩 쳐진다. 새 글자는 크게 찍히고, 그동안 다른 줄은 물러난다 */
+  function write(ch) {
+    word += ch; const s = document.createElement('span'); s.textContent = ch; s.dataset.ch = ch; s.className = 'new'; slot.append(s); while (slot.children.length > ($('stage').classList.contains('slim') ? 3 : 4)) slot.firstChild.remove();
+    code.classList.add('typed', 'hot'); code.dataset.ch = ch; clearTimeout(cool); cool = setTimeout(() => code.classList.remove('hot'), 900);
+  }
+  function type(ch) {
+    if (!LETTERS.includes(ch)) return; const b = ball(); peek('');
+    if (b) { if (solved && ch === 'ㅇ') toggle(); return; }   /* ㅇ이 들어간 뒤에는 더 떨어지지 않는다 */
+    write(ch); let top = View.name() === 'p' ? -24 : -40;
+    /* 빨리 누르거나 위까지 쌓였으면 앞 글자와 겹치지 않게 그 위에서 떨어뜨린다 */
+    if (ch !== 'ㅇ') for (const i of pile().filter(i => i.x > 2 && i.x < 64).sort((a, b) => b.y - a.y)) if (Math.abs(i.y - top) < 21) top = i.y - 21;
+    items.push(ch === 'ㅇ' ? new Ball(top) : new Lump(ch, top));
+    if (ch === 'ㅇ') return enter();
+    say('✗', `TypeError: '${word.length > 6 ? '…' + word.slice(-6) : word}' is not rollable`); setTimeout(() => { run.classList.remove('shake'); void run.offsetWidth; run.classList.add('shake'); }, 380);
+  }
+  /* ㅇ은 엔터처럼 코드를 실행한다: 줄 끝에 엔터 표시, 터미널에 결과가 한 줄씩, 끝에 SUCCESS */
+  let timers = []; const later = (f, ms) => timers.push(setTimeout(f, calm.matches ? 0 : ms));
+  function enter() {
+    const P = pile(); [...slot.children].slice(0, -1).reverse().forEach((s, i) => later(() => s.remove(), 160 + i * 40)); word = 'ㅇ';
+    later(() => { code.classList.add('sent'); Click.on(); if (P.length) { open = performance.now(); P.forEach(p => { p.mu = .03; p.vy -= Math.random() * 26; p.w += (Math.random() - .5) * 5; }); Click.whoosh(); } }, 130);
+    later(() => { $('log').innerHTML = '<i>$</i> run screen.js'; $('term').classList.add('win-run'); }, 170);
+    later(() => { $('log').innerHTML = "<i>$</i> run screen.js\n<b class=\"ok\">✓</b> 'ㅇ' is rollable"; }, 330);
+    later(() => { code.classList.add('ok'); $('mac').classList.add('win-ok'); $('bugs').classList.add('ok'); $('mark').classList.add('ok'); $('bugs').textContent = '0'; result(true); }, 520);
+  }
+  function result(on) { $('log').innerHTML = `<b class="ok">✓</b> 'ㅇ' is rollable\n<strong class="${on ? '' : 'hold'}">${on ? 'SUCCESS' : 'PAUSED'}</strong> screen.${on ? 'play' : 'pause'}()`; }
+  function peek(ch) { slot.dataset.peek = ball() ? '' : ch; }
+  /* 켜진 뒤에는 휴대폰의 스위치로 멈추고 다시 움직인다 */
+  function toggle() {
+    const b = ball(); if (!b || b.mode !== 'knob') return; b.goal = b.goal ? 0 : 1; Click.on();
+    flip.setAttribute('aria-checked', String(!!b.goal)); verb.textContent = b.goal ? 'play' : 'pause'; result(!!b.goal);
+  }
+  let sway = 0;
+  function layout() { sway = Math.min(5, innerWidth * .004); const v = View.layout(); Keys.place(v); View.solved(solved); Screen.size(); }
+  function solve() {
+    solved = true; Click.on(); View.solved(true); flip.hidden = false; setTimeout(() => { again.hidden = !solved; }, 1500);
+    try { navigator.vibrate && navigator.vibrate([10, 40, 16]); } catch (e) { /* 진동이 없는 기기 */ }
+  }
+  function reset() {
+    items = []; live = 0; solved = false; hole = open = 0; timers.forEach(clearTimeout); timers = []; $('term').classList.remove('win-run'); word = ''; slot.replaceChildren(); code.classList.remove('ok', 'typed', 'hot', 'sent'); $('mac').classList.remove('win-ok'); verb.textContent = 'play'; $('bugs').classList.remove('ok'); $('mark').classList.remove('ok'); $('bugs').textContent = '1'; say('⚠', 'screen.js:4  letter is empty');
+    flip.setAttribute('aria-checked', 'true'); again.hidden = flip.hidden = true; View.solved(false);
+  }
+
+  /* 휴대폰 화면의 바닥과 벽, 선으로 그린 카드 두 장. 화면 위쪽은 열려 있고 벽 끝이 바깥으로 비탈져, 넘치면 걸리지 않고 밖으로 떨어진다 */
+  let box, boxH;
+  function walls(H) {
+    if (boxH !== H) { boxH = H; box = [Pile.rect(50, H + 9, 160, 20, 0), Pile.solid([[-19, 24], [1, 8], [1, H + 6], [-19, H + 6]], { mu: .02 }), Pile.solid([[99, 8], [119, 24], [119, H + 6], [99, H + 6]], { mu: .02 }), Pile.solid([[-4, H - 10], [11, H + 2], [-4, H + 2]]), Pile.solid([[104, H - 10], [104, H + 2], [89, H + 2]])].concat(CARDS.map((c, i) => Pile.rect(c.x, c.y, c.w, c.h, c.a, { mu: .02, card: i }))); }
+    return box;
+  }
+  /* 바닥이 가운데부터 갈라져 열린다. 비탈에 걸린 글자까지 떨어지게 잠시 뒤에는 카드도 비켜 준다 */
+  function drain(H, ms) { const r = HOLE.rx * ease(hole), w = walls(H); return [w[1], w[2], Pile.rect(-r, H + 9, 100, 20, 0, { mu: .02 }), Pile.rect(100 + r, H + 9, 100, 20, 0, { mu: .02 })].concat(ms < 620 ? w.slice(5) : ms < 900 ? w.slice(5, 6) : []); }
+  const thud = (o, v) => { o.knock = Math.max(o.knock || 0, v); CARDS.forEach(c => { if (Math.abs(o.x - c.x) < c.w / 2 && Math.abs(o.y - c.y + c.h) < 14) c.hit = Math.max(c.hit || 0, Math.min(1, v / 220)); }); };
+
+  let active = false, looping = false;
+  function tick(now) {
+    if (!active) { looping = false; return; }   /* 화면에 없을 때는 쉰다 */
+    const dt = Math.min(.1, (now - last) / 1000), go = dt * PACE, part = Math.ceil(go / .034) || 1; last = now;   /* 느린 기기에서는 여러 번 나눠 계산해, 떨어지는 빠르기가 늘 같다 */
+    const H = Screen.height(), b = ball();
+    for (let n = 0; n < part * 6; n++) { if (b) b.step(dt * ROLL / part / 6 * (b.mode === 'roll' ? 1.35 : 1), live); const P = pile(); if (P.length) Pile.step(P, open ? drain(H, (now - open) * 1.3) : walls(H), b && b.mode === 'roll' ? Object.assign(b, { r: R, im: 0, ii: 0, w: 0, mu: .1 }) : null, go / part / 6, thud); }
+    items.forEach(i => { i.life = (i.life || 0) + dt; if (i !== b) for (let n = 0; n < part; n++) i.step(go / part, H); if (i.mode === 'pile' && open && i.y > H + SIZE) i.out = true; else if (i.mode === 'pile' && (i.x < -4 || i.x > 104 || i.y > H + SIZE)) i.spill(Screen.lean()); if (i.knock) { if (now - (i.rang || 0) > 90) { Click.knock(i.ch, i.knock); i.rang = now; } i.knock = 0; } });
+    items = items.filter(i => !i.out);
+    if (b && b.y > 152 && !solved) solve();
+    if (open) { if (!pile().length && now - open > 320) open = 0; }   /* 다 떨어지면 구멍이 닫힌다 */
+    hole = Math.max(0, Math.min(1, hole + (open ? 1 : -1) * dt / (open ? .20 : .26)));
+    const goal = solved && b && b.goal ? 1.2 : 0; live += Math.sign(goal - live) * Math.min(Math.abs(goal - live), dt / (calm.matches ? .01 : .75)); t += dt * (calm.matches ? 0 : Math.min(1, live));
+    tx += (px - tx) * Math.min(1, dt * 6); ty += (py - ty) * Math.min(1, dt * 6);
+    if (Math.abs(tx - ox) + Math.abs(ty - oy) > .0008) { ox = tx; oy = ty;   /* 커서가 멈추면 그림도 다시 움직이지 않는다 */
+    plate.style.transform = calm.matches ? '' : `translate3d(${-tx * sway}px,${-ty * sway * .6}px,0) scale(1.016)`;
+    if (!calm.matches) sheen.style.transform = `translate3d(${tx * 2.4}%,${ty * 1.8}%,0)`; }   /* 보는 쪽을 따라 유리의 비침이 미끄러진다 */
+    Screen.draw({ hole: ease(hole), live, on: b ? b.on : 0, t: calm.matches ? .6 : t, items, near, dt });
+    Keys.idle(now, !solved && !items.length && !calm.matches);
+    requestAnimationFrame(tick);
+  }
+  /* 커서나 손가락이 지나가면 쌓인 글자가 밀려 굴러다닌다 */
+  function stir(x, y, at) {
+    const o = mouse; mouse = { x, y, at }; if (!o || at - o.at > 120 || at <= o.at) return; const d = (at - o.at) / 1000 * PACE, vx = Math.max(-260, Math.min(260, (x - o.x) / d)), vy = Math.max(-260, Math.min(260, (y - o.y) / d));
+    pile().forEach(p => { const l = Math.hypot(p.x - x, p.y - y); if (l < 17) { const k = (1 - l / 17) * .55; p.vx += (vx - p.vx) * k; p.vy += (vy - p.vy) * k; p.w += ((p.x - x) * vy - (p.y - y) * vx) * .0035 * k; } });
+  }
+  stage.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return stir(...View.toPhone(e.clientX, e.clientY), e.timeStamp); px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1;
+    /* 커서가 카드 위를 지나면 선으로 그린 카드는 출렁이고, 살아난 카드는 앞으로 솟는다 */
+    const [x, y] = View.toPhone(e.clientX, e.clientY); stir(x, y, e.timeStamp); const hit = x > 0 && x < 100 ? CARDS.findIndex((_, i) => { const p = pose(i, live); return Math.abs(x - p.x) < p.w / 2 + 3 && Math.abs(y - p.y) < p.h / 2 + 4; }) : -1;
+    if (hit !== near && hit >= 0 && !live) CARDS[hit].hit = .7; near = hit;
+  });
+  stage.addEventListener('pointerleave', () => { px = py = 0; near = -1; });
+  again.addEventListener('click', () => { reset(); $('keys').firstElementChild.focus({ preventScroll: true }); }); flip.addEventListener('click', toggle);
+  const clock = () => { const d = new Date(); $('clock').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }; clock(); setInterval(clock, 20000); $('bugs').textContent = '1'; say('⚠', 'screen.js:4  letter is empty');
+  Screen.init($('phone'), $('air')); Keys.init($('keys'), type, peek);
+  /* 낮과 밤은 사이트의 토글을 따른다 */
+  const sky = async v => { await View.night(v); layout(); };
+  let ready = false;
+  document.addEventListener('site:theme', ({ detail }) => { if (ready) sky(detail.dark); });
+  let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => { if (ready) layout(); }, 100); });
+  /* 가까이 왔을 때 그림을 받고 자리를 맞춘다 */
+  const wake = () => { if (active && ready && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); } };
+  Site.stage.near(document.getElementById('scene-6'), async () => { await sky(Site.theme.dark); ready = true; wake(); });
+
+  /* 이야기 안에서: 화면에 있을 때만 움직이고, 아무도 누르지 않은 채 지나가면 ㅇ이 저절로 눌린다 */
+  const scene = document.getElementById('scene-6'); let helped = false, way = null;
+  Site.stage.add(scene, now => {
+    active = now.active; stage.inert = !now.active; Keys.listen(now.active && now.in > .9 && now.out < .1);
+    wake();
+    /* 나가는 문: ㅇ이 스위치에 앉았으면 스위치, 아니면 ㅇ 키캡. 나가는 도중에는 바꾸지 않는다 */
+    if (now.out === 0) way = null; else way ??= ball() && ball().mode === 'knob' ? 'knob' : 2;
+    if (active && ready && now.hold > .62 && !ball() && !helped) { helped = true; Keys.tap('ㅇ'); }
+    if (!active && helped) { helped = false; reset(); }   /* 저절로 눌린 것은 다음에 다시 만져 볼 수 있게 비운다 */
+  });
+  Site.stage.setRing(scene, 'enter', () => ready && View.ring(2)); Site.stage.setRing(scene, 'exit', () => ready && View.ring(way ?? 2));
+})();

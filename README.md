@@ -4,7 +4,13 @@
 
 코디세이 미션 "나를 소개하는 웹페이지 처음부터 만들기"의 결과물입니다.
 
-- 배포 주소: https://ll-0l.github.io/portfolio/
+- 배포 주소: https://ll-0l.github.io/Codyssey-1-1_Portfolio/
+
+## 화면
+
+| 데스크톱 | 모바일 | 다크 모드 |
+|---|---|---|
+| ![데스크톱 첫 화면](images/readme/desktop.jpg) | ![모바일 첫 화면](images/readme/mobile.jpg) | ![다크 모드 첫 화면](images/readme/dark.jpg) |
 
 ## 사용 기술
 

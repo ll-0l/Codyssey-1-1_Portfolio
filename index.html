@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>신의령 Shin Euiryeong</title>
+  <meta name="description" content="만들고 싶은 게 넓어질 때마다, 만드는 법을 배워 온 신의령의 포트폴리오">
+  <link rel="icon" href="images/profile-day.webp" type="image/webp">
+  <link rel="preload" href="fonts/HakgyoansimMulgyeolB-a.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- 공통: 글꼴 → 변수와 기본 → 공용 부품 → 장면 틀 -->
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="ui/css/ui.css">
+  <link rel="stylesheet" href="css/ui-fit.css">
+  <link rel="stylesheet" href="css/stage.css">
+  <!-- 장면마다 하나 -->
+  <link rel="stylesheet" href="css/scenes/01-welcome.css">
+  <link rel="stylesheet" href="css/scenes/02-story.css">
+  <link rel="stylesheet" href="css/scenes/05-strap.css">
+  <link rel="stylesheet" href="css/scenes/06-keys.css">
+  <link rel="stylesheet" href="css/scenes/09-skills.css">
+  <link rel="stylesheet" href="css/scenes/10-works.css">
+  <link rel="stylesheet" href="css/scenes/11-tape.css">
+  <link rel="stylesheet" href="css/scenes/12-ending.css">
+  <!-- 과제 필수 기능 -->
+  <link rel="stylesheet" href="css/features/nav.css">
+  <link rel="stylesheet" href="css/features/scroll.css">
+  <link rel="stylesheet" href="css/features/repos.css">
+  <link rel="stylesheet" href="css/features/form.css">
+
+  <!-- 바탕 → 과제 필수 기능 → 장면 틀 → 장면 -->
+  <script src="js/features/core.js" defer></script>
+  <script src="js/features/theme.js" defer></script>
+  <script src="ui/js/ui.js" defer></script>
+  <script src="ui/js/tag.js" defer></script>
+  <script src="js/features/nav.js" defer></script>
+  <script src="js/features/scroll.js" defer></script>
+  <script src="js/features/works.js" defer></script>
+  <script src="js/features/github.js" defer></script>
+  <script src="js/features/repos.js" defer></script>
+  <script src="js/features/repo-card.js" defer></script>
+  <script src="js/features/repo-deck.js" defer></script>
+  <script src="js/features/repos-view.js" defer></script>
+  <script src="js/features/contact-form.js" defer></script>
+  <script src="js/core/portal.js" defer></script>
+  <script src="js/core/film.js" defer></script>
+  <script src="js/core/stage.js" defer></script>
+  <script src="js/core/light.js" defer></script>
+  <script src="js/scenes/01-welcome/scenes.js" defer></script>
+  <script src="js/scenes/01-welcome/glass.js" defer></script>
+  <script src="js/scenes/01-welcome/shards.js" defer></script>
+  <script src="js/scenes/01-welcome/camera.js" defer></script>
+  <script src="js/scenes/01-welcome/hand.js" defer></script>
+  <script src="js/scenes/01-welcome/cue.js" defer></script>
+  <script src="js/scenes/01-welcome/light.js" defer></script>
+  <script src="js/scenes/01-welcome/gleam.js" defer></script>
+  <script src="js/scenes/01-welcome/main.js" defer></script>
+  <script src="js/scenes/05-strap/motion.js" defer></script>
+  <script src="js/scenes/05-strap/layers.js" defer></script>
+  <script src="js/scenes/05-strap/main.js" defer></script>
+  <script src="js/scenes/06-keys/view.js" defer></script>
+  <script src="js/scenes/06-keys/shapes.js" defer></script>
+  <script src="js/scenes/06-keys/pile.js" defer></script>
+  <script src="js/scenes/06-keys/screen.js" defer></script>
+  <script src="js/scenes/06-keys/click.js" defer></script>
+  <script src="js/scenes/06-keys/keys.js" defer></script>
+  <script src="js/scenes/06-keys/main.js" defer></script>
+  <script src="js/scenes/09-skills/scene.js" defer></script>
+  <script src="js/scenes/09-skills/shapes.js" defer></script>
+  <script src="js/scenes/09-skills/shade.js" defer></script>
+  <script src="js/scenes/09-skills/light.js" defer></script>
+  <script src="js/scenes/09-skills/skills.js" defer></script>
+  <script src="js/scenes/09-skills/main.js" defer></script>
+  <script src="js/scenes/10-works/shader.js" defer></script>
+  <script src="js/scenes/10-works/reel.js" defer></script>
+  <script src="js/scenes/12-ending/palette.js" defer></script>
+  <script src="js/scenes/12-ending/sound.js" defer></script>
+  <script src="js/scenes/12-ending/label.js" defer></script>
+  <script src="js/scenes/12-ending/cassette.js" defer></script>
+  <script src="js/scenes/12-ending/make.js" defer></script>
+  <script src="js/scenes/12-ending/mail.js" defer></script>
+  <script src="js/scenes/12-ending/player.js" defer></script>
+  <script src="js/scenes/12-ending/gif.js" defer></script>
+  <script src="js/scenes/12-ending/save.js" defer></script>
+  <script src="js/scenes/12-ending/pick.js" defer></script>
+  <script src="js/scenes/12-ending/main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#projects">작품으로 건너뛰기</a>
+
+<header class="site" data-nav>
+  <a class="logo" href="#hero" data-nav-logo>SHIN EUIRYEONG</a>
+  <button class="ui-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드" data-theme-toggle data-manual></button>
+  <button class="ui-round lines" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menu" data-nav-toggle><span class="ui-bars" aria-hidden="true"><i></i><i></i></span></button>
+  <div class="scrim" data-nav-scrim></div>
+  <nav class="menu" id="menu" aria-label="주요 메뉴" data-nav-panel>
+    <span class="orb" data-nav-orb aria-hidden="true"></span>
+    <span class="puff" aria-hidden="true"></span>
+    <div class="menu-in">
+      <ul class="menu-list">
+        <li><a href="#about" lang="en">About Ryeong</a></li>
+        <li><a href="#skills" lang="en">Skills</a></li>
+        <li><a href="#projects" lang="en">Works</a></li>
+        <li><a href="#contact" lang="en">Contact</a></li>
+      </ul>
+      <p class="menu-foot"><a href="https://github.com/ll-0l" target="_blank" rel="noopener">GitHub</a><a href="mailto:yr77angel@gmail.com">yr77angel@gmail.com</a></p>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. Hero: 첫 화면 -->
+  <section class="scene first" id="hero" data-scene="1" aria-label="첫 화면"
+    data-exit="34.25 32.1 4.9" data-exit-tall="39.5 25.7 8.05" data-exit-short="41.8 25.3 6.6">
+    <div class="stage">
+      <div class="pane">
+        <div class="view">
+          <picture class="day"><source media="(max-aspect-ratio: 20/39)" srcset="images/01-welcome/day-tall.webp"><source media="(max-aspect-ratio: 74/100)" srcset="images/01-welcome/day-short.webp"><img src="images/01-welcome/day.webp" alt="종이 위에 반달 모양 획과 보라, 주황 유리 고리로 쓴 이름 의령" width="2560" height="1600" fetchpriority="high"></picture>
+          <picture class="night"><source media="(max-aspect-ratio: 20/39)" srcset="images/01-welcome/night-tall.webp"><source media="(max-aspect-ratio: 74/100)" srcset="images/01-welcome/night-short.webp"><img src="images/01-welcome/night.webp" alt="밤의 종이 위에서 유리 고리가 빛나는 이름 의령" width="2560" height="1600" loading="lazy"></picture>
+          <canvas aria-hidden="true"></canvas>
+          <button class="cover" type="button" aria-label="이름 의령을 덮은 유리 조각" aria-pressed="false" hidden></button>
+        </div>
+      </div>
+      <div class="words hello">
+        <h1 class="main">안녕하세요, 의령이에요.</h1>
+        <p class="sub">제 머릿속 세계에 놀러 오신 걸 환영해요!</p>
+      </div>
+      <a class="words half-moon" href="#projects">작업<br>바로보기</a>
+    </div>
+  </section>
+
+  <!-- 2. About: 이야기 (장면 2~8) -->
+  <section id="about" aria-labelledby="about-title">
+    <h2 class="sr" id="about-title">이야기</h2>
+
+    <article class="scene" id="scene-2" data-scene="2" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="50.3 48.7 19 9.2 5" data-film="23" data-film-sets="wide-day">
+      <div class="stage">
+        <div class="pane">
+          <div class="view">
+            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/02-wheel/day-tall.webp"><img src="images/02-wheel/day.webp" alt="파란 하늘과 솜구름 앞, 분홍 물레 위에서 돌고 있는 그릇" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/02-wheel/night-tall.webp"><img src="images/02-wheel/night.webp" alt="보름달이 뜬 밤, 분홍 물레 위에서 돌고 있는 그릇" width="1600" height="1000" loading="lazy"></picture>
+          </div>
+        </div>
+        <h3 class="line"><span class="sub">손으로 무언가 만드는 걸 좋아해,</span> <span class="main">도예 · 유리를 전공했어요.</span></h3>
+      </div>
+    </article>
+
+    <article class="scene" id="scene-3" data-scene="3" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="50.2 48.9 22 11 5" data-film="34" data-film-sets="wide-day">
+      <div class="stage">
+        <div class="pane">
+          <div class="view">
+            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-tall.webp"><img src="images/03-mugs/day.webp" alt="구름 위에 놓인 노란 찻잔과 유리컵, 접시와 숟가락" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-tall.webp"><img src="images/03-mugs/night.webp" alt="달빛 아래 구름 위에 놓인 노란 찻잔과 유리컵, 접시와 숟가락" width="1600" height="1000" loading="lazy"></picture>
+          </div>
+        </div>
+        <h3 class="line"><span class="sub">더 다양한 재료와 방법으로 <i>일상에서 필요한 것들을</i></span> <span class="main">만들어 보고 싶었어요.</span></h3>
+      </div>
+    </article>
+
+    <article class="scene" id="scene-4" data-scene="4" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="52 48.7 22 11 5" data-film="45" data-film-sets="wide-day">
+      <div class="stage">
+        <div class="pane">
+          <div class="view">
+            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/04-design/day-tall.webp"><img src="images/04-design/day.webp" alt="도면 위에서 반은 선, 반은 도자기로 선 분홍 컵" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/04-design/night-tall.webp"><img src="images/04-design/night.webp" alt="달밤의 도면 위에서 반은 선, 반은 도자기로 선 분홍 컵" width="1600" height="1000" loading="lazy"></picture>
+          </div>
+        </div>
+        <h3 class="line"><span class="sub">디지털로 표현의 폭을 넓히고 싶어</span> <span class="main">산업디자인을 <i>함께 전공했어요.</i></span></h3>
+      </div>
+    </article>
+
+    <article class="scene" id="scene-5" data-scene="5" data-ring="74.4 51.7 7.2" data-ring-tall="83.1 51.8 12.4">
+      <div class="stage">
+        <div class="pane">
+          <div class="view">
+            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/05-strap/day-tall.webp"><img src="images/05-strap/day.webp" alt="하늘에서 내려온 보라 손잡이와 주황 손잡이, 구름에 비친 그림자" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/05-strap/night-tall.webp"><img src="images/05-strap/night.webp" alt="밤하늘에서 내려온 보라 손잡이와 주황 손잡이, 구름에 비친 그림자" width="1600" height="1000" loading="lazy"></picture>
+          </div>
+        </div>
+        <h3 class="line"><span class="sub">제일 먼저 사용자의 마음을 읽는 <i>따뜻한 시선에 끌려</i></span> <span class="main"><span class="en">UX/UI</span>를 시작했어요.</span></h3>
+      </div>
+    </article>
+
+    <article class="scene" id="scene-6" data-scene="6">
+      <div class="stage">
+        <div class="pane">
+          <div id="six-stage">
+            <div id="six-plate">
+              <i id="six-side0" class="side"></i>
+              <img id="six-up" alt="구름 위에 놓인 컴퓨터와 휴대폰, 그 앞의 ㅁ, ㅅ, ㅇ 키캡"><img id="six-lit" alt="해가 지며 켜진 화면 빛" aria-hidden="true"><div id="six-hovers" aria-hidden="true"></div><div id="six-downs" aria-hidden="true"></div>
+              <div id="six-lap">
+                <div id="six-mac">
+                  <i class="wall"></i>
+                  <div class="bar" aria-hidden="true"><i class="ring"></i><b>Code</b><span>파일</span><span>편집</span><span>보기</span><span>실행</span><span>터미널</span><time id="six-clock"></time></div>
+                  <div class="win">
+                    <div class="title" aria-hidden="true"><i></i><i></i><i></i><span>portfolio</span></div>
+                    <div class="act" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+                    <div class="tree" aria-hidden="true">
+                      <p>PORTFOLIO</p>
+                      <ul><li class="dir">src</li><li class="js on">screen.js<b id="six-mark">1</b></li><li class="js">phone.js</li><li class="js">letters.js</li><li class="css">style.css</li><li class="html top">index.html</li><li class="json top">package.json</li></ul>
+                    </div>
+                    <div class="edit">
+                      <div class="tabs" aria-hidden="true"><span class="js on">screen.js</span><span class="js">phone.js</span></div>
+                      <pre id="six-code" aria-live="polite"></pre>
+                      <div class="term" id="six-term" aria-hidden="true"><p><b>터미널</b><span>문제</span><span>출력</span></p><pre id="six-log"></pre></div>
+                    </div>
+                    <div class="foot" aria-hidden="true"><span class="git">main</span><span id="six-bugs"></span><span class="r">줄 4, 열 17</span><span>UTF-8</span><span>JavaScript</span></div>
+                  </div>
+                  <i class="cells"></i><i class="grain"></i><i class="glass" id="six-sheen"></i><i class="rim"></i>
+                </div>
+              </div>
+              <canvas id="six-phone" role="img" aria-label="선으로 그려 둔 휴대폰 화면"></canvas>
+              <i class="grain" id="six-skin"></i>
+              <img id="six-gloss" alt="화면 유리에 비친 빛" aria-hidden="true">
+              <canvas id="six-air" aria-hidden="true"></canvas>
+              <button id="six-flip" type="button" role="switch" aria-checked="true" aria-label="화면 움직임" hidden></button>
+              <div id="six-keys"></div>
+            </div>
+            <button id="six-again" class="ui-round small" type="button" data-ring="none" aria-label="처음부터 다시" hidden><i class="ui-icon i-retry" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <h3 class="line"><span class="sub">그린 화면이 직접 움직이길 바라서,</span> <span class="main">코드로 구현하는 법도 익혔어요.</span></h3>
+      </div>
+    </article>
+
+    <article class="scene" id="scene-7" data-scene="7" data-enter="65.6 64.5 12" data-exit="66.2 67.9 21.7 10.1 -20" data-ring-tall="50.5 57.1 49.1 22.3 -20">
+      <div class="stage">
+        <div class="pane">
+          <div class="view">
+            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/07-world/day-tall.webp"><img src="images/07-world/day.webp" alt="물레 위 물에서 떠오른 작은 마을 행성과 그 둘레의 고리" width="2000" height="1250" loading="lazy"></picture>
+            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/07-world/night-tall.webp"><img src="images/07-world/night.webp" alt="달밤의 물레 위 물에서 떠오른 작은 마을 행성과 그 둘레의 고리" width="2000" height="1250" loading="lazy"></picture>
+          </div>
+        </div>
+        <h3 class="line"><span class="main">흙에서 코드로, <i>그리고 이제는 <span class="en">AI</span>로.</i></span> <span class="sub">새로운 재료로 혼자 만들 수 있는 <i>세계를 넓히고 있어요.</i></span></h3>
+      </div>
+    </article>
+
+    <article class="scene" id="scene-8" data-scene="8" data-leave="out" data-ring="65.5 54 13.7" data-ring-tall="55.1 64 29">
+      <div class="stage">
+        <div class="pane">
+          <div class="view">
+            <picture class="day"><source media="(max-aspect-ratio: 3/5)" srcset="images/08-lamp/day-tall.webp"><img src="images/08-lamp/day.webp" alt="구름 위에 놓인 주황 스위치와 둥근 고리 조명" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night"><source media="(max-aspect-ratio: 3/5)" srcset="images/08-lamp/night-tall.webp"><img src="images/08-lamp/night.webp" alt="밤의 구름 위에서 환하게 켜진 둥근 고리 조명" width="1600" height="1000" loading="lazy"></picture>
+          </div>
+        </div>
+        <h3 class="line"><span class="sub">있었으면 좋겠다 싶으면,</span> <span class="main">배워서라도 만들어요.</span></h3>
+        <div class="words about-me">
+          <img class="day" src="images/08-lamp/symbol-day.webp" alt="구름 위에 나란히 선 보라 유리 ㅇ과 주황 유리 ㅇ" width="620" height="330" loading="lazy">
+          <img class="night" src="images/08-lamp/symbol-night.webp" alt="밤의 구름 위에서 빛나는 보라 유리 ㅇ과 주황 유리 ㅇ" width="620" height="330" loading="lazy">
+          <p><b>신의령</b> <span lang="en">Shin Euiryeong</span></p>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 3. Skills: 역량 (장면 9) -->
+  <section class="scene last" id="skills" data-scene="9" aria-labelledby="skills-title">
+    <div class="stage">
+      <div class="pane">
+        <h2 class="sr" id="skills-title" lang="en">Ryeong's Skills</h2>
+        <!-- 화면에 맺히는 글은 이 목록에서 읽어 그린다 -->
+        <ul class="sr" data-skills>
+          <li><h3>그래픽과 3D</h3><ul><li>Blender</li><li>Adobe Illustrator</li><li>Photoshop</li></ul></li>
+          <li><h3>서비스 기획</h3><ul><li>Notion</li></ul></li>
+          <li><h3>UX/UI 디자인</h3><ul><li>Figma</li></ul></li>
+          <li><h3>프론트엔드 개발</h3><ul><li>HTML</li><li>CSS</li><li>JavaScript</li><li>TypeScript</li><li>React</li><li>Next.js</li><li>Tailwind CSS</li><li>Git</li><li>GitHub</li><li>Vitest</li></ul></li>
+          <li><h3>AI 활용</h3><ul><li>ChatGPT</li><li>Claude</li><li>Codex</li><li>Midjourney</li><li>Higgsfield</li></ul></li>
+        </ul>
+        <div id="nine-stage">
+          <canvas id="nine-paper" role="img" aria-label="종이 위에 유리 고리로 놓인 이름, 의령"></canvas>
+          <div id="nine-skill" aria-hidden="true"></div>
+          <p class="sr" id="nine-say" aria-live="polite"></p>
+          <svg class="sr" aria-hidden="true"><filter id="nine-goo" x="-20%" y="-60%" width="140%" height="220%" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 7 -2"/></filter></svg>
+          <input id="nine-sun" type="range" min="0" max="5" step="1" value="0" aria-label="역량 넘겨 보기">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Projects: 작품 (장면 10, 11)과 GitHub 저장소 -->
+  <section id="projects" data-light="left" aria-labelledby="projects-title">
+    <!-- 장면 10 돋보기: 필름이 렌즈 아래로 흐른다. 작품은 data/works.json에서 읽는다 -->
+    <article class="reel" id="scene-10" data-scene="10" data-nav-bare aria-labelledby="projects-title">
+      <div class="reel-stage">
+        <canvas class="reel-canvas" tabindex="0" role="img" aria-label="돋보기 아래로 작품이 담긴 필름이 흐른다"></canvas>
+        <h2 class="reel-title" id="projects-title" lang="en"><span>Works</span></h2>
+        <div class="reel-name"><div class="reel-words"><ul class="reel-chips"></ul><h3></h3></div></div>
+        <div class="reel-card"><p class="reel-line reel-words"></p></div>
+        <div class="reel-filter"><div class="ui-pills" role="group" aria-label="작품 종류" data-works-filter>
+          <button type="button" data-kind="all" aria-pressed="true"><span>All</span></button>
+          <button type="button" data-kind="service" aria-pressed="false"><span>Service</span></button>
+          <button type="button" data-kind="uxui" aria-pressed="false"><span>UX/UI</span></button>
+        </div></div>
+        <ol class="reel-list"></ol>
+      </div>
+    </article>
+
+    <!-- 장면 11 카세트 -->
+    <article class="gh-tape" id="scene-11" data-scene="11" aria-label="GitHub">
+      <div class="gh-box">
+        <picture class="day"><source media="(max-aspect-ratio: 74/100)" srcset="images/11-tape/day-tall.webp"><img src="images/11-tape/day.webp" alt="둥근 햇빛이 비치는 책상에 놓인, Works라고 적힌 카세트테이프" width="1600" height="1000" loading="lazy"></picture>
+        <picture class="night"><source media="(max-aspect-ratio: 74/100)" srcset="images/11-tape/night-tall.webp"><img src="images/11-tape/night.webp" alt="둥근 금빛이 비치는 밤의 책상에 놓인, Works라고 적힌 카세트테이프" width="1600" height="1000" loading="lazy"></picture>
+        <a class="gh-link" href="https://github.com/ll-0l" target="_blank" rel="noopener"><h3 lang="en">GitHub</h3><span class="gh-ring" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M7.5 18.5l11-11M9.5 7.5h9v9"/></svg></span></a>
+      </div>
+    </article>
+
+    <!-- GitHub API로 불러오는 저장소 목록 -->
+    <div class="repo-desk"><div class="repos-area" data-reveal><div data-repos></div></div></div>
+  </section>
+
+  <!-- 5. Contact: 연락 (장면 12). 카세트를 꾸며 그림으로 가져가고, 플레이어에 넣으면 메일 창이 열린다 -->
+  <section id="contact" data-scene="12" data-step="make" data-nav-bare aria-labelledby="end-gift">
+    <div id="end-sky" aria-hidden="true">
+      <img class="day" id="end-sun" src="images/12-ending/sun.webp" alt="구름 뒤에서 번지는 햇빛" loading="lazy">
+      <img class="night" id="end-moon" src="images/12-ending/moon.webp" alt="구름 뒤에 뜬 금빛 달" loading="lazy">
+      <i id="end-veil"></i>
+    </div>
+    <div id="end-desk" aria-hidden="true"></div>
+    <div id="end-world">
+      <h2 id="end-gift"><span>끝까지 봐주셔서 감사해요!</span> <span>카세트를 꾸며서 기념품으로 가져가세요!</span></h2>
+      <!-- 카세트플레이어: 카세트보다 뒤에 있는 것(deckB)과 앞에 있는 것(deckT) -->
+      <div id="end-deckB" class="end-deck" aria-hidden="true">
+        <img class="day" src="images/12-ending/deck-day.webp" alt="분홍 카세트플레이어" loading="lazy"><img class="night" src="images/12-ending/deck-night.webp" alt="분홍 카세트플레이어" loading="lazy">
+        <div id="end-down"><img class="day" src="images/12-ending/down-day.webp" alt="눌린 재생 단추" loading="lazy"><img class="night" src="images/12-ending/down-night.webp" alt="눌린 재생 단추" loading="lazy"></div>
+        <span id="end-count">000</span>
+      </div>
+      <div id="end-tape"><div id="end-tilt"><div id="end-cv"></div><input id="end-who" type="text" maxlength="16" value="겨울밤 믹스" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="라벨에 쓸 문구"></div></div>
+      <div id="end-deckT" class="end-deck" aria-hidden="true">
+        <img class="end-axis" id="end-axA" src="images/12-ending/axis.webp" alt="왼쪽 릴을 돌리는 축" loading="lazy"><img class="end-axis" id="end-axB" src="images/12-ending/axis.webp" alt="오른쪽 릴을 돌리는 축" loading="lazy">
+        <div id="end-door"><img class="day" src="images/12-ending/door-day.webp" alt="투명한 플레이어 문" loading="lazy"><img class="night" src="images/12-ending/door-night.webp" alt="투명한 플레이어 문" loading="lazy"></div>
+      </div>
+      <i id="end-glow" aria-hidden="true"></i><i id="end-film" aria-hidden="true"></i>
+    </div>
+    <div id="end-start" role="group" aria-label="카세트로 할 일">
+      <button id="end-take" class="ui-btn first" type="button"><i class="ui-icon i-cassette" aria-hidden="true"></i>카세트 챙겨가기</button>
+      <button id="end-go" class="ui-btn" type="button"><i class="ui-icon i-play" aria-hidden="true"></i>카세트 플레이</button>
+    </div>
+    <div id="end-panel" role="group" aria-label="카세트 꾸미기">
+      <div id="end-opts"></div>
+      <div id="end-tools">
+        <div id="end-parts" class="ui-pills soft fill" role="group" aria-label="꾸밀 곳"></div>
+        <button id="end-mix" class="ui-round small" data-ring="none" type="button" aria-label="색 섞기"><i class="ui-icon i-mix" aria-hidden="true"></i></button>
+      </div>
+      <div id="end-acts">
+        <div id="end-kinds" role="group" aria-label="저장할 모양" hidden>
+          <button type="button" data-kind="jpg"><canvas width="270" height="450" aria-hidden="true"></canvas><b lang="en">JPG</b><span>하늘 배경까지</span></button>
+          <button type="button" data-kind="png"><canvas width="270" height="450" aria-hidden="true"></canvas><b lang="en">PNG</b><span>카세트만</span></button>
+          <button type="button" data-kind="gif"><canvas width="270" height="450" aria-hidden="true"></canvas><b lang="en">GIF</b><span>릴이 빙글빙글</span></button>
+        </div>
+        <button id="end-save" class="ui-btn first" type="button" lang="en" aria-expanded="false" aria-controls="end-kinds"><i class="ui-icon i-download" aria-hidden="true"></i><span>Download</span></button>
+        <button id="end-insert" class="ui-btn" type="button" lang="en"><i class="ui-icon i-play" aria-hidden="true"></i>Play</button>
+        <p id="end-saved" class="end-off" role="status"></p>
+      </div>
+    </div>
+    <!-- 메일 창. 확인하고 보내는 일은 js/features/contact-form.js가 한다 -->
+    <div id="end-mail" role="dialog" aria-labelledby="end-hi">
+      <button id="end-close" class="ui-round small" data-ring="orange" type="button" aria-label="창 닫기"><i class="ui-icon i-close" aria-hidden="true"></i></button>
+      <h3 id="end-hi">반가웠어요!</h3>
+      <p>또 보고 싶으면 연락 주세요!</p>
+      <form data-contact-form>
+        <label for="name">이름</label>
+        <input id="name" name="name" type="text" autocomplete="name" required>
+        <label for="email">이메일</label>
+        <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+        <label for="message">메시지</label>
+        <textarea id="message" name="message" rows="2" required></textarea>
+        <button class="ui-btn first wide" type="submit"><i class="ui-icon i-mail" aria-hidden="true"></i>메일 앱에서 보내기</button>
+      </form>
+      <p id="end-addr"><a href="mailto:yr77angel@gmail.com">yr77angel@gmail.com</a><button class="ui-link" type="button" data-copy="yr77angel@gmail.com"><i class="ui-icon i-copy" aria-hidden="true"></i>주소 복사</button></p>
+      <p id="end-told" role="status" data-copy-status></p>
+    </div>
+    <div id="end-after" hidden>
+      <button id="end-back" class="ui-btn small" type="button"><i class="ui-icon i-eject" aria-hidden="true"></i>카세트 꺼내기</button>
+      <button id="end-write" class="ui-btn small" type="button" hidden><i class="ui-icon i-mail" aria-hidden="true"></i>메일 쓰기</button>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><small lang="en">© 2026 Shin Euiryeong</small></p>
+  <ul>
+    <li><a href="https://github.com/ll-0l" target="_blank" rel="noopener">GitHub</a></li>
+    <li><a href="mailto:yr77angel@gmail.com">Email</a></li>
+  </ul>
+</footer>
+
+<a class="ui-round up" href="#hero" aria-label="맨 위로" data-top><i class="ui-icon i-up" aria-hidden="true"></i></a>
+</body>
+</html>

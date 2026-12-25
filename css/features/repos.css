@@ -1,0 +1,554 @@
+/* 저장소 목록의 모양. 카세트 그림과 릴 색을 바꾸려면 맨 위의 변수만 고친다.
+   상태(data-state: loading, success, error, empty)와 보기(data-view: one, all)는 js/features/repos-view.js가 적는다 */
+.repos {
+  --tape-picture: url(../../images/features/tape-day.webp);
+  --plastic: #cdbba8;
+  --plastic-line: #8d7a72;
+  /* 11번 그림과 같은 빛: 낮에는 왼쪽 위의 해가 오른쪽 아래로, 밤에는 왼쪽 앞의 등불이 오른쪽 위로 그림자를 떨어뜨린다 */
+  --rest: translate(4.4cqi,4.6cqi);
+  --fall-x: 18px;
+  --fall-y: 20px;
+  --cast: rgba(92,34,74,.54);
+  --cast-soft: rgba(92,34,74,.3);
+  --pool: #efcfa0;
+  --pool-edge: rgba(239,207,160,0);
+}
+.repos[data-state="error"] {
+  --notice-picture: url(../../images/features/error-day.webp);
+}
+.repos[data-state="empty"] {
+  --notice-picture: url(../../images/features/empty-day.webp);
+}
+[data-theme="dark"] .repos {
+  --tape-picture: url(../../images/features/tape-night.webp);
+  --plastic: #8d7468;
+  --plastic-line: #4b3740;
+  --rest: translate(4.2cqi,-2.8cqi);
+  --fall-y: -12px;
+  --cast: rgba(28,4,44,.72);
+  --cast-soft: rgba(28,4,44,.42);
+  --pool: #d09868;
+  --pool-edge: rgba(208,152,104,0);
+}
+[data-theme="dark"] .repos[data-state="error"] {
+  --notice-picture: url(../../images/features/error-night.webp);
+}
+[data-theme="dark"] .repos[data-state="empty"] {
+  --notice-picture: url(../../images/features/empty-night.webp);
+}
+:where(.repos :is(p, h3, ul)) {
+  margin: 0;
+}
+:where(.repos ul) {
+  padding: 0;
+  list-style: none;
+}
+.repos [hidden] {
+  display: none!important;
+}
+.repos .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.repos {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+}
+/* 카세트가 놓이는 책상. 저장소 목록을 감싸는 자리에 붙인다.
+   낮에는 고른 햇빛, 밤에는 왼쪽 앞에서 등불이 비추고 가장자리는 조금 어둡다. 11번 그림과 같은 필름 알갱이를 깐다.
+   위쪽은 앞 장면이 끝나는 색(--desk-from, 없으면 --desk)에서 시작한다. 불빛은 책상보다 넓으니 스스로 잘라 화면이 옆으로 밀리지 않게 한다 */
+.repo-desk {
+  --desk-deep: #dc8b92;
+  --desk-glow: #e9a09f;
+  --desk-dim: rgba(150,66,92,.2);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--film), linear-gradient(90deg,var(--desk-dim),transparent 22% 74%,var(--desk-dim)), linear-gradient(var(--desk-from,var(--desk)) 12vh,var(--desk-deep) 90vh);
+}
+[data-theme="dark"] .repo-desk {
+  --desk-deep: #5a2455;
+  --desk-glow: #7d3e62;
+  --desk-dim: rgba(34,8,48,.34);
+}
+.repo-desk::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: -10%;
+  width: max(132%,1100px);
+  aspect-ratio: 1;
+  transform: translateX(-62%);
+  background: radial-gradient(closest-side,var(--desk-glow),transparent);
+  mask: linear-gradient(transparent 14vh,#000 70vh);   /* 앞 장면과 만나는 위쪽은 비워 색이 이어지게 한다 */
+  pointer-events: none;
+}
+
+/* 언어로 거르기: 공용 알약(ui-pills). 좁은 휴대폰에서는 칸을 줄인다 */
+.repo-filter {
+  margin-bottom: 36px;
+  padding-right: 10px;
+}
+.repo-filter button {
+  min-width: 44px;
+  padding: 0 clamp(6px,2.6vw,11px);
+  font-size: min(15px,3.9vw);
+}
+@media (min-width:480px) {
+  .repo-filter {
+    padding-right: 14px;
+  }
+  .repo-filter button {
+    padding: 0 15px;
+    font-size: 15px;
+  }
+}
+
+/* 저장소: 11번의 카세트. 자리 값은 카세트 몸통 100.4 x 63.8mm를 %로 옮긴 것 */
+.repos {
+  padding: 56px 0 72px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: 560px;
+}
+/* 상태가 바뀌어도 높이가 같게 한다. 그래야 아래의 연락 장면이 밀리지 않는다.
+   1줄: 로딩 문구 또는 거르기, 2줄: 카세트, 3줄: 모두 보기. 오류와 빈 상태는 세 줄 위에 함께 놓인다 */
+.repo-status,
+.repo-filter {
+  grid-area: 1/1;
+}
+.repo-status {
+  align-self: start;
+  display: grid;
+  align-content: center;
+  min-height: 54px;
+  margin-bottom: 36px;
+  font: 400 27px/1.3 var(--font-title);
+  letter-spacing: -.045em;
+}
+.player,
+.tapes {
+  grid-area: 2/1;
+}
+.every {
+  grid-area: 3/1;
+}
+.repos:is([data-state="loading"],[data-state="error"],[data-state="empty"]) .every,
+.repos:is([data-state="error"],[data-state="empty"]) .player {
+  visibility: hidden;
+}
+
+/* 한 개씩: 양옆 단추로 넘기면 카세트가 뒤집힌다 */
+.player {
+  --tape: min(100cqi - 44px,520px,74svh);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tape);
+  justify-content: center;
+  width: 100%;
+}
+/* 책상에 떨어진 둥근 빛. 불러오는 중에는 글자를 비켜 조금 내려온다 */
+.player::before,
+.notice::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--film), radial-gradient(closest-side,var(--pool) 93%,var(--pool-edge));
+  pointer-events: none;
+}
+.player::before {
+  left: calc(50% + var(--tape)*.36);
+  top: calc(var(--tape)*.13);
+  width: calc(var(--tape)*.9);
+  transform: translate(-50%,-50%);
+  transition: top .9s cubic-bezier(.25,.6,.2,1);
+}
+[data-state="loading"] .player::before {
+  top: calc(var(--tape)*.45);
+}
+.deck3d {
+  position: relative;
+  aspect-ratio: 100.4/63.8;
+  container-type: inline-size;
+  perspective: 1700px;
+  perspective-origin: 50% 34%;
+}
+.box {
+  --deep: 11.8cqi;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--deep)*-.5));
+}
+.box[data-side="back"] {
+  transform: translateZ(calc(var(--deep)*-.5)) rotateY(180deg);
+}
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform: translateZ(calc(var(--deep)*.5));
+}
+.face.back {
+  transform: rotateY(180deg) translateZ(calc(var(--deep)*.5));
+}
+.player .shell {
+  height: 100%;
+  box-shadow: none;
+}
+.edge {
+  --at: 0;
+  position: absolute;
+  inset: .4%;
+  border-radius: 3%/4.6%;
+  background: var(--plastic);
+  transform: translateZ(calc(var(--deep)*var(--at)));
+}
+.edge.one {
+  --at: -.4;
+}
+.edge.two {
+  --at: -.2;
+}
+.edge.four {
+  --at: .2;
+}
+.edge.five {
+  --at: .4;
+}
+.edge:is(.left,.right) {
+  inset: 3% auto 3% 50%;
+  width: var(--deep);
+  margin-left: calc(var(--deep)*-.5);
+  border-radius: 0;
+  background: linear-gradient(90deg,var(--plastic) 46%,var(--plastic-line) 47% 53%,var(--plastic) 54%);
+}
+.edge.left {
+  transform: rotateY(-90deg) translateZ(49.7cqi);
+}
+.edge.right {
+  transform: rotateY(90deg) translateZ(49.7cqi);
+}
+.edge:is(.top,.low) {
+  inset: 50% 2% auto;
+  height: var(--deep);
+  margin-top: calc(var(--deep)*-.5);
+  border-radius: 0;
+  background: linear-gradient(var(--plastic) 46%,var(--plastic-line) 47% 53%,var(--plastic) 54%);
+}
+.edge.top {
+  transform: rotateX(90deg) translateZ(31.5cqi);
+}
+.edge.low {
+  transform: rotateX(-90deg) translateZ(31.5cqi);
+}
+.cast {
+  position: absolute;
+  inset: 1.5% 1% -1%;
+  border-radius: 4%/6%;
+  background: var(--cast);
+  filter: blur(6px);
+  transform: var(--rest);
+}
+.cast::after {
+  content: "";
+  position: absolute;
+  inset: 12px 0 -8px;
+  border-radius: inherit;
+  background: var(--cast);
+  filter: blur(16px);
+}
+.turn {
+  --d: 48px;
+  grid-area: 1/1;
+  align-self: center;
+  z-index: 2;
+}
+.deck3d {
+  grid-area: 1/1;
+}
+.turn.prev {
+  justify-self: start;
+  margin-left: -24px;
+}
+.turn.next {
+  justify-self: end;
+  margin-right: -24px;
+}
+.liner {
+  grid-area: 2/1;
+  min-height: 96px;
+  margin-top: 26px;
+  text-align: center;
+}
+.liner .about,
+.tape .about {
+  font: 400 16px/1.625 var(--font);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.meta {
+  display: flex;
+  gap: 18px;
+  font: 500 12px/18px var(--mono);
+  letter-spacing: .02em;
+  color: var(--soft);
+}
+.about+.meta {
+  margin-top: 6px;
+}
+.liner .meta {
+  justify-content: center;
+}
+.order {
+  font-weight: 500;
+}
+
+/* 모두 보기: 같은 카세트가 격자로 펼쳐진다 (Grid, auto-fit, minmax) */
+.every {
+  margin-top: 20px;
+}
+.repos:not([data-view="all"]) .every .i-one,
+.repos[data-view="all"] .every .i-all {
+  display: none;
+}
+.tapes {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr));
+  gap: 40px 36px;
+}
+.tape {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  max-width: 460px;
+  width: 100%;
+  justify-self: center;
+}
+.tape .about,
+.tape .shell+.meta {
+  margin-top: 26px;
+}
+.shell {
+  position: relative;
+  display: block;
+  aspect-ratio: 100.4/63.8;
+  container-type: inline-size;
+  border-radius: 3%/4.6%;
+  box-shadow: 0 1px 1px var(--cast-soft), var(--fall-x) var(--fall-y) 12px var(--cast);
+  transition: transform .5s cubic-bezier(.2,.9,.3,1), box-shadow .5s cubic-bezier(.2,.9,.3,1);
+}
+/* 카세트 그림. 축 구멍으로는 그늘진 책상이 보인다 */
+.shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tape-picture) center/100% 100% no-repeat, linear-gradient(var(--desk-shade) 0 0) center/96% 95% no-repeat;
+}
+/* 카세트에도 책상과 같은 필름 알갱이를 한 겹 얹는다 */
+.shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--film);
+  pointer-events: none;
+}
+.tape a.shell:hover {
+  transform: translate(-4px,-9px);
+  box-shadow: 0 1px 1px transparent, calc(var(--fall-x)*1.7) calc(var(--fall-y)*1.8) 26px var(--cast);
+}
+.hub {
+  position: absolute;
+  left: 28.83%;
+  top: 51.9%;
+  width: 26.3%;
+  aspect-ratio: 1;
+  transform: translate(-50%,-50%);
+}
+.hub.r {
+  left: 71.17%;
+}
+.hub i {
+  position: absolute;
+  inset: 0;
+  background: var(--reel) var(--hub) center/100% 100%;
+  background-blend-mode: multiply;
+}
+.hub {
+  --hub: url(../../images/features/hub-day-l.webp);
+}
+.hub.r {
+  --hub: url(../../images/features/hub-day-r.webp);
+}
+[data-theme="dark"] .hub {
+  --hub: url(../../images/features/hub-night-l.webp);
+}
+[data-theme="dark"] .hub.r {
+  --hub: url(../../images/features/hub-night-r.webp);
+}
+.hub i:first-child {
+  mask: radial-gradient(closest-side,transparent 75.4%,#000 76.4% 99%,transparent);
+}
+.hub i:last-child {
+  mask: var(--hub) center/100% 100%, radial-gradient(closest-side,#000 75.8%,transparent 76.8%);
+  mask-composite: intersect;
+  animation: turn 3.2s linear infinite paused;
+}
+a.shell:hover .hub i:last-child,
+a.shell:focus-visible .hub i:last-child,
+[data-state="loading"] .hub i:last-child {
+  animation-play-state: running;
+}
+[data-state="loading"] .hub i:last-child {
+  animation-duration: 1.7s;
+}
+@keyframes turn {
+  to {
+    transform: rotate(-1turn);
+  }
+}
+:where(.tape,.face) {
+  --reel: #fff1de;
+}
+:where([data-theme="dark"]) :where(.tape,.face) {
+  --reel: #eecfa8;
+}
+[data-lang="JavaScript"] {
+  --reel: #ffcf4d;
+}
+[data-lang="Python"] {
+  --reel: #6f9fe0;
+}
+[data-lang="TypeScript"] {
+  --reel: #9fe0c4;
+}
+[data-lang="HTML"] {
+  --reel: #ff7d55;
+}
+[data-lang="CSS"] {
+  --reel: #a884ff;
+}
+.label {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 3.6%;
+  height: 18.8%;
+  display: flex;
+  align-items: center;
+  color: var(--on-mount);
+  font: 800 min(20px,6.4cqw)/1.4 var(--font);
+  letter-spacing: 0;
+  text-shadow: 0 1px 0 rgba(255,250,236,.5);
+}
+.label.long {
+  font-size: min(16px,5cqw);
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  position: relative;
+  grid-area: 1/1/4/2;
+  align-self: center;
+  display: grid;
+  gap: 12px;
+  align-items: center;
+  justify-items: center;
+  text-align: center;
+}
+.notice::before {
+  left: 62%;
+  top: 0;
+  width: min(74%,430px);
+  transform: translateX(-30%);
+}
+.notice-picture {
+  display: block;
+  width: min(100%,560px);
+  aspect-ratio: 1200/912;
+  background: var(--notice-picture) center/contain no-repeat;
+}
+.notice p {
+  margin-inline: -12px;                       /* 휴대폰에서 한 줄에 담기게 양옆 여백을 조금 빌린다 */
+  font: 400 26px/1.35 var(--font-title);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  word-break: keep-all;
+  margin-bottom: 20px;
+}
+.repos[data-state="empty"] .notice-picture {
+  width: min(88%,430px);
+  margin: 3% 0;
+  filter: drop-shadow(var(--fall-x) var(--fall-y) 6px var(--cast));
+}
+.repos[data-state="empty"] .notice::before {
+  top: -76px;
+}
+
+@media (min-width:768px) {
+  .repo-status,
+  .repo-filter {
+    margin-bottom: 44px;
+  }
+  .repos {
+    padding: 112px 0 96px;
+  }
+  .player {
+    --tape: min(620px,100cqi - 220px,82svh);
+  }
+  .turn {
+    --d: 64px;
+  }
+  .turn.prev {
+    margin-left: -108px;
+  }
+  .turn.next {
+    margin-right: -108px;
+  }
+  .liner {
+    margin-top: 36px;
+  }
+  .tapes {
+    gap: 56px 44px;
+  }
+  .notice {
+    grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);
+    gap: 48px;
+    justify-items: start;
+    text-align: left;
+  }
+  .notice::before,
+  .repos[data-state="empty"] .notice::before {
+    left: 12%;
+    top: -6%;
+    width: min(380px,41%);
+    transform: none;
+  }
+}
+@media (min-width:1024px) {
+  .repo-status,
+  .notice p {
+    font-size: 29px;
+  }
+  .notice p {
+    margin-inline: 0;
+  }
+  .notice {
+    max-width: 1100px;
+  }
+  .label:not(.long) {
+    font-size: min(29px,6.4cqw);
+  }
+}

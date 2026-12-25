@@ -1,0 +1,51 @@
+/* 12번의 시작: 가까이 오면 그림을 받고, 화면에 보이는 동안만 카세트를 그린다 */
+(() => {
+  'use strict';
+  const { CASSETTE, MAKE, PLAYER, MAIL } = Site.ending;
+  const room = document.getElementById('contact');
+  let last = 0;
+  let frame = 0;
+
+  /* 자바스크립트가 돌면 메일 창은 접어 두고 카세트부터 보여 준다 */
+  room.classList.add('live');
+  document.getElementById('end-mail').hidden = true;
+  document.getElementById('end-cv').append(CASSETTE.canvas);
+  MAKE.show('text');
+  PLAYER.fit();
+  PLAYER.ready();
+  CASSETTE.mood(Site.theme.dark);
+  document.addEventListener('site:theme', ({ detail }) => CASSETTE.mood(detail.dark));
+
+  /* ---------- 그리기: 보이는 동안만 ---------- */
+  const tick = (time) => {
+    const gap = Math.min(0.05, (time - last) / 1000);
+    last = time;
+    CASSETTE.tick(gap);
+    PLAYER.tick(gap);
+    frame = requestAnimationFrame(tick);
+  };
+  new IntersectionObserver(([{ isIntersecting }]) => {
+    cancelAnimationFrame(frame);
+    if (!isIntersecting) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }).observe(room);
+
+  /* ---------- 준비: 세 화면 앞에서 ---------- */
+  Site.stage.near(room, async () => {
+    room.classList.add('near');
+    room.querySelectorAll('img').forEach((image) => {
+      image.loading = 'eager';
+    });
+    try {
+      await Promise.all([CASSETTE.load(), document.fonts.ready]);
+      await MAKE.paint();
+      PLAYER.fit();
+    } catch (error) {
+      /* WebGL이 없으면 문장과 메일 창만 남긴다 */
+      console.warn('카세트를 그리지 못해 메일 창만 보여요:', error.message);
+      room.classList.remove('live');
+      MAIL.open();
+    }
+  });
+})();

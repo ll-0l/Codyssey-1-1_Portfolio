@@ -1,0 +1,101 @@
+/* 스크롤 기능의 모양: 나타나기 효과와 맨 위로 버튼 */
+
+/* 20%가 보이면 js/features/scroll.js가 shown을 붙인다. 스크립트가 꺼져 있으면(html에 js가 없으면) 처음부터 보인다 */
+.js [data-reveal] {
+  opacity: 0;
+  translate: 0 28px;
+  transition: opacity .8s cubic-bezier(.2,.7,.2,1), translate .8s cubic-bezier(.2,.7,.2,1);
+}
+.js [data-reveal="fade"] {
+  translate: none;
+}
+.js [data-reveal="scale"] {
+  translate: none;
+  scale: .94;
+  transition-property: opacity, scale;
+}
+.js [data-reveal].shown {
+  opacity: 1;
+  translate: none;
+  scale: none;
+}
+[data-reveal-order="1"] {
+  transition-delay: .12s;
+}
+[data-reveal-order="2"] {
+  transition-delay: .24s;
+}
+[data-reveal-order="3"] {
+  transition-delay: .36s;
+}
+
+/* 메뉴로 이동하면 장면 전체가 초점을 받는다. 화면만 한 테두리는 그리지 않는다 */
+main > section:focus,
+[data-repos]:focus {
+  outline: none;
+}
+
+/* 맨 위로: 300px을 넘으면 나온다. 휴대폰에서는 그림을 가리지 않게 메뉴 띠 안 토글 왼쪽에 화살표만 둔다 */
+.up {
+  --d: 44px;
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--head) + 10px);
+  right: calc(var(--side) - 10px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px);
+  transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity .3s, visibility .3s;
+}
+.up.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+@media (min-width:360px) and (max-width:767px) {
+  .up {
+    --icon: 20px;
+    z-index: 41;
+    top: 8px;
+    right: calc(var(--side) + 129px);
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--ink);
+  }
+  .up::before {
+    display: none;
+  }
+  .site.open~.up {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (min-width:768px) {
+  .up {
+    --d: 48px;
+    top: auto;
+    right: 16px;
+    bottom: 32px;
+  }
+  /* 돋보기 화면에서는 아래의 거르기 버튼을, 마지막 화면에서는 아래의 버튼들을 비켜 선다 */
+  .site.bare~.up {
+    bottom: calc(5.4vh + 72px);
+  }
+  [data-section="contact"] .up {
+    top: calc(var(--head) + 16px);
+    bottom: auto;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .js [data-reveal] {
+    translate: none;
+    scale: none;
+    transition-duration: .01ms;
+    transition-delay: 0s;
+  }
+  .up {
+    transition-duration: .01ms;
+  }
+}

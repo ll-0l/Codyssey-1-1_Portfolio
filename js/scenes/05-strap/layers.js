@@ -1,0 +1,116 @@
+/* 5번의 겹 그림: 햇빛 받은 벽 위에 그늘을 그림자 모양만큼만 얹고, 그 위에 주황 손잡이를 단다.
+   그림과 자리는 images/05-strap/layers.json이 정한다. 같은 이름의 파일로 바꾸면 코드는 그대로다 */
+(() => {
+  'use strict';
+  const HOME = new URL('../../../images/05-strap/', document.currentScript.src);
+  const url = (name) => new URL(name, HOME).href;
+  const picture = async (name) => {
+    const image = new Image();
+    image.src = url(`${name}.webp`);
+    await image.decode();
+    return image;
+  };
+  let plan = null;                 // layers.json은 한 번만 읽는다
+  const readPlan = () => {
+    plan ??= fetch(url('layers.json')).then((answer) => {
+      if (!answer.ok) throw new Error(`손잡이 자리 값 ${answer.status}`);
+      return answer.json();
+    });
+    return plan;
+  };
+
+  /* 그림 하나를 view 안의 % 자리에 놓는다 */
+  const seat = (node, [x, y, w, h], [W, H]) => {
+    node.style.left = `${x / W * 100}%`;
+    node.style.top = `${y / H * 100}%`;
+    node.style.width = `${w / W * 100}%`;
+    node.style.height = `${h / H * 100}%`;
+    return node;
+  };
+  const make = (tag, className) => Object.assign(document.createElement(tag), { className });
+
+  /* form: desktop 또는 phone */
+  const build = async (form) => {
+    const data = (await readPlan())[form];
+    if (!data) return null;
+    const names = ['day-sun', 'night-sun', 'day-shade', 'night-shade', 'day-strap', 'night-strap', 'shadow', 'grab', 'wait'];
+    const loaded = await Promise.all(names.map((name) => picture(`${form}-${name}`)));
+    const art = Object.fromEntries(names.map((name, i) => [name, loaded[i]]));
+    const { size, strap, ring } = data;
+
+    const box = make('div', 'strap-live');
+    const canvas = make('canvas', 'strap-shade');
+    const hang = seat(make('div', 'strap-hang'), strap.box, size);
+    const grip = make('button', 'strap-grip');
+    ['day', 'night'].forEach((time) => {
+      art[`${time}-sun`].className = time;
+      art[`${time}-strap`].className = time;
+      [[art[`${time}-sun`], '구름을 비추는 빛'], [art[`${time}-strap`], '주황 손잡이']].forEach(([image, alt]) => { image.alt = alt; image.setAttribute('aria-hidden', 'true'); image.draggable = false; });
+      box.append(art[`${time}-sun`]);
+      hang.append(art[`${time}-strap`]);
+    });
+    grip.type = 'button';
+    grip.setAttribute('aria-label', '주황 손잡이');
+    grip.setAttribute('aria-pressed', 'false');
+    const [rx, ry, , outer] = ring;
+    seat(grip, [rx - outer - strap.box[0], ry - outer - strap.box[1], outer * 2, outer * 2], strap.box.slice(2));
+    hang.append(grip);
+    box.append(canvas, hang);
+
+    /* 그늘이 바뀌는 자리만 캔버스로 덮는다 */
+    const edge = 60;
+    const areas = [data.shadow.box, data.grab.box, data.wait.box];
+    const left = Math.max(0, Math.min(...areas.map(([x]) => x)) - edge);
+    const top = Math.max(0, Math.min(...areas.map(([, y]) => y)) - edge);
+    const area = [left, top, Math.min(size[0], Math.max(...areas.map(([x, , w]) => x + w)) + edge) - left, Math.min(size[1], Math.max(...areas.map(([, y, , h]) => y + h)) + edge) - top];
+    seat(canvas, area, size);
+    const pen = canvas.getContext('2d');
+    let drawn = '';
+
+    const cell = (sheet, image, index, strength) => {
+      const [w, h] = sheet.cell;
+      const at = Math.max(0, Math.min(sheet.count - 1, index));
+      pen.globalAlpha = strength;
+      pen.drawImage(image, at % sheet.cols * w, Math.floor(at / sheet.cols) * h, w, h, ...sheet.box);
+    };
+    /* pull 0~1, roll과 tilt는 도, wait는 기다리는 손이 보이는 세기, time은 초 */
+    const draw = ({ pull, roll, tilt, wait, time, dark }) => {
+      const scale = Math.min(1, canvas.clientWidth * Math.min(2, devicePixelRatio) / area[2]);
+      const [w, h] = [Math.round(area[2] * scale), Math.round(area[3] * scale)];
+      const at = Math.max(0, Math.min(1, pull)) * (data.shadow.count - 1);
+      const beat = Math.floor(time * data.wait.fps) % data.wait.count;
+      const key = [w, h, dark, at.toFixed(2), roll.toFixed(2), tilt.toFixed(2), wait.toFixed(2), wait > 0 ? beat : 0].join();
+      if (key === drawn || !w) return;
+      drawn = key;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      pen.setTransform(scale, 0, 0, scale, -area[0] * scale, -area[1] * scale);
+      pen.globalCompositeOperation = 'copy';
+      pen.globalAlpha = 0;
+      pen.fillRect(...area);
+      pen.globalCompositeOperation = 'lighter';
+      /* 손잡이가 흔들리면 벽의 그림자도 끈이 달린 데를 축으로 함께 기울고, 벽에서 멀어진 만큼 비껴 간다 */
+      const [axisX, axisY] = [data.shadow.box[0] + data.shadow.box[2] * 0.28, strap.box[1]];
+      pen.save();
+      pen.translate(axisX - tilt * 3.2, axisY + tilt * 1.4);
+      pen.rotate(roll * Math.PI / 180);
+      pen.translate(-axisX, -axisY);
+      const low = Math.floor(at);
+      const part = at - low;
+      cell(data.shadow, art.shadow, low, 1 - part);
+      if (part > 0.01) cell(data.shadow, art.shadow, low + 1, part);
+      pen.restore();
+      pen.globalCompositeOperation = 'source-over';
+      if (wait < 1) cell(data.grab, art.grab, Math.round(at), 1 - wait);
+      if (wait > 0) cell(data.wait, art.wait, beat, wait);
+      pen.globalAlpha = 1;
+      pen.globalCompositeOperation = 'source-in';
+      pen.drawImage(art[dark ? 'night-shade' : 'day-shade'], 0, 0, ...size);
+    };
+    const hung = ({ pull, roll, tilt }) => {
+      hang.style.transform = `translateY(${(pull * strap.drop / strap.box[3] * 100).toFixed(3)}%) perspective(${(box.clientWidth * 1.3).toFixed(0)}px) rotateX(${tilt.toFixed(3)}deg) rotate(${roll.toFixed(3)}deg)`;
+    };
+    return { box, grip, size, ring, drop: strap.drop, hinge: strap.box[1], draw, hung };
+  };
+
+  Site.strap = { ...Site.strap, build };
+})();

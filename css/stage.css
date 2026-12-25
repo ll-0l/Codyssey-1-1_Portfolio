@@ -1,0 +1,130 @@
+/* 장면이 화면에 붙고, 앞 장면의 ㅇ을 지나 다음 장면으로 들어가는 공통 틀.
+   움직임은 js/core/stage.js(스크롤 진행률)와 js/core/portal.js(ㅇ 통과)가 맡고, 길이와 자리는 여기서 정한다.
+
+   한 장면의 구조
+   article.scene > .stage(화면에 붙는 창) > .pane(이음에서 커지는 판) > .view(그림 상자)
+                                         > .line(문장)
+   스크립트가 꺼졌거나 움직임 줄이기를 켜면 html.staged가 붙지 않고, 장면이 겹치지 않고 차례로 놓인다 */
+
+:root {
+  --pass: 1.15;   /* 이음 하나의 길이: 화면 높이의 배수 */
+}
+.scene {
+  position: relative;
+  /* 스크롤 진행률 0~1. 스크립트가 바꾼다 */
+  --i: 1;
+  --h: 0;
+  --o: 0;
+  /* 장면의 길이: 들어오기, 머물기, 나가기 */
+  --in: var(--pass);
+  --hold: .7;
+  --out: var(--pass);
+}
+.stage {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  overflow: clip;
+  container-type: size;
+  background: var(--ground, var(--paper));
+}
+.pane {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+/* 그림 상자: 화면을 채우는 크기로 직접 잡는다. ㅇ과 겹쳐 올리는 그림의 자리를 %로 쓸 수 있다.
+   --ar 그림 비율, --fx --fy 넘치는 쪽에서 보일 자리(0 왼쪽과 위, 1 오른쪽과 아래) */
+.view {
+  --ar: 1.6;
+  --fx: .5;
+  --fy: .5;
+  --w: max(100cqw, 100cqh * var(--ar));
+  position: absolute;
+  width: var(--w);
+  aspect-ratio: var(--ar);
+  left: calc((100cqw - var(--w)) * var(--fx));
+  top: calc((100cqh - var(--w) / var(--ar)) * var(--fy));
+}
+.view img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+/* 세로 화면은 세로 그림. picture의 media와 같은 값이어야 한다 */
+@media (max-aspect-ratio: 4/5) {
+  .view {
+    --art: tall;
+    --ar: .4621;
+    --fy: .3;
+  }
+}
+
+/* ---------- 이야기로 이어질 때 ---------- */
+.staged .scene {
+  height: calc((1 + var(--in) + var(--hold) + var(--out)) * 100lvh);
+  margin-top: calc((1 + var(--in)) * -100lvh);
+}
+.staged .scene.first {
+  --in: 0;
+  margin-top: 0;
+}
+.staged .scene.last {
+  --out: 0;
+}
+.staged .stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+}
+/* 아직 차례가 아닌 장면. 숨기지 않고 비치기만 하지 않게 해서 키보드로는 닿는다 */
+.staged .stage.wait {
+  opacity: 0;
+  pointer-events: none;
+}
+.moving .pane,
+.stage.moving {
+  will-change: transform;
+}
+/* 문장은 그림이 다 들어온 뒤에 나타나고, 떠날 때 먼저 물러난다 */
+.staged .stage > .line,
+.staged .stage > .words {
+  opacity: calc(min((var(--i) - .9) * 10, 1 - var(--o) * 6));
+  translate: 0 calc(max(0, 1 - max(0, var(--i) - .9) * 10) * 16px);
+}
+/* 그려 둔 그림으로 잇는 이음(js/core/film.js). 두 장면의 이음 길이는 같아야 한다 */
+.scene[data-film] {
+  --out: 1.6;
+}
+.scene[data-film] + .scene {
+  --in: 1.6;
+}
+.film {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.film canvas {
+  width: 100%;
+  height: 100%;
+}
+/* 그림을 가볍게 하려고 뺀 필름 알갱이를 여기서 덮는다 */
+.film i {
+  position: absolute;
+  inset: 0;
+  background: url(../images/06-keys/film.png) 0 0/256px;
+}
+/* ㅇ 안쪽의 깊이: 테두리 가까이가 어둡고 지나가면 사라진다 */
+.depth {
+  position: absolute;
+  inset: 0;
+  opacity: var(--deep, 0);
+  background: radial-gradient(ellipse var(--rx, 50%) var(--ry, 50%) at var(--cx, 50%) var(--cy, 50%), transparent 62%, rgba(24, 12, 66, .34) 86%, rgba(24, 12, 66, .72) 100%);
+  pointer-events: none;
+}
+.stage:not(.moving) > .depth {
+  display: none;
+}

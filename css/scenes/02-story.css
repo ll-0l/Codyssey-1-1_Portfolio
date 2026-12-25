@@ -1,0 +1,74 @@
+/* 2~4번(물레, 생활용품, 산업디자인)과 7, 8번. 그림 한 장과 문장 하나로 된 장면들 */
+#scene-2,
+#scene-3,
+#scene-4,
+#scene-7,
+#scene-8 {
+  --ground: #4d86bd;
+}
+[data-theme="dark"] :is(#scene-2, #scene-3, #scene-4, #scene-7, #scene-8) {
+  --ground: #16245c;
+}
+/* 8번: 되감기로 9번 종이에 빠져나가는 동안 위에 있어야 한다 */
+.staged #scene-8 .stage {
+  z-index: 2;
+}
+.staged #skills .stage {
+  z-index: 1;
+}
+/* 소개의 끝: 이름의 ㅇ 두 개로 된 심볼과 이름. 유리 고리는 조명 옆 구름에 서 있다 */
+.about-me {
+  position: absolute;
+  left: calc(var(--side) - 14px);
+  bottom: calc(20px + 100lvh - 100svh);
+  color: var(--ink);
+}
+[data-theme="dark"] .about-me {
+  color: var(--on-sky);
+  text-shadow: 0 0 14px rgba(20, 14, 62, .95), 0 0 6px rgba(20, 14, 62, .8), 0 1px 2px rgba(14, 10, 48, .8);
+}
+.about-me img {
+  width: 118px;
+  height: auto;
+}
+.about-me p {
+  margin: -8px 0 0 14px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.about-me b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+}
+@media (min-width: 768px) {
+  .about-me {
+    left: calc(var(--side) - 24px);
+    bottom: 36px;
+    display: flex;
+    align-items: flex-end;
+  }
+  .about-me img {
+    width: 200px;
+  }
+  .about-me p {
+    margin: 0 0 24px -12px;
+    font-size: 15px;
+  }
+  .about-me b {
+    font-size: 21px;
+  }
+}
+@media (max-width: 767px) {
+  #scene-2 .line {
+    --main: 7.7vw;
+  }
+}
+/* 8번: 세로로 선 태블릿에서는 조명이 가운데 오도록 가로 그림을 쓴다. index.html의 media와 같은 값이어야 한다 */
+@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 4/5) {
+  #scene-8 .view {
+    --art: ;
+    --ar: 1.6;
+    --fx: .82;
+  }
+}

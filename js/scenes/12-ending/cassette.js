@@ -1,0 +1,232 @@
+/* 카세트 합성: 3D로 받은 빛(색 자리마다 따로 찍은 그림)에 고른 색을 곱해 실시간으로 그린다.
+   out = 바탕 + 테이프빛*테이프색 + 릴빛*릴색 + 라벨빛*라벨그림, 그다음 투명 몸통의 색을 지나온 두께만큼 곱한다 */
+Site.ending.CASSETTE = (() => {
+  'use strict';
+  const { PALETTE, LABEL } = Site.ending;
+  const FW = 108,
+    FH = 70.4,
+    VS = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
+  const FS = `precision highp float;varying vec2 v;uniform sampler2D B,C,E,A,P;uniform vec3 ct,cr,cs,bg;uniform float sp,rt,sc,gr;uniform vec2 tl;uniform vec3 lt,rim,bed;uniform float nt,up;
+  vec3 dec(vec3 c){return pow(c,vec3(2.2))*sc;} vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
+  vec3 tone(vec3 c){float s=.76,x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float k=max(c.r,max(c.g,c.b));if(k<s)return c;float d=1.-s,n=1.-d*d/(k+d-s);c*=n/k;float g=1.-1./(.15*(k-n)+1.);return mix(c,vec3(n),g);}
+  vec3 enc(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+  float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+  vec3 part(float i,vec2 q){return texture2D(C,vec2(q.x,(q.y+2.-i)/3.)).rgb;}
+  void main(){vec2 m=(v-.5)*vec2(${FW}.,${FH}),u=v;
+    for(int i=0;i<2;i++){vec2 c=vec2(i==0?-21.25:21.25,-1.2),q=m-c;float r=length(q);if(r<10.35){float a=sp*(i==0?1.:rt),s=sin(a),k=cos(a);q=vec2(k*q.x+s*q.y,-s*q.x+k*q.y);u=(c+q)/vec2(${FW}.,${FH})+.5;}}
+    vec3 b=dec(texture2D(B,u).rgb),q=vec3(dec(part(0.,u)).r,dec(part(1.,u)).r,dec(part(2.,v)).r);float d=texture2D(E,vec2(v.x,v.y*.5+.5)).r*4.6,see=pow(texture2D(E,vec2(v.x,v.y*.5)).r,2.2);
+    vec2 a=(m-vec2(-40.8,10.7))/vec2(81.6,16.6);vec3 art=lin(texture2D(A,clamp(a,0.,1.)).rgb);float il=step(-41.2,m.x)*step(m.x,41.2)*step(10.3,m.y)*step(m.y,27.7);
+    /* 투명한 껍질의 반사광에 도는 오로라빛: 기울이면 흘러간다 */ vec3 ir=.5+.5*cos(6.2832*(vec3(.02,.36,.68)+dot(v,vec2(1.25,.8))+.12*sin(v.y*7.+tl.x*3.)+dot(tl,vec2(.9,.6))));ir*=1./max(.25,dot(ir,vec3(.3,.5,.2)));float cl=1.-smoothstep(.05,.30,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));b=mix(b,b*ir,.42*cl);
+    vec3 td=pow(cs,vec3(d)),o=(b*.92+q.x*ct*.80+q.y*cr*.74)*td;float mn=dot(td,vec3(.3333));/* 색 플라스틱: 뒤의 하늘을 물들이고, 머금은 빛을 제 색으로 내놓는다 */ o+=see*max(td-mn,0.)*bg*1.4+see*(1.-mn)*cs*.8;see*=mn;o+=q.z*il*art*.58;
+    float w=texture2D(P,v).a*(1.-il);o=mix(o,vec3(.80,.78,.84),w*.72);
+    vec2 e=abs(m)-vec2(50.35,32.05)+4.4;float sd=length(max(e,0.))+min(max(e.x,e.y),0.)-4.4;
+    /* 하늘의 해(밤에는 달)가 오른쪽 위에서 껍질을 타고 들어오고, 아래에는 책상 빛이 되비친다 */ float sx=1.-2.*up;/* up=1: 세워서 저장할 때도 빛은 그림의 오른쪽 위에서 */ float hi=smoothstep(-.55,1.,dot(m/vec2(50.,32.),vec2(.62*sx,.62)));o*=.92+.18*hi;o=tone(o*lt);
+    o+=rim*(exp(sd*1.25)*hi*.42+exp(-length(m-vec2(58.*sx,38.))/22.)*.20)*(1.-il*.85);o+=bed*exp(-mix(m.y+33.,52.-m.x,up)/6.)*.24;
+    /* 배경과 같은 필름: 옅은 S자, 떠오른 검정, 크림빛 흰색, 밝은 곳의 옅은 채도 */ o=enc(o);o=mix(o,o*o*(3.-2.*o),.16);vec3 lo=mix(vec3(.040,.032,.060),vec3(.022,.024,.045),nt);o=lo+o*(vec3(1.,.982,.940)-lo);float g=dot(o,vec3(.3,.59,.11));o=vec3(g)+(o-g)*(1.-.20*clamp((g-.55)/.45,0.,1.));
+    o+=(rnd(floor(gl_FragCoord.xy)+.5)-.5)*gr;
+    float al=1.-smoothstep(-.06,.08,sd);
+    gl_FragColor=vec4(o*al,al*(1.-see*(1.-w*.72)));}`;
+  const cv = document.createElement('canvas');
+  const gl = cv.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+  let U = {},
+    ready = false,
+    dirty = true,
+    last = null,
+    spin = 0;
+  const sh = (t, s) => {
+    const o = gl.createShader(t);
+    gl.shaderSource(o, s);
+    gl.compileShader(o);
+    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+    return o;
+  };
+  const tex = (i, src) => {
+    const t = U['t' + i] || gl.createTexture();
+    U['t' + i] = t;
+    gl.activeTexture(gl.TEXTURE0 + i);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]
+    ].forEach(([k, x]) => gl.texParameteri(gl.TEXTURE_2D, k, x));
+  };
+  /* 그림은 fetch로 받아야 색을 읽고 저장할 수 있다 */
+  const pull = async (n) => {
+    const r = await fetch(`images/12-ending/${n}.webp`),
+      b = await r.blob(),
+      i = await createImageBitmap(b, { colorSpaceConversion: 'none' }),
+      c = document.createElement('canvas');
+    c.width = i.width;
+    c.height = i.height;
+    c.getContext('2d').drawImage(i, 0, 0);
+    return c;
+  };
+  const load = async () => {
+    if (!gl) throw new Error('webgl');
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(pr);
+    gl.useProgram(pr);
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(pr, 'p');
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    ['B', 'C', 'E', 'A', 'P'].forEach((n, i) => gl.uniform1i(gl.getUniformLocation(pr, n), i));
+    ['ct', 'cr', 'cs', 'bg', 'sp', 'rt', 'sc', 'gr', 'tl', 'lt', 'rim', 'bed', 'nt', 'up'].forEach((n) => {
+      U[n] = gl.getUniformLocation(pr, n);
+    });
+    gl.uniform1f(U.sc, SCALE);
+    const im = await Promise.all(['base', 'parts', 'glass'].map(pull));
+    im.forEach((x, i) => tex(i, x));
+    await document.fonts.load('500 20px "IBM Plex Mono"');
+    await document.fonts.load('700 20px "NanumSquareRound"', 'A');
+    tex(4, LABEL.shell());
+    ready = true;
+  };
+  const SCALE = 2.0;
+  let SKY = [0.34, 0.46, 0.6],
+    LT = [1.12, 1.05, 0.95],
+    NT = 0; /* 몸통 너머로 비치는 하늘의 평균색 */
+  const size = (w) => {
+    const W = Math.round(Math.min(1620, w)),
+      H = Math.round((W * FH) / FW);
+    if (cv.width !== W) {
+      cv.width = W;
+      cv.height = H;
+      dirty = true;
+    }
+  };
+  /* 색은 단번에 바뀌지 않고 물들듯 옮겨 간다 */
+  let now = null,
+    goal = null;
+  const aim = (st) => {
+    goal = [PALETTE.lin(PALETTE.hex(st.tape)), PALETTE.lin(PALETTE.hex(st.reel)), PALETTE.lin(PALETTE.glass(st.shell))];
+    if (!now) now = goal.map((x) => [...x]);
+    dirty = true;
+  };
+  const paint = (st) => {
+    last = st;
+    aim(st);
+    LABEL.draw(st);
+    tex(3, LABEL.canvas);
+    dirty = true;
+  };
+  const draw = (grain = 0.022, sp = spin, rt = 1.16, up = 0) => {
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.uniform3fv(U.ct, now[0]);
+    gl.uniform3fv(U.cr, now[1]);
+    gl.uniform3fv(U.cs, now[2]);
+    gl.uniform1f(U.sp, sp);
+    gl.uniform1f(U.rt, rt);
+    gl.uniform1f(U.gr, grain);
+    gl.uniform3fv(U.bg, SKY);
+    gl.uniform3fv(U.lt, LT);
+    gl.uniform1f(U.nt, NT);
+    gl.uniform1f(U.up, up);
+    gl.uniform3fv(U.rim, NT ? [0.5, 0.33, 0.16] : [0.95, 0.8, 0.56]);
+    gl.uniform3fv(U.bed, NT ? [0.1, 0.02, 0.05] : [0.42, 0.13, 0.18]);
+    gl.uniform2f(U.tl, tilt[0], tilt[1]);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  let vel = 0,
+    want = 0,
+    clock = 0;
+  const tilt = [0, 0],
+    lean = [0, 0];
+  const tick = (dt) => {
+    if (!ready || !now) return;
+    vel += (want - vel) * Math.min(1, dt * (want ? 2.2 : 1.6));
+    if (Math.abs(vel) > 0.01) {
+      spin += vel * dt;
+      dirty = true;
+    }
+    clock += dt;
+    [0, 1].forEach((i) => {
+      const d = lean[i] + (i ? 0.1 : 0.16) * Math.sin(clock * (i ? 0.37 : 0.29)) - tilt[i];
+      tilt[i] += d * Math.min(1, dt * 5);
+    });
+    dirty = true;
+    let mv = 0;
+    now.forEach((c, i) =>
+      c.forEach((x, k) => {
+        const d = goal[i][k] - x;
+        mv += Math.abs(d);
+        c[k] = Math.abs(d) < 0.002 ? goal[i][k] : x + d * Math.min(1, dt * 9);
+      })
+    );
+    if (mv > 0) dirty = true;
+    if (dirty) {
+      draw();
+      dirty = false;
+    }
+  };
+  /* 저장용: 화면의 카세트는 그대로 두고, 바라는 크기와 릴의 각도들로 여러 장을 한 번에 뜬다 */
+  const stills = (wide, list, grain = 0, up = 0) => {
+    const w = cv.width,
+      h = cv.height,
+      tall = Math.round((wide * FH) / FW);
+    now = goal.map((x) => [...x]);
+    cv.width = wide;
+    cv.height = tall;
+    const all = list.map((at) => {
+      const c = document.createElement('canvas');
+      c.width = wide;
+      c.height = tall;
+      draw(grain, at, 1, up);
+      c.getContext('2d').drawImage(cv, 0, 0);
+      return c;
+    });
+    cv.width = w;
+    cv.height = h;
+    draw();
+    return all;
+  };
+  const shot = (up) => stills(1620, [spin], 0.03, up ? 1 : 0)[0];
+  return {
+    canvas: cv,
+    load,
+    size,
+    paint,
+    tick,
+    shot,
+    stills,
+    turn: (a) => {
+      spin += a;
+      dirty = true;
+    },
+    kick: (v) => {
+      vel += v;
+    },
+    tip: (x, y) => {
+      lean[0] = x;
+      lean[1] = y;
+    },
+    play: (on) => {
+      want = on ? -2.4 : 0;
+    },
+    mood: (night) => {
+      NT = night ? 1 : 0;
+      SKY = night ? [0.012, 0.03, 0.11] : [0.34, 0.46, 0.6];
+      LT = night ? [1.02, 0.74, 0.5] : [1.12, 1.05, 0.95];
+      dirty = true;
+    },
+    get angle() {
+      return spin;
+    },
+    FW,
+    FH,
+    get ready() {
+      return ready;
+    }
+  };
+})();

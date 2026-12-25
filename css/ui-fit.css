@@ -1,0 +1,25 @@
+/* ui/(공용 부품의 사본)는 고치지 않고, 이 사이트에 맞출 것만 여기에 적는다 */
+.ui-btn,
+.ui-round,
+.ui-toggle,
+.ui-chip,
+.ui-pills button,
+.ui-pills a,
+.ui-link,
+.ui-tag {
+  font-family: var(--font);
+}
+/* 휴대폰에서 맨 위로 단추는 머리글 안에 판 없이 놓인다. 아이콘도 눌러 찍은 그림 대신 글자색을 쓴다 */
+@media (max-width: 767px) {
+  .up::after,
+  .up .ui-icon::before,
+  .up .ui-icon::after {
+    display: none;
+  }
+  .up .ui-icon {
+    background: currentColor;
+    -webkit-mask: url(../ui/icons/up.svg) center/contain no-repeat;
+    mask: url(../ui/icons/up.svg) center/contain no-repeat;
+    filter: none;
+  }
+}

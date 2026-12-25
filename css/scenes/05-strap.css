@@ -1,0 +1,74 @@
+/* 5번 지하철 손잡이. 문장은 손잡이를 내린 뒤에만, 아래 구름 그늘에 나온다 */
+#scene-5 {
+  --hold: 1.4;
+  --ground: #9f9cb4;
+}
+[data-theme="dark"] #scene-5 {
+  --ground: #1b1e52;
+}
+#scene-5 .line {
+  top: auto;
+  bottom: calc(72px + 100lvh - 100svh);
+  color: #1d1a4d;
+}
+[data-theme="dark"] #scene-5 .line {
+  color: #fff1da;
+}
+.staged #scene-5 .stage > .line {
+  opacity: calc(min((var(--h) - .42) * 9, 1 - var(--o) * 5));
+  translate: 0 calc(max(0, 1 - max(0, var(--h) - .42) * 9) * 16px);
+}
+/* 겹 그림이 준비되면 정지 그림 위에 올린다. 문장은 손잡이가 다 내려온 뒤에 나온다 */
+.staged #scene-5.live .stage > .line {
+  opacity: calc(min((var(--pull, 0) - .9) * 12, 1 - var(--o) * 5));
+  translate: 0 calc((1 - min(1, max(0, var(--pull, 0) - .9) * 12)) * 16px);
+}
+.strap-live {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.view .strap-live > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.strap-shade,
+.strap-hang,
+.strap-grip {
+  position: absolute;
+}
+.strap-hang {
+  transform-origin: 50% 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.view .strap-hang > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.strap-grip {
+  border-radius: 50%;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.held .strap-grip {
+  cursor: grabbing;
+}
+.strap-grip:focus-visible {
+  outline: 4px solid var(--focus, #1d1a4d);
+  outline-offset: 6px;
+}
+@media (min-width: 1024px) {
+  #scene-5 .line {
+    --main: min(3.8vw, 6vh, 65px);
+    --sub: min(1.8vw, 2.9vh, 30px);
+    bottom: 44px;
+  }
+}

@@ -1,0 +1,222 @@
+/* 스크롤 → 장면마다의 진행률(in, hold, out) → 화면.
+   장면은 화면에 붙어 있고 앞뒤가 한 화면만큼 겹친다. 겹치는 동안 js/core/film.js(그려 둔 그림)나 js/core/portal.js(ㅇ 통과)가 두 장면을 잇는다.
+   장면의 길이(--in, --hold, --out)는 css/stage.css와 css/scenes/에서 정한다 */
+(() => {
+  'use strict';
+  const page = document.documentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
+
+  /* 이어지는 장면들. 화면 순서대로 */
+  const scenes = [...document.querySelectorAll('.scene[data-scene]')].map((el) => {
+    const stage = el.querySelector('.stage');
+    const depth = document.createElement('i');
+    depth.className = 'depth';
+    depth.setAttribute('aria-hidden', 'true');
+    stage.append(depth);
+    return { el, stage, depth, pane: stage.querySelector('.pane'), view: stage.querySelector('.view'), n: Number(el.dataset.scene), rings: {}, now: { in: 1, hold: 0, out: 0, active: false } };
+  });
+  const others = [];                    // 붙지 않는 장면(11번 등)도 진행률은 받을 수 있다
+  const readers = new Map();            // 장면 → 진행률을 받는 함수들
+  let W = 0;
+  let H = 0;
+  let shown = scrollY;
+  let last = 0;
+  let frame = 0;
+  let front = null;
+
+  /* ---------- 자리 재기 ---------- */
+  const length = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
+  /* data-enter="중심x 중심y 가로반지름 세로반지름 기울기". 그림 상자의 %이고 반지름은 둘 다 너비의 % */
+  const ring = (scene, side) => {
+    const spot = scene.rings[side]?.();
+    if (spot) return spot;
+    const { el, view } = scene;
+    const art = view ? getComputedStyle(view).getPropertyValue('--art').trim() : '';
+    const pick = (name) => el.getAttribute(`data-${name}${art ? `-${art}` : ''}`);
+    const text = pick(side) ?? pick('ring');
+    if (!text || !view) return { x: W / 2, y: H / 2, rx: H * 0.12, ry: H * 0.12, tilt: 0 };
+    const [x, y, rx, ry = rx, tilt = 0] = text.split(' ').map(Number);
+    const wide = view.offsetWidth;
+    return { x: view.offsetLeft + x / 100 * wide, y: view.offsetTop + y / 100 * view.offsetHeight, rx: rx / 100 * wide, ry: ry / 100 * wide, tilt: tilt * Math.PI / 180 };
+  };
+  const measure = () => {
+    if (!scenes.length) return;
+    page.classList.toggle('staged', !calm.matches);
+    W = scenes[0].stage.offsetWidth;
+    H = scenes[0].stage.offsetHeight;
+    [...scenes, ...others].forEach((scene) => {
+      const { top, height } = scene.el.getBoundingClientRect();
+      scene.top = top + scrollY;
+      scene.height = height;
+      if (!scene.stage || calm.matches) return;
+      scene.in = length(scene.el, '--in') * H;
+      scene.hold = length(scene.el, '--hold') * H;
+      scene.out = length(scene.el, '--out') * H;
+      scene.art = null;
+    });
+    ask();
+  };
+
+  /* ---------- 진행률 ---------- */
+  const progress = (scene, y) => {
+    if (scene.stage && !calm.matches) {
+      const at = y - scene.top;
+      return {
+        in: scene.in ? clamp(at / scene.in) : 1,
+        hold: scene.hold ? clamp((at - scene.in) / scene.hold) : 0,
+        out: scene.out ? clamp((at - scene.in - scene.hold) / scene.out) : 0,
+        active: at > 0 - (scene.in ? 0 : H) && at < scene.in + scene.hold + scene.out + (scene.out ? 0 : H)
+      };
+    }
+    const view = innerHeight;
+    const inside = clamp((y + view - scene.top) / Math.min(view, scene.height || view));
+    return {
+      in: inside,
+      hold: clamp((y - scene.top) / Math.max(1, scene.height - view)),
+      out: clamp((y - scene.top - scene.height + view) / view),
+      active: inside > 0 && y < scene.top + scene.height
+    };
+  };
+
+  /* 한 장면에서 오류가 나도 나머지 장면과 스크롤은 멈추지 않는다 */
+  const tell = (scene) => readers.get(scene.el)?.forEach((read) => {
+    try { read(scene.now); } catch (error) { console.error(`장면 ${scene.n}`, error); }
+  });
+  const paint = (scene, next) => {
+    const before = scene.now;
+    if (next.in === before.in && next.hold === before.hold && next.out === before.out && next.active === before.active && scene.drawn) return;
+    scene.now = next;
+    scene.drawn = true;
+    if (scene.stage) {
+      const { style } = scene.el;
+      style.setProperty('--i', next.in.toFixed(4));
+      style.setProperty('--h', next.hold.toFixed(4));
+      style.setProperty('--o', next.out.toFixed(4));
+    }
+    tell(scene);
+  };
+
+  const update = (y) => {
+    [...scenes, ...others].forEach((scene) => paint(scene, progress(scene, y)));
+    if (calm.matches) return;
+    const busy = new Set();
+    scenes.forEach((scene, index) => {
+      const next = scenes[index + 1];
+      const t = scene.now.out;
+      if (!next) return;
+      if (t <= 0 || t >= 1) { Site.film.clear(scene, next); return; }
+      if (Site.film.draw(scene, next, t)) {
+        [scene, next].forEach(Site.portal.clear);
+        busy.add(scene).add(next);
+        return;
+      }
+      const from = ring(scene, 'exit');
+      const to = ring(next, 'enter');
+      /* data-leave="out"은 반대로, 지금 장면이 다음 장면의 ㅇ 안으로 작아지며 빠져나온다 */
+      if (scene.el.dataset.leave === 'out') Site.portal.draw(next, scene, to, from, 1 - t, W, H);
+      else Site.portal.draw(scene, next, from, to, t, W, H);
+      busy.add(scene).add(next);
+    });
+    scenes.forEach((scene, index) => {
+      if (!busy.has(scene)) Site.portal.clear(scene);
+      const early = index > 0 && scene.now.in <= 0;
+      const gone = index < scenes.length - 1 && scene.now.out >= 1;
+      scene.stage.classList.toggle('wait', early || gone || Site.film.hides(scene));
+    });
+    const now = [...scenes].reverse().find(({ now: { in: inside } }) => inside > 0.5) ?? scenes[0];
+    if (now !== front && y < scenes.at(-1).top + scenes.at(-1).height) {
+      front = now;
+      Site.tell('scene', { n: now.n, el: now.el });
+    }
+  };
+
+  /* 휠이 한 칸씩 튀어도 부드럽게 따라간다. 멀리 건너뛸 때는 바로 맞춘다 */
+  const tick = (time) => {
+    const gap = Math.min(0.05, (time - last) / 1000 || 0.016);
+    last = time;
+    const far = scrollY - shown;
+    shown = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? scrollY : shown + far * (1 - Math.exp(-gap * 13));
+    update(shown);
+    frame = shown === scrollY ? 0 : requestAnimationFrame(tick);
+  };
+  const ask = () => {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  };
+
+  /* ---------- 밖에서 쓰는 것 ---------- */
+  const find = (el) => scenes.find((scene) => scene.el === el) ?? scenes.find((scene) => el.contains(scene.el));
+  const top = (el) => {
+    const scene = find(el);
+    const place = (scene?.el ?? el).getBoundingClientRect().top + scrollY;
+    return Math.round(place + (scene?.in && !calm.matches ? scene.in + Math.min(scene.hold * 0.04, 24) : 0));
+  };
+  /* 메뉴로 가는 중(going)에는 돋보기처럼 스스로 멈추는 장면이 붙잡지 않는다.
+     도착한 뒤 위쪽 장면의 길이가 바뀌면(늦게 온 저장소 목록 등) 손대기 전까지는 그 자리를 지킨다 */
+  let going = null;
+  let home = null;
+  let idle = 0;
+  const arrive = () => { home = going ?? home; going = null; };
+  const letGo = () => { going = null; home = null; };
+  const leave = (el) => { going = el; home = null; };
+  const go = (el) => {
+    leave(el);
+    scrollTo({ top: top(el), behavior: calm.matches ? 'auto' : 'smooth' });
+  };
+  const stay = () => {
+    if (!home || going) return;
+    const lowest = page.scrollHeight - innerHeight;
+    const away = Math.min(top(home), lowest) - scrollY;
+    if (Math.abs(away) > 2) scrollTo({ top: scrollY + away, behavior: 'instant' });
+  };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((name) => addEventListener(name, letGo, { passive: true, capture: true }));
+  document.addEventListener('click', (event) => {   // 메뉴와 본문의 # 링크. 스크롤은 features/scroll.js가 한다
+    const id = event.target.closest?.('a[href^="#"]')?.hash.slice(1);
+    const el = id && document.getElementById(id);
+    if (el) leave(el);
+  });
+  if ('onscrollend' in window) addEventListener('scrollend', arrive);
+  else addEventListener('scroll', () => { clearTimeout(idle); idle = setTimeout(arrive, 300); }, { passive: true });
+  const add = (el, read) => {
+    if (!scenes.some((scene) => scene.el === el) && !others.some((scene) => scene.el === el)) {
+      others.push({ el, now: {}, n: Number(el.dataset.scene) || 0 });
+      measure();
+    }
+    readers.set(el, [...(readers.get(el) ?? []), read]);
+    const scene = [...scenes, ...others].find((one) => one.el === el);
+    read(scene.now);
+  };
+  /* 그림 상자가 없는 장면(6, 9번)은 ㅇ의 자리를 직접 알려 준다 */
+  const setRing = (el, side, read) => { if (read) find(el).rings[side] = read; else delete find(el).rings[side]; };
+
+  /* 세 화면 앞까지 왔을 때 한 번만 준비한다. 무거운 그림과 WebGL을 처음부터 받지 않게 한다 */
+  const near = (el, ready) => new IntersectionObserver((seen, watcher) => {
+    if (!seen.some(({ isIntersecting }) => isIntersecting)) return;
+    watcher.disconnect();
+    ready();
+  }, { rootMargin: '300% 0px' }).observe(el);
+
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', measure);
+  calm.addEventListener('change', () => { scenes.forEach(Site.portal.clear); scenes.forEach(({ stage }) => stage.classList.remove('wait')); measure(); });
+  /* 키보드로 다른 장면의 버튼에 닿으면 그 장면으로 간다 */
+  document.addEventListener('focusin', ({ target }) => {
+    const scene = scenes.find(({ stage }) => stage.contains(target));
+    if (scene && !calm.matches && (scene.now.in < 1 || scene.now.out > 0) && target.matches(':focus-visible')) go(scene.el);
+  });
+  new ResizeObserver(() => { measure(); stay(); }).observe(document.querySelector('main'));
+
+  /* 캔버스에 글자를 그릴 때도 css/fonts.css의 글꼴을 쓴다 */
+  Site.font = getComputedStyle(page).getPropertyValue('--font').trim();
+
+  Site.stage = { add, near, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); } };
+  measure();
+  update(scrollY);
+  /* 주소에 #장면이 있으면 그 자리에서 시작한다 */
+  if (location.hash.length > 1) {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) requestAnimationFrame(() => scrollTo({ top: top(target), behavior: 'instant' }));
+  }
+})();

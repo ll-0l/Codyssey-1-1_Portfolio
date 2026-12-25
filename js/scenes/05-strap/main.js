@@ -1,0 +1,173 @@
+/* 5번 지하철 손잡이. 스크롤하면 손잡이가 내려오고, 손으로 끌어 내려도 된다. 다 내려오면 문장이 나온다.
+   누르기, 끌기 → 내려간 정도(pull) → 손잡이와 그림자, 문장 */
+(() => {
+  'use strict';
+  const scene = document.getElementById('scene-5');
+  if (!scene) return;
+  const view = scene.querySelector('.view');
+  const page = document.documentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const SCROLL = { from: 0.12, to: 0.5 };   // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 손잡이를 내리나
+  const ENOUGH = 0.45;                      // 이만큼 끌고 놓으면 끝까지 내려간다
+
+  const motion = Site.strap.motion();
+  let now = { in: 0, hold: 0, out: 0, active: false };
+  let live = null;                          // 지금 쓰는 겹 그림
+  let form = '';
+  let pulled = false;                       // 손으로 끝까지 내렸는지
+  let drag = null;                          // { from, start }
+  let waiting = 1;                          // 기다리는 손(1)과 쥐려는 손(0) 사이
+  let frame = 0;
+  let last = 0;
+
+  const unit = () => live.box.clientWidth / live.size[0];
+  const byScroll = () => smooth(clamp((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from)));
+  const aim = () => {
+    if (drag) return;
+    motion.pull.to = Math.max(now.out > 0 ? 1 : byScroll(), pulled ? 1 : 0);
+  };
+
+  /* ---------- 그리기 ---------- */
+  const paint = (time) => {
+    const pull = motion.pull.value;
+    const pose = { pull, roll: motion.roll.value, tilt: motion.tilt };
+    live.hung(pose);
+    live.draw({ ...pose, wait: waiting, time, dark: page.dataset.theme === 'dark' });
+    scene.style.setProperty('--pull', clamp(pull).toFixed(3));
+    live.grip.setAttribute('aria-pressed', String(pull > 0.97));
+  };
+  const tick = (stamp) => {
+    const gap = Math.min(0.05, (stamp - last) / 1000 || 0.016);
+    last = stamp;
+    motion.tick(gap, Boolean(drag));
+    const want = motion.pull.value > 0.015 || drag ? 0 : 1;
+    waiting = clamp(waiting + Math.sign(want - waiting) * gap / 0.18);
+    paint(stamp / 1000);
+    /* 이음 도중에 손잡이가 움직이면 ㅇ의 자리도 함께 옮긴다 */
+    if (motion.pull.value !== motion.pull.to && (now.in < 1 || now.out > 0)) Site.stage.redraw();
+    const seen = now.active && now.in > 0.05 && now.out < 1;
+    frame = live && seen ? requestAnimationFrame(tick) : 0;
+  };
+  const wake = () => {
+    if (frame || !live) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  };
+
+  /* ---------- 스크롤 ---------- */
+  Site.stage.add(scene, (next) => {
+    now = next;
+    if (next.in < 1) { pulled = false; drag = null; }   // 앞 장면으로 돌아갈 때는 손잡이가 먼저 올라간다
+    aim();
+    /* 멀리 건너뛰어 왔을 때는 기다리지 않고 제자리에 둔다 */
+    if (next.out > 0 || next.in < 0.05) Object.assign(motion.pull, { value: motion.pull.to, pace: 0 });
+    if (next.in === 1 && next.out === 0 && next.active) motion.start();
+    if (next.active) wake();
+  });
+  const place = () => {
+    const [W, H] = live ? live.size : [100, 100];
+    const [x, y, inner] = live ? live.ring : [];
+    const wide = view.offsetWidth;
+    return { x: view.offsetLeft + x / W * wide, y: view.offsetTop + (y + clamp(motion.pull.value) * live.drop) / H * view.offsetHeight, rx: inner / W * wide, ry: inner / W * wide, tilt: 0 };
+  };
+
+  /* ---------- 손 ---------- */
+  const spot = ({ clientX, clientY }) => {
+    const box = live.box.getBoundingClientRect();
+    const k = box.width / live.size[0];
+    return { x: (clientX - box.left) / k, y: (clientY - box.top) / k };
+  };
+  const follow = (event) => {
+    const { x, y } = spot(event);
+    const [cx, cy] = live.ring;
+    const centre = cy + motion.pull.value * live.drop;
+    /* 고리 아래가 커서를 따라온다: 옆으로 46px(1600 화면)에 약 3.5도, 위아래 10px에 앞뒤 약 5도 */
+    motion.roll.to = clamp(-Math.atan2(x - cx, 940) * 180 / Math.PI, -8, 8);
+    motion.pitch.to = drag ? 0 : clamp((y - centre) / 12.5 * 5, -9, 9) * 0.6;
+  };
+  const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
+  const grab = (y) => { drag = { from: y, start: motion.pull.value }; scene.classList.add('held'); wake(); };
+  const move = (y) => {
+    const want = drag.start + (y - drag.from) / live.drop;
+    /* 끝에서는 고무줄처럼 조금만 더 간다 */
+    motion.pull.to = want > 1 ? 1 + (want - 1) * 0.12 : want < 0 ? want * 0.12 : want;
+  };
+  const drop = () => {
+    if (!drag) return;
+    drag = null;
+    scene.classList.remove('held');
+    pulled = motion.pull.value > ENOUGH;
+    rest();
+    aim();
+    wake();
+  };
+  const listen = ({ grip }) => {
+    grip.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      if (drag) move(spot(event).y);
+      follow(event);
+      wake();
+    });
+    grip.addEventListener('pointerleave', () => { if (!drag) rest(); });
+    grip.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch' || event.button) return;
+      grip.setPointerCapture(event.pointerId);
+      grab(spot(event).y);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((name) => grip.addEventListener(name, drop));
+
+    /* 손가락: 아래로 끌면 손잡이가, 위로 쓸면 화면이 움직인다 */
+    let first = null;
+    grip.addEventListener('touchstart', (event) => { first = event.touches.length === 1 ? spot(event.touches[0]) : null; }, { passive: true });
+    grip.addEventListener('touchmove', (event) => {
+      if (!first) return;
+      const at = spot(event.touches[0]);
+      if (!drag) {
+        if (at.y <= first.y || motion.pull.value > 0.97 || !event.cancelable) { first = null; return; }
+        grab(first.y);
+      }
+      event.preventDefault();
+      move(at.y);
+      motion.roll.to = clamp(-Math.atan2(at.x - first.x, 940) * 180 / Math.PI, -6, 6);
+    }, { passive: false });
+    ['touchend', 'touchcancel'].forEach((name) => grip.addEventListener(name, () => { first = null; drop(); }));
+
+    /* 키보드: 엔터나 스페이스로 내리고 올린다 */
+    grip.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      pulled = !pulled;
+      aim();
+      wake();
+    });
+  };
+
+  /* ---------- 불러오기: 앞 장면쯤 왔을 때 한 번 ---------- */
+  const shape = () => (getComputedStyle(view).getPropertyValue('--art').trim() === 'tall' ? 'phone' : 'desktop');
+  const load = async () => {
+    const want = shape();
+    if (calm.matches || form === want) return;
+    form = want;
+    const next = await Site.strap.build(want).catch((error) => { console.error(error); return null; });
+    if (form !== want) return;              // 기다리는 동안 화면이 돌아갔다
+    live?.box.remove();
+    live = next;
+    scene.classList.toggle('live', Boolean(live));
+    ['enter', 'exit'].forEach((side) => Site.stage.setRing(scene, side, live ? place : null));
+    if (!live) return;
+    view.append(live.box);
+    listen(live);
+    aim();
+    Object.assign(motion.pull, { value: motion.pull.to, pace: 0 });
+    paint(0);
+    Site.stage.redraw();
+    wake();
+  };
+  const near = (n) => { if (n >= 3 && n <= 7) load(); };
+  document.addEventListener('site:scene', ({ detail }) => near(detail.n));
+  addEventListener('resize', () => { if (form) { load(); wake(); } });
+  new MutationObserver(wake).observe(page, { attributes: true, attributeFilter: ['data-theme'] });
+  if (now.active) load();
+})();

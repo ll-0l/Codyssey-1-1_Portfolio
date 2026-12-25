@@ -1,0 +1,154 @@
+/* WEB-001 공용 부품 v03: 낮밤 토글, 버튼, 아이콘. 순수 CSS. 다른 장면은 이 파일과 img/, icons/ 를 함께 가져다 쓴다.
+   원리 하나: 모든 부품은 옛 동화책 표지다. 천을 씌운 두꺼운 종이에 글자와 아이콘을 눌러 찍었다. 판과 아이콘은 Blender 에서 장면과 같은 빛으로 찍은 그림이다.
+   낮밤은 <html data-theme="light|dark"> 로 갈린다(day|night 도 됨).
+   빛의 방향: 대부분의 장면은 해가 오른쪽 위에 있다. 왼쪽 위인 장면(10, 11번)은 바깥 상자에 data-light="left" 를 붙이면 그림자가 맞는다. */
+
+@property --ui-f{syntax:"<integer>";inherits:true;initial-value:0}
+
+:root,[data-light="right"]{--ui-d-btn:url(../img/btn-cream-day-r.webp);--ui-n-btn:url(../img/btn-cream-night-r.webp);--ui-dc-btn:#efe1c9;--ui-nc-btn:#3f3769;--ui-d-first:url(../img/btn-yellow-day-r.webp);--ui-n-first:url(../img/btn-yellow-night-r.webp);--ui-dc-first:#e4b874;--ui-nc-first:#d39c5b;--ui-d-nav:url(../img/nav-day-r.webp);--ui-n-nav:url(../img/nav-night-r.webp);--ui-dc-nav:#f4e7ce;--ui-nc-nav:#3f3769;--ui-d-sel:url(../img/sel-day-r.webp);--ui-n-sel:url(../img/sel-night-r.webp);--ui-dc-sel:#e7bb74;--ui-nc-sel:#d79f5c;--ui-d-small:url(../img/small-cream-day-r.webp);--ui-n-small:url(../img/small-cream-night-r.webp);--ui-dc-small:#f0e2ca;--ui-nc-small:#3f3769;--ui-d-small1:url(../img/small-yellow-day-r.webp);--ui-n-small1:url(../img/small-yellow-night-r.webp);--ui-dc-small1:#e5b974;--ui-nc-small1:#d49c5b;--ui-d-on:url(../img/small-navy-day-r.webp);--ui-n-on:url(../img/small-navy-night-r.webp);--ui-dc-on:#474271;--ui-nc-on:#d39c5b;--ui-d-round:url(../img/round-day-r.webp);--ui-n-round:url(../img/round-night-r.webp);--ui-dc-round:#f2e4cc;--ui-nc-round:#3e3768;--ui-d-roundl:url(../img/round-l-day-r.webp);--ui-n-roundl:url(../img/round-l-night-r.webp);--ui-dc-roundl:#efe1ca;--ui-nc-roundl:#3e3768;--ui-d-rounds:url(../img/round-s-day-r.webp);--ui-n-rounds:url(../img/round-s-night-r.webp);--ui-dc-rounds:#eee1c9;--ui-nc-rounds:#3e3668;--ui-d-tservice:url(../img/tag-service-day-r.webp);--ui-n-tservice:url(../img/tag-service-night-r.webp);--ui-dc-tservice:#b3c7d3;--ui-nc-tservice:#475383;--ui-d-tuxui:url(../img/tag-uxui-day-r.webp);--ui-n-tuxui:url(../img/tag-uxui-night-r.webp);--ui-dc-tuxui:#cab9d5;--ui-nc-tuxui:#5b4581;--ui-d-tteam:url(../img/tag-team-day-r.webp);--ui-n-tteam:url(../img/tag-team-night-r.webp);--ui-dc-tteam:#e4b874;--ui-nc-tteam:#d49c5b;--ui-d-tpersonal:url(../img/tag-personal-day-r.webp);--ui-n-tpersonal:url(../img/tag-personal-night-r.webp);--ui-dc-tpersonal:#e3aca5;--ui-nc-tpersonal:#7b4462;--ui-d-icons:url(../img/icons-day-r.webp);--ui-n-icons:url(../img/icons-night-r.webp);--ui-bead:url(../img/bead-r.webp);--ui-cloth-d:url(../img/cloth-day-r.webp);--ui-cloth-n:url(../img/cloth-night-r.webp);--ui-sun:url(../img/toggle-r.webp);--ui-lx:-1}
+[data-light="left"]{--ui-d-btn:url(../img/btn-cream-day-l.webp);--ui-n-btn:url(../img/btn-cream-night-l.webp);--ui-dc-btn:#efe2ca;--ui-nc-btn:#3f3769;--ui-d-first:url(../img/btn-yellow-day-l.webp);--ui-n-first:url(../img/btn-yellow-night-l.webp);--ui-dc-first:#e4b773;--ui-nc-first:#d39c5b;--ui-d-nav:url(../img/nav-day-l.webp);--ui-n-nav:url(../img/nav-night-l.webp);--ui-dc-nav:#f0e2ca;--ui-nc-nav:#3f3768;--ui-d-sel:url(../img/sel-day-l.webp);--ui-n-sel:url(../img/sel-night-l.webp);--ui-dc-sel:#e7bb74;--ui-nc-sel:#d79f5c;--ui-d-small:url(../img/small-cream-day-l.webp);--ui-n-small:url(../img/small-cream-night-l.webp);--ui-dc-small:#efe1c9;--ui-nc-small:#3e3768;--ui-d-small1:url(../img/small-yellow-day-l.webp);--ui-n-small1:url(../img/small-yellow-night-l.webp);--ui-dc-small1:#e7ba75;--ui-nc-small1:#d49c5c;--ui-d-on:url(../img/small-navy-day-l.webp);--ui-n-on:url(../img/small-navy-night-l.webp);--ui-dc-on:#474271;--ui-nc-on:#d39c5b;--ui-d-round:url(../img/round-day-l.webp);--ui-n-round:url(../img/round-night-l.webp);--ui-dc-round:#f8ebd2;--ui-nc-round:#3f3769;--ui-d-roundl:url(../img/round-l-day-l.webp);--ui-n-roundl:url(../img/round-l-night-l.webp);--ui-dc-roundl:#f4e7ce;--ui-nc-roundl:#3e3768;--ui-d-rounds:url(../img/round-s-day-l.webp);--ui-n-rounds:url(../img/round-s-night-l.webp);--ui-dc-rounds:#eee0c9;--ui-nc-rounds:#3e3668;--ui-d-tservice:url(../img/tag-service-day-l.webp);--ui-n-tservice:url(../img/tag-service-night-l.webp);--ui-dc-tservice:#b3c7d3;--ui-nc-tservice:#475383;--ui-d-tuxui:url(../img/tag-uxui-day-l.webp);--ui-n-tuxui:url(../img/tag-uxui-night-l.webp);--ui-dc-tuxui:#c9b8d5;--ui-nc-tuxui:#5a4581;--ui-d-tteam:url(../img/tag-team-day-l.webp);--ui-n-tteam:url(../img/tag-team-night-l.webp);--ui-dc-tteam:#e5b874;--ui-nc-tteam:#d49c5c;--ui-d-tpersonal:url(../img/tag-personal-day-l.webp);--ui-n-tpersonal:url(../img/tag-personal-night-l.webp);--ui-dc-tpersonal:#e3ada5;--ui-nc-tpersonal:#7b4462;--ui-d-icons:url(../img/icons-day-l.webp);--ui-n-icons:url(../img/icons-night-l.webp);--ui-bead:url(../img/bead-l.webp);--ui-cloth-d:url(../img/cloth-day-l.webp);--ui-cloth-n:url(../img/cloth-night-l.webp);--ui-sun:url(../img/toggle-l.webp);--ui-lx:1}
+
+:root{
+  --ui-ink:#272250;            /* 천에 스민 남색 잉크. 버튼 글자 */
+  --ui-first-ink:#272250;
+  --ui-text:#1d1a4d;           /* 판 없이 배경에 바로 놓이는 글자 */
+  --ui-hi:rgba(255,250,232,.85);--ui-lo:rgba(60,34,60,.34); /* 눌린 자리의 밝은 턱과 그늘진 턱 */
+  --ui-cast:rgba(74,20,70,.38); /* 화면 CSS 가 카드의 그림자 색으로 쓴다 */
+  --ui-focus:#1d1a4d;--ui-focus-gap:#fff6ea;
+  --ui-ease:cubic-bezier(.2,.7,.2,1);--ui-day:1;--ui-night:0;
+}
+:root:is([data-theme="dark"],[data-theme="night"]){
+  --ui-ink:#f5cf98;--ui-text:#fff1dc;--ui-hi:rgba(150,156,226,.42);--ui-lo:rgba(8,6,40,.80);
+  --ui-cast:rgba(6,3,32,.62);
+  --ui-focus:#ffd79c;--ui-focus-gap:#120f3a;--ui-f:27;--ui-day:0;--ui-night:1;
+}
+/* 글자를 눌러 찍은 턱. 빛이 드는 쪽 벽은 그늘지고 반대쪽 턱은 밝다 */
+.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-tag,.ui-print{--ui-lip:calc(var(--ui-lx)*.6px) .8px .3px var(--ui-hi),calc(var(--ui-lx)*-.4px) -.5px .4px var(--ui-lo)}
+
+/* ---------- 공통 ---------- */
+.ui-btn,.ui-round,.ui-toggle,.ui-chip,.ui-pills button,.ui-pills a,.ui-bead,.ui-link{
+  position:relative;box-sizing:border-box;margin:0;border:0;padding:0;background:none;color:inherit;cursor:pointer;
+  font-family:var(--font,"NanumSquareRound",system-ui,sans-serif);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-tag,.ui-bead{isolation:isolate}
+/* 판: ::before 는 낮, ::after 는 밤. 낮밤이 바뀔 때 두 그림이 겹쳐 넘어간다 */
+:is(.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-tag,.ui-sun)::before,:is(.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-tag,.ui-sun)::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--ui-day);transition:opacity .8s,filter .25s;
+  border-style:solid;border-color:transparent;border-width:0;border-image:var(--pd) var(--cut) fill/var(--cap)/var(--pad) repeat stretch;
+  border-radius:inherit;box-sizing:border-box;padding:2px;background:var(--cd) content-box}  /* 바닥색은 그림 세 조각 사이의 머리카락 같은 틈을 메운다 */
+:is(.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-tag,.ui-sun)::after{opacity:var(--ui-night);border-image-source:var(--pn);background-color:var(--cn)}
+/* 키보드 초점: 모든 부품이 같은 두 겹 고리. 어떤 배경에서도 한 겹은 보인다 */
+.ui-btn:focus-visible,.ui-round:focus-visible,.ui-toggle:focus-visible,.ui-chip:focus-visible,.ui-pills button:focus-visible,.ui-pills a:focus-visible,.ui-bead:focus-visible,.ui-link:focus-visible{
+  outline:3px solid var(--ui-focus);outline-offset:3px;box-shadow:0 0 0 3px var(--ui-focus-gap),0 0 0 8px var(--ui-focus-gap)}
+/* 화면 CSS 의 :focus-visible{border-radius} 가 둥근 모양을 덮지 않게 */
+.ui-btn:focus-visible,.ui-toggle:focus-visible,.ui-chip:focus-visible,.ui-pills button:focus-visible,.ui-pills a:focus-visible{border-radius:99px}.ui-round:focus-visible,.ui-bead:focus-visible{border-radius:50%}
+
+/* ---------- 아이콘 ---------- 버튼 안에서는 천에 눌러 찍은 그림, 글자 옆에서는 글자색 그대로 */
+.ui-icon{--s:var(--icon,22px);position:relative;display:inline-block;flex:none;width:var(--s);height:var(--s);background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;forced-color-adjust:none}
+.i-right{--i:url(../icons/right.svg)}.i-left{--i:url(../icons/left.svg)}.i-up{--i:url(../icons/up.svg)}.i-down{--i:url(../icons/down.svg)}.i-out{--i:url(../icons/out.svg)}
+.i-menu{--i:url(../icons/menu.svg)}.i-close{--i:url(../icons/close.svg)}.i-sun{--i:url(../icons/sun.svg)}.i-moon{--i:url(../icons/moon.svg)}
+.i-download{--i:url(../icons/download.svg)}.i-play{--i:url(../icons/play.svg)}.i-stop{--i:url(../icons/stop.svg)}.i-eject{--i:url(../icons/eject.svg)}
+.i-mix{--i:url(../icons/mix.svg)}.i-shuffle{--i:url(../icons/shuffle.svg)}.i-mail{--i:url(../icons/mail.svg)}.i-copy{--i:url(../icons/copy.svg)}.i-check{--i:url(../icons/check.svg)}
+.i-retry{--i:url(../icons/retry.svg)}.i-one{--i:url(../icons/one.svg)}.i-all{--i:url(../icons/all.svg)}.i-reel{--i:url(../icons/reel.svg)}.i-cassette{--i:url(../icons/cassette.svg)}
+.i-right{--c:0;--r:0}.i-left{--c:1;--r:0}.i-up{--c:2;--r:0}.i-down{--c:3;--r:0}.i-out{--c:4;--r:0}.i-menu{--c:5;--r:0}.i-close{--c:0;--r:1}.i-sun{--c:1;--r:1}.i-moon{--c:2;--r:1}.i-download{--c:3;--r:1}.i-play{--c:4;--r:1}.i-stop{--c:5;--r:1}.i-eject{--c:0;--r:2}.i-mix{--c:1;--r:2}.i-shuffle{--c:2;--r:2}.i-mail{--c:3;--r:2}.i-copy{--c:4;--r:2}.i-check{--c:5;--r:2}.i-retry{--c:0;--r:3}.i-one{--c:1;--r:3}.i-all{--c:2;--r:3}.i-reel{--c:3;--r:3}.i-cassette{--c:4;--r:3}
+:is(.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-print) .ui-icon{background:none;-webkit-mask:none;mask:none;filter:drop-shadow(calc(var(--ui-lx)*.5px) .7px .2px var(--ui-hi))}
+:is(.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-print) .ui-icon::before,:is(.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-print) .ui-icon::after{content:"";position:absolute;inset:0;opacity:var(--ui-day);transition:opacity .8s;background:var(--ui-d-icons) calc(var(--s)*(-.25 - 1.5*var(--c)))  calc(var(--s)*(-.25 - 1.5*var(--r)))/calc(var(--s)*9) calc(var(--s)*6) no-repeat}
+:is(.ui-btn,.ui-round,.ui-chip,.ui-pills,.ui-print) .ui-icon::after{opacity:var(--ui-night);background-image:var(--ui-n-icons)}
+:is(.first,[aria-pressed="true"],[aria-current])>.ui-icon{--ui-n-icons:var(--ui-d-icons)}  /* 밤에도 노란 천 위에서는 남색 잉크 */
+
+/* ---------- 낮밤 토글 ----------
+   <button class="ui-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드"></button>
+   책 표지에 눌러 낸 홈을 해가 굴러가며 지나간 자리에 글자를 찍는다. 다 구르면 달의 얼굴이 나온다. 28칸 그림. 크기는 --ui-toggle 하나로 바꾼다(높이. 기본 42px) */
+.ui-toggle{--t:calc(var(--ui-toggle,42px)/42);display:inline-block;flex:none;vertical-align:middle;width:calc(var(--t)*92);height:calc(var(--t)*42);border-radius:99px}
+.ui-toggle::before{content:"";position:absolute;left:calc(var(--t)*-8);top:calc(var(--t)*-7);width:calc(var(--t)*108);height:calc(var(--t)*56);
+  background:var(--ui-sun) 0 calc(var(--ui-f)*var(--t)*-56)/100% auto no-repeat;transition:--ui-f .85s cubic-bezier(.5,.02,.22,1)}
+.ui-toggle::after{content:"";position:absolute;inset:min(0px,calc((var(--t)*42 - 48px)/2)) -4px;border-radius:99px}  /* 손가락 자리 48px */
+.ui-toggle:active::before{transform:scale(.98)}
+
+/* ---------- 첫째, 둘째 버튼 ----------
+   <button class="ui-btn first" type="button"><i class="ui-icon i-download" aria-hidden="true"></i>Download</button> */
+.ui-btn{--h:56px;--pd:var(--ui-d-btn);--pn:var(--ui-n-btn);--cd:var(--ui-dc-btn);--cn:var(--ui-nc-btn);--cut:125 162;--cap:41.67px 54px;--pad:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:120px;min-height:var(--h);padding:0 calc(var(--h)*.5);border-radius:99px;
+  font-weight:800;font-size:17px;line-height:24px;letter-spacing:0;color:var(--ui-ink);text-shadow:var(--ui-lip);transition:transform .25s var(--ui-ease),color .8s}
+.ui-btn.first{--pd:var(--ui-d-first);--pn:var(--ui-n-first);--cd:var(--ui-dc-first);--cn:var(--ui-nc-first);color:var(--ui-first-ink);--ui-hi:rgba(255,240,200,.75);--ui-lo:rgba(70,34,40,.34)}
+.ui-btn.small{--h:44px;--pd:var(--ui-d-small);--pn:var(--ui-n-small);--cd:var(--ui-dc-small);--cn:var(--ui-nc-small);--cut:107 150;--cap:35.67px 50px;font:800 15px/24px var(--font,"NanumSquareRound",system-ui,sans-serif);letter-spacing:0;min-width:0;gap:7px;padding:0 20px;--icon:19px}
+.ui-btn.small.first{--pd:var(--ui-d-small1);--pn:var(--ui-n-small1);--cd:var(--ui-dc-small1);--cn:var(--ui-nc-small1)}
+.ui-btn.wide{display:flex;width:100%}
+@media(hover:hover){.ui-btn:hover{transform:translateY(-1px)}:is(.ui-btn,.ui-round,.ui-chip):hover::before,:is(.ui-btn,.ui-round,.ui-chip):hover::after{filter:brightness(1.05)}}
+.ui-btn:active{transform:translateY(1px) scale(.985);transition-duration:.12s}
+:is(.ui-btn,.ui-round,.ui-chip):active::before,:is(.ui-btn,.ui-round,.ui-chip):active::after{filter:brightness(.95)}
+
+/* ---------- 아이콘 버튼 ----------
+   <button class="ui-round" type="button" aria-label="다음"><i class="ui-icon i-right" aria-hidden="true"></i></button> */
+.ui-round{--d:56px;--icon:calc(var(--d)*.43);--pd:var(--ui-d-round);--pn:var(--ui-n-round);--cd:var(--ui-dc-round);--cn:var(--ui-nc-round);--cut:125;--cap:41.67px;--pad:14px;display:inline-grid;place-items:center;flex:none;width:var(--d);height:var(--d);border-radius:50%;color:var(--ui-ink);transition:transform .25s var(--ui-ease)}
+.ui-round.small{--d:44px;--pd:var(--ui-d-rounds);--pn:var(--ui-n-rounds);--cd:var(--ui-dc-rounds);--cn:var(--ui-nc-rounds);--cut:107;--cap:35.67px}.ui-round.large{--d:64px;--pd:var(--ui-d-roundl);--pn:var(--ui-n-roundl);--cd:var(--ui-dc-roundl);--cn:var(--ui-nc-roundl);--cut:137;--cap:45.67px}
+@media(hover:hover){.ui-round:hover{transform:translateY(-1px)}}
+.ui-round:active{transform:scale(.96)}
+
+/* 메뉴를 열고 닫는 단추: 반달 두 개가 돌아 X가 된다
+   <button class="ui-round" type="button" aria-expanded="false" aria-label="메뉴"><span class="ui-bars" aria-hidden="true"><i></i><i></i></span></button> */
+.ui-bars{--w:calc(var(--d)*.46);position:relative;width:var(--w);height:var(--w)}
+.ui-bars i{position:absolute;left:0;right:0;height:19%;background:var(--ui-ink);box-shadow:var(--ui-lip);transition:transform .5s cubic-bezier(.3,1.2,.4,1),border-radius .3s}
+.ui-bars i:first-child{top:20%;border-radius:50% 50% 12% 12%/100% 100% 14% 14%}
+.ui-bars i:last-child{bottom:20%;border-radius:12% 12% 50% 50%/14% 14% 100% 100%}
+[aria-expanded="true"]>.ui-bars i:first-child{transform:translateY(108%) rotate(45deg)}
+[aria-expanded="true"]>.ui-bars i:last-child{transform:translateY(-108%) rotate(-45deg)}
+
+
+/* ---------- 거르기: 책 표지 띠. 고른 칸은 한 번 더 눌린 노란 천이고, 그 눌린 자리가 고른 칸으로 미끄러진다 ----------
+   <div class="ui-pills" role="group" aria-label="작품 거르기"><button type="button" aria-pressed="true">All</button>…</div>
+   class="ui-pills soft" 는 꾸미기 도구처럼 뒤로 물러나야 하는 묶음. fill 을 더하면 너비를 꽉 채운다 */
+.ui-pills{--seg:44px;--pd:var(--ui-d-nav);--pn:var(--ui-n-nav);--cd:var(--ui-dc-nav);--cn:var(--ui-nc-nav);--cut:122 160;--cap:40.67px 53.33px;--pad:14px;position:relative;display:inline-flex;gap:2px;padding:5px;border-radius:99px;color:var(--ui-ink);text-shadow:var(--ui-lip)}
+.ui-pills::before,.ui-pills::after{z-index:-2}
+.ui-pills button,.ui-pills a{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--seg);padding:0 16px;border-radius:99px;font-weight:600;font-size:16px;line-height:1.3;text-shadow:inherit;transition:color .35s}
+.ui-pills.fill{display:flex;width:100%}.ui-pills.fill>:is(button,a){flex:1 1 0;min-width:0;padding:0 4px}  /* 정해진 너비를 칸마다 똑같이 나눈다 */
+.ui-pills [aria-pressed="true"],.ui-pills [aria-current]{font-weight:700;color:var(--ui-first-ink);--ui-hi:rgba(255,240,200,.75);--ui-lo:rgba(70,34,40,.34);text-shadow:calc(var(--ui-lx)*.6px) .8px .3px var(--ui-hi),calc(var(--ui-lx)*-.4px) -.5px .4px var(--ui-lo)}
+/* 눌린 자리: ui.js 가 넣고 --sx(자리)와 --sw(너비)를 적는다. 움직이는 코드가 없으면 고른 칸이 밑줄로 보인다 */
+.ui-sun{--pd:var(--ui-d-sel);--pn:var(--ui-n-sel);--cd:var(--ui-dc-sel);--cn:var(--ui-nc-sel);--cut:74 80;--cap:24.67px 26.67px;--pad:3px;position:absolute;left:0;top:5px;z-index:-1;width:var(--sw,0);height:var(--seg);border-radius:99px;pointer-events:none;transform:translateX(var(--sx,0))}
+.ui-sun::before,.ui-sun::after{z-index:0}
+.ui-sun.on{transition:transform .5s cubic-bezier(.4,.1,.2,1),width .5s cubic-bezier(.4,.1,.2,1)}
+.ui-pills:not(.has-sun) :is([aria-pressed="true"],[aria-current]){color:inherit;text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:6px}
+.ui-pills button:focus-visible,.ui-pills a:focus-visible{outline-offset:-4px;box-shadow:inset 0 0 0 6px var(--ui-focus-gap)}
+.ui-pills.soft{--seg:36px;padding:4px;--pd:var(--ui-d-small);--pn:var(--ui-n-small);--cd:var(--ui-dc-small);--cn:var(--ui-nc-small);--cut:107 150;--cap:35.67px 50px}
+.ui-pills.soft button{font-size:14px}.ui-pills.soft .ui-sun{top:4px}
+.ui-pills.soft button::after{content:"";position:absolute;inset:-4px 0}
+@media(hover:hover){.ui-pills :is(button,a):not([aria-pressed="true"],[aria-current]):hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}}
+
+/* 하나씩 떨어진 작은 알약: <button class="ui-chip" type="button" aria-pressed="false">믹스</button> */
+.ui-chip{--h:40px;--pd:var(--ui-d-small);--pn:var(--ui-n-small);--cd:var(--ui-dc-small);--cn:var(--ui-nc-small);--cut:107 113;--cap:32.42px 34.24px;--pad:12.73px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:56px;min-height:var(--h);padding:0 14px;border-radius:99px;font-weight:600;font-size:15px;line-height:20px;color:var(--ui-ink);text-shadow:var(--ui-lip);transition:transform .2s var(--ui-ease),color .4s}
+.ui-chip[aria-pressed="true"]{--pd:var(--ui-d-small1);--pn:var(--ui-n-small1);--cd:var(--ui-dc-small1);--cn:var(--ui-nc-small1);color:var(--ui-first-ink);--ui-hi:rgba(255,240,200,.75);--ui-lo:rgba(70,34,40,.34)}
+.ui-chip:active{transform:scale(.97)}
+
+/* 분류 칩(누르지 않는 이름표): <span class="ui-tag" data-kind="service">Service</span>
+   service, uxui 는 무엇을 만들었는지, team, personal 은 누구와 만들었는지. 캔버스에 그릴 때는 js/tag.js */
+.ui-tag{--pd:var(--ui-d-tservice);--pn:var(--ui-n-tservice);--cd:var(--ui-dc-tservice);--cn:var(--ui-nc-tservice);--cut:59 60;--cap:19.67px 20px;--pad:8px;position:relative;display:inline-flex;align-items:center;height:24px;padding:0 10px;box-sizing:border-box;border-radius:5px;font:600 12.5px/1 var(--font,"NanumSquareRound",system-ui,sans-serif);letter-spacing:0;white-space:nowrap;color:var(--ui-ink);text-shadow:calc(var(--ui-lx)*.5px) .6px .2px var(--ui-hi)}
+.ui-tag[data-kind="uxui"]{--pd:var(--ui-d-tuxui);--pn:var(--ui-n-tuxui);--cd:var(--ui-dc-tuxui);--cn:var(--ui-nc-tuxui)}
+.ui-tag[data-kind="team"]{--pd:var(--ui-d-tteam);--pn:var(--ui-n-tteam);--cd:var(--ui-dc-tteam);--cn:var(--ui-nc-tteam);color:var(--ui-first-ink);--ui-hi:rgba(255,240,200,.7)}
+.ui-tag[data-kind="personal"]{--pd:var(--ui-d-tpersonal);--pn:var(--ui-n-tpersonal);--cd:var(--ui-dc-tpersonal);--cn:var(--ui-nc-tpersonal)}
+
+/* 색 구슬: 천을 씌운 단추. <button class="ui-bead" type="button" aria-pressed="false" aria-label="분홍" data-color="#ff8fc7"></button>. 색은 js/ui.js 가 data-color 에서 읽어 --c 로 넣는다 */
+.ui-bead{--b:34px;width:var(--b);height:var(--b);flex:none;border-radius:50%;background:var(--c,#ea8c93);transition:transform .3s var(--ui-ease)}
+.ui-bead::before{content:"";position:absolute;inset:calc(var(--b)*-.318);background:var(--ui-bead) center/100%;mix-blend-mode:multiply;pointer-events:none}
+.ui-bead::after{content:"";position:absolute;inset:-5px;border-radius:50%;box-shadow:inset 0 0 0 2.5px transparent;transition:box-shadow .2s}
+.ui-bead[aria-pressed="true"]::after{box-shadow:inset 0 0 0 2.5px var(--ui-text)}
+@media(hover:hover){.ui-bead:hover{transform:scale(1.08)}}
+
+/* 셋째: 글자만. <button class="ui-link" type="button">주소 복사</button> */
+.ui-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-weight:600;font-size:15px;line-height:20px;--icon:17px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px;border-radius:6px}
+@media(hover:hover){.ui-link:hover{text-decoration-thickness:3px}}
+
+/* 넓은 천: <div class="ui-print">…</div> 안의 글자와 아이콘은 버튼처럼 천에 눌러 찍힌다. 메뉴판이나 카드의 바탕으로 쓴다 */
+.ui-print{position:relative;isolation:isolate;color:var(--ui-ink);text-shadow:var(--ui-lip)}
+.ui-print::before,.ui-print::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:var(--ui-cloth-d) 0 0/160px;opacity:var(--ui-day);transition:opacity .8s}
+.ui-print::after{background-image:var(--ui-cloth-n);opacity:var(--ui-night)}
+
+/* ---------- 쓸 수 없음, 기다리는 중 ---------- */
+:is(.ui-btn,.ui-round,.ui-chip):is(:disabled,[aria-disabled="true"]){cursor:not-allowed;transform:none}
+:is(.ui-btn,.ui-round,.ui-chip):is(:disabled,[aria-disabled="true"])::before,:is(.ui-btn,.ui-round,.ui-chip):is(:disabled,[aria-disabled="true"])::after{filter:saturate(.35) brightness(.93)}
+:is(.ui-btn,.ui-round,.ui-chip):is(:disabled,[aria-disabled="true"]){color:color-mix(in srgb,var(--ui-ink) 62%,transparent)}
+:is(.ui-btn,.ui-round,.ui-chip):is(:disabled,[aria-disabled="true"])>.ui-icon{opacity:.55}
+.ui-btn.first:is(:disabled,[aria-disabled="true"]){color:color-mix(in srgb,var(--ui-first-ink) 66%,transparent)}
+[aria-busy="true"]>.ui-icon{--c:3;--r:3;animation:ui-reel 1.6s linear infinite}
+@keyframes ui-reel{to{transform:rotate(1turn)}}
+
+/* ---------- 움직임 줄이기, 고대비 ---------- */
+@media(prefers-reduced-motion:reduce){.ui-toggle::before,.ui-btn,.ui-round,.ui-bars i,.ui-chip,.ui-bead,.ui-sun.on{transition:none}[aria-busy="true"]>.ui-icon{animation-duration:6s}}
+@media(forced-colors:active){.ui-btn,.ui-round,.ui-chip,.ui-pills{border:1px solid ButtonText}.ui-icon,.ui-bars i{background:ButtonText}.ui-toggle{outline:1px solid ButtonText}.ui-pills [aria-pressed="true"],.ui-chip[aria-pressed="true"]{outline:3px solid Highlight}}

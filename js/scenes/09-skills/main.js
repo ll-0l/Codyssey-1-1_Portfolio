@@ -1,0 +1,54 @@
+/* 되감기가 끝난 첫 화면 → 마우스가 가는 쪽, 손가락이 미는 쪽으로 유리 ㅇ의 그림자가 자라 다섯 역량이 된다 */
+(() => {
+  'use strict';
+  const Theme = { get dark() { return Site.theme.dark; } };   // 낮밤은 사이트의 토글을 따른다
+  const { SCENES, ease, fit, room, Shade, Light, Skills } = Site.nine;
+
+  const $ = id => document.getElementById(`nine-${id}`), stage = $('stage'), bar = $('sun');
+  let key, scene, b, top, W, H, last = performance.now(), down = null, said = -1, shown = false, seen = null;
+  let gl = false; Skills.init($('skill'), $('say'));
+
+  function layout() {
+    W = stage.clientWidth; H = stage.clientHeight; const k = W / H < 1 ? 'p' : 'd'; b = fit(SCENES[k], W, H); top = b.y; scene = room(SCENES[k], b, W, H, Skills.safe); settle();
+    Shade.place(scene); if (k !== key) { key = k; if (gl) Light.load(k, Theme.dark); } if (gl) Light.resize(b, W, H);
+  }
+  /* 역량 글은 화면이 다 내려간 자리를 기준으로 놓는다 */
+  const settle = () => Skills.place(scene, { ...b, y: top - scene.pan * b.k }, W, H);
+  const at = e => [(e.clientX - b.x) / b.k, (e.clientY - top) / b.k];
+  let active = false, looping = false;
+  function tick(n) {
+    if (!active) { looping = false; return; }   // 화면에 없을 때는 쉰다
+    const dt = Math.min(.05, (n - last) / 1000); last = n; const e = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
+    if (gl) { Light.draw(scene, e, n / 1000); if (Light.ready && !shown) { shown = true; stage.classList.add('ready'); } }
+    Skills.follow(e, scene, b);
+    if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }
+    const r = scene.shadow.r * 2.3 * b.k; Object.assign(bar.style, { left: `${b.x + e.x * b.k}px`, top: `${b.y + e.y * b.k}px`, width: `${r}px`, height: `${r}px` });
+    requestAnimationFrame(tick);
+  }
+  stage.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') { if (seen && (seen[0] !== e.clientX || seen[1] !== e.clientY)) Shade.aim(...at(e)); seen = [e.clientX, e.clientY]; return; }   // 화면이 열릴 때 저절로 오는 신호는 움직임이 아니다
+    if (!down || down.id !== e.pointerId) return; if (!Shade.held && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) Shade.take();
+    if (Shade.held) { Shade.pull((e.clientX - down.x) / b.k, (e.clientY - down.y) / b.k); down.x = e.clientX; down.y = e.clientY; }
+  });
+  stage.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || down || e.target.closest('button')) return; down = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { stage.setPointerCapture(e.pointerId); } catch (err) { /* 이미 뗀 손 */ } });
+  for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { if (down && down.id === e.pointerId) { down = null; Shade.drop(); } });
+  stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && Shade.at) Shade.go(turn || Shade.at); });
+  bar.addEventListener('input', () => Shade.go(Math.max(1, +bar.value)));
+  document.addEventListener('site:theme', () => { if (gl) Light.load(key, Theme.dark); });
+  let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(layout, 100); });
+  document.fonts.ready.then(settle); document.fonts.addEventListener('loadingdone', settle);
+  layout();
+  /* 가까이 왔을 때 셰이더와 그림을 준비한다 */
+  Site.stage.near(stage, () => { gl = Light.init($('paper')); stage.classList.toggle('flat', !gl); if (gl) { Light.load(key, Theme.dark); Light.resize(b, W, H); } });
+
+  /* 스크롤이 해를 기울인다: 머무는 동안 다섯 역량을 차례로 지나간다. 마우스와 손가락으로 만지면 그쪽을 먼저 따른다 */
+  const scene9 = document.getElementById('skills'); let turn = 0;
+  Site.stage.add(scene9, now => {
+    active = now.active;
+    if (active && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); }
+    const next = now.hold < .05 ? 0 : Math.min(5, 1 + Math.floor((now.hold - .05) / .19)); if (next === turn) return;
+    turn = next; if (Shade.held) return; if (turn) Shade.go(turn); else Shade.home();
+  });
+  /* 8번에서 빠져나오는 자리: 보라 유리 ㅇ의 구멍 */
+  Site.stage.setRing(scene9, 'enter', () => { const r = SCENES[key].rings[0]; return { x: b.x + r[3] * b.k, y: top + r[4] * b.k, rx: r[5] * b.k, ry: r[5] * b.k, tilt: 0 }; });
+})();

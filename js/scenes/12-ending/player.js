@@ -1,0 +1,213 @@
+/* 플레이어: 꾸민 카세트를 넣으면 문이 닫히고, 재생 단추가 눌리고, 릴이 돈다 */
+Site.ending.PLAYER = (() => {
+  'use strict';
+  const { SOUND, CASSETTE, MAIL } = Site.ending;
+  const ROOM = document.getElementById('contact');
+  const $ = (id) => document.getElementById(`end-${id}`),
+    tape = $('tape'),
+    A = $('deckB'),
+    B = $('deckT'),
+    still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let u = 1,
+    u0 = 1,
+    k = 1,
+    home = [0, 0],
+    first = [0, 0],
+    seat = [0, 0],
+    deck = [0, 0],
+    away = 0,
+    run = 0,
+    n = 0,
+    pose = { p: 0, x: 0, y: 0, s: 1, l: 3.4 };
+  const wait = (ms) => new Promise((r) => setTimeout(r, still ? 0 : ms));
+  /* 화면 크기에 맞춰 카세트와 플레이어의 자리를 잡는다 */
+  const fit = () => {
+    const W = ROOM.clientWidth,
+      H = ROOM.clientHeight,
+      head = 60,
+      tall = W < 760,
+      low = tall || H < 820,
+      g = $('gift'),
+      top = $('panel').offsetTop - (low ? 26 : 36),
+      sky = 60 + (tall ? 16 : low ? 24 : 36),
+      text = g.offsetTop + g.offsetHeight + (low ? 24 : 40);
+    /* 꾸미는 동안의 크기: 메뉴 아래부터 조작판 위까지 크게 쓴다 */
+    u = Math.min((W - 22) / 101, (top - sky) / 66, 11.6);
+    home = [W / 2, Math.min(top - 33 * u, sky + (top - sky) * 0.62)];
+    /* 처음 화면: 가로는 문구와 두 단추 사이에 작게 놓는다. 세로는 문구와 카세트를 한 묶음으로 가깝게 붙여 메뉴와 단추 사이에 두고, 해와 달은 문구 위 하늘에 띄운다 */
+    const foot = home[1] + 33 * u,
+      long = W < H,
+      gap = W < 700 ? 34 : 52,
+      room = $('start').offsetTop - 60 - g.offsetHeight - gap;
+    u0 = Math.min(u * 0.82, long ? (room - 110) / 66 : (foot - text) / 66);
+    const say = 60 + (room - 66 * u0) * 0.39;
+    first = [W / 2, long ? say + g.offsetHeight + gap + 33 * u0 : foot - 33 * u0];
+    ROOM.classList.toggle('long', long);
+    ROOM.style.setProperty('--say-y', Math.round(say) + 'px');
+    const dy = first[1] + 33 * u0 - foot;
+    k = tall ? Math.min((W - 8) / 140, (H - 20) / 190) : Math.min((H - head - 24) / 182, 5.2);
+    deck = [tall ? W / 2 : Math.max(Math.min(W * 0.36, W - 468 - k * 67), k * 72 + 10), tall ? k * 95 + head - 4 : head + (H - head) / 2 - 4];
+    seat = [deck[0], deck[1] - 44 * k];
+    away = H - deck[1] + k * 100;
+    ROOM.style.setProperty('--edge', Math.round(first[1] + u0 * 23.5) + 'px');
+    ROOM.style.setProperty('--dy', -dy + 'px');
+    ROOM.style.setProperty('--u', u + 'px');
+    ROOM.style.setProperty('--k', k + 'px');
+    CASSETTE.size(u * 108 * Math.min(3, devicePixelRatio || 1));
+    ROOM.style.setProperty('--ax', tall ? '50%' : `${Math.min(W - 218, deck[0] + k * 67 + 250)}px`);
+    place();
+  };
+  const place = () => {
+    const made = ROOM.classList.contains('made'),
+      [x, y] = pose.at === 'seat' ? seat : made ? home : first,
+      s = pose.at === 'seat' ? k / u : made ? 1 : u0 / u,
+      z = pose.at === 'seat' ? pose.up || 0 : 0;
+    tape.style.transform = `translate(${x - u * 54}px,${y - u * 35.2 - z * k * 16}px) scale(${s * (1 + z * 0.1)})`;
+    tape.style.setProperty('--lift', pose.at === 'seat' ? (z ? 9 * z : 0.25) : 3.4);
+    [A, B].forEach((d) => {
+      d.style.transform = `translate(${deck[0] - k * 70}px,${deck[1] - k * 95 + (pose.deck ? 0 : away)}px)`;
+    });
+  };
+  const ease = (d, ms, c) => {
+    [tape, A, B].forEach((e) => {
+      e.style.transition = still ? 'none' : `transform ${ms}ms ${c}`;
+    });
+    d();
+    place();
+    return wait(ms);
+  };
+  /* 챙겨가기를 누르거나 카세트를 만지면 문구가 물러나고, 카세트가 커지고, 꾸미기 도구가 올라온다 */
+  const ready = () => {
+    const on = ROOM.dataset.step === 'make',
+      made = ROOM.classList.contains('made');
+    $('start').inert = !on || made;
+    $('panel').inert = !on || !made;
+  };
+  const grow = async () => {
+    if (ROOM.classList.contains('made') || ROOM.dataset.step !== 'make') return;
+    const me = ++run;
+    ROOM.classList.add('made');
+    ready();
+    await ease(() => {}, 760, 'cubic-bezier(.3,1.25,.4,1)');
+    if (me === run)
+      [tape, A, B].forEach((e) => {
+        e.style.transition = '';
+      });
+  };
+  tape.addEventListener('click', grow);
+  $('who').addEventListener('input', grow);
+  $('take').addEventListener('click', () => {
+    SOUND.click();
+    grow();
+    $('parts').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  });
+  const insert = async () => {
+    const me = ++run;
+    ROOM.dataset.step = 'play';
+    $('tilt').style.transform = '';
+    SOUND.click();
+    ready();
+    $('who').blur();
+    await ease(
+      () => {
+        pose = { at: 'seat', up: 1, deck: true };
+      },
+      1050,
+      'cubic-bezier(.55,.05,.2,1)'
+    );
+    if (me !== run) return;
+    await ease(
+      () => {
+        pose.up = 0;
+      },
+      260,
+      'cubic-bezier(.5,0,.9,.6)'
+    );
+    if (me !== run) return;
+    SOUND.seat();
+    ROOM.classList.add('seated');
+    await wait(260);
+    if (me !== run) return;
+    ROOM.classList.add('shut');
+    await wait(470);
+    if (me !== run) return;
+    SOUND.shut();
+    await wait(420);
+    if (me !== run) return;
+    ROOM.classList.add('playing');
+    SOUND.click();
+    n = 0;
+    CASSETTE.play(true);
+    await wait(1000);
+    if (me !== run) return;
+    MAIL.open();
+    $('after').hidden = false;
+  };
+  const eject = async () => {
+    const me = ++run;
+    MAIL.close();
+    $('after').hidden = true;
+    SOUND.click();
+    CASSETTE.play(false);
+    ROOM.classList.remove('playing');
+    await wait(220);
+    if (me !== run) return;
+    ROOM.classList.remove('shut');
+    SOUND.shut();
+    await wait(480);
+    if (me !== run) return;
+    ROOM.classList.remove('seated');
+    await ease(
+      () => {
+        pose.up = 1;
+      },
+      260,
+      'cubic-bezier(.1,.5,.4,1)'
+    );
+    if (me !== run) return;
+    ROOM.dataset.step = 'make';
+    ready();
+    await ease(
+      () => {
+        pose = { at: 'home', deck: false };
+      },
+      900,
+      'cubic-bezier(.55,.05,.2,1)'
+    );
+    if (me === run)
+      [tape, A, B].forEach((e) => {
+        e.style.transition = '';
+      });
+  };
+  /* 숫자와 축은 릴을 따라 돈다 */
+  const tick = (dt) => {
+    if (!ROOM.classList.contains('seated')) return;
+    const a = (-CASSETTE.angle * 180) / Math.PI;
+    $('axA').style.transform = `rotate(${a}deg)`;
+    $('axB').style.transform = `rotate(${a * 1.16}deg)`;
+    if (ROOM.classList.contains('playing')) {
+      n += dt * 1.4;
+      $('count').textContent = String(Math.floor(n) % 1000).padStart(3, '0');
+    }
+  };
+  ['insert', 'go'].forEach((id) => $(id).addEventListener('click', insert));
+  $('back').addEventListener('click', eject);
+  let W0 = 0;
+  addEventListener('resize', () => {
+    if (innerWidth === W0 && /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+    W0 = innerWidth;
+    fit();
+    MAIL.place();
+  });
+  return {
+    fit,
+    grow,
+    ready,
+    tick,
+    insert,
+    eject,
+    get box() {
+      return { x: deck[0], y: deck[1], k };
+    }
+  };
+})();
