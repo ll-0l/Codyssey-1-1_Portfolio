@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const USER = 'll-0l';
+  const URL_HOME = `https://github.com/${USER}`;
   const URL_REPOS = `https://api.github.com/users/${USER}/repos`;
   const HIDE = 'portfolio-hidden';            // 이 토픽을 붙인 저장소는 목록에 넣지 않는다
   const FRESH = 10 * 60 * 1000;               // 10분 안의 새로고침은 받아 둔 목록을 쓴다 (인증 없는 요청은 한 시간에 60번)
@@ -36,5 +37,5 @@
     return repos;
   };
 
-  Site.github = { USER, URL_REPOS, tidy, fetchRepos };
+  Site.github = { USER, URL_HOME, URL_REPOS, tidy, fetchRepos };
 })();

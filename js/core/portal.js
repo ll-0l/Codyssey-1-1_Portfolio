@@ -4,6 +4,7 @@
 (() => {
   'use strict';
   const POINTS = 72;
+  const DEPTH = 256;                    // images/depth.png의 너비(px). css/stage.css의 .depth와 같은 값
   const RISE = 0.28;                    // 이음의 앞 28%는 ㅇ 안이 차오르는 데 쓴다
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -57,6 +58,7 @@
     outer.pane.style.transform = `matrix(${a.toFixed(5)},${b.toFixed(5)},${b.toFixed(5)},${d.toFixed(5)},${(centre.x - a * from.x - b * from.y).toFixed(2)},${(centre.y - b * from.x - d * from.y).toFixed(2)})`;
 
     outer.stage.style.clipPath = '';
+    outer.depth.style.opacity = '';
 
     /* ㅇ의 안쪽: 아래에서 차올라 테두리까지 찬 다음, 바깥 ㅇ과 함께 커진다 */
     const hole = {
@@ -80,17 +82,18 @@
     const size = Math.max(mix(0.42, 1, smooth(clamp(u * 1.05))), need * 1.01 * mix(1, 1 / 1.01, u));
     inner.pane.style.transform = `translate(${(centre.x - size * to.x).toFixed(2)}px,${(centre.y - size * to.y).toFixed(2)}px) scale(${size.toFixed(5)})`;
 
+    /* 그늘은 한 번 칠한 그림을 ㅇ에 맞춰 늘린다. 매번 새로 칠하지 않는다 */
     const { style } = inner.depth;
-    style.setProperty('--cx', `${hole.x.toFixed(1)}px`);
-    style.setProperty('--cy', `${hole.y.toFixed(1)}px`);
-    style.setProperty('--rx', `${Math.max(1, reachX).toFixed(1)}px`);
-    style.setProperty('--ry', `${Math.max(1, reachY).toFixed(1)}px`);
-    style.setProperty('--deep', (1 - smooth(clamp(u * 1.35))).toFixed(3));
+    const across = Math.max(1, reachX) * 2;
+    const down = Math.max(1, reachY) * 2;
+    style.transform = `translate(${(hole.x - across / 2).toFixed(1)}px,${(hole.y - down / 2).toFixed(1)}px) scale(${(across / DEPTH).toFixed(4)},${(down / DEPTH).toFixed(4)})`;
+    style.opacity = (1 - smooth(clamp(u * 1.35))).toFixed(3);
     [outer, inner].forEach(({ stage }) => stage.classList.add('moving'));
   };
 
-  const clear = ({ stage, pane }) => {
+  const clear = ({ stage, pane, depth }) => {
     pane.style.transform = '';
+    depth.style.opacity = '';
     stage.style.clipPath = '';
     stage.classList.remove('moving');
   };

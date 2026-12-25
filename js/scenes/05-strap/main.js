@@ -187,7 +187,7 @@
   };
   const near = (n) => { if (n >= 3 && n <= 7) load(); };
   document.addEventListener('site:scene', ({ detail }) => near(detail.n));
-  addEventListener('resize', () => { if (form) { load(); wake(); } });
+  Site.stage.size(() => { if (form) { load(); wake(); } });
   new MutationObserver(wake).observe(page, { attributes: true, attributeFilter: ['data-theme'] });
   if (now.active) load();
 })();

@@ -36,7 +36,7 @@
 [data-theme="dark"] .repos[data-state="empty"] {
   --notice-picture: url(../../images/features/empty-night.webp);
 }
-:where(.repos :is(p, h3, ul)) {
+:where(.repos :is(p, h3, h4, ul)) {
   margin: 0;
 }
 :where(.repos ul) {
@@ -113,17 +113,39 @@
 
 /* 저장소: 11번의 카세트. 자리 값은 카세트 몸통 100.4 x 63.8mm를 %로 옮긴 것 */
 .repos {
-  padding: 56px 0 72px;
+  padding: calc(var(--head,60px) + 52px) 0 72px;   /* 메뉴로 오면 윗줄 아래에서 GitHub 링크가 시작한다 */
   display: grid;
   justify-items: center;
   align-content: start;
   min-height: 560px;
 }
 /* 상태가 바뀌어도 높이가 같게 한다. 그래야 아래의 연락 장면이 밀리지 않는다.
-   1줄: 로딩 문구 또는 거르기, 2줄: 카세트, 3줄: 모두 보기. 오류와 빈 상태는 세 줄 위에 함께 놓인다 */
+   1줄: GitHub 링크, 2줄: 로딩 문구 또는 거르기, 3줄: 카세트, 4줄: 모두 보기. 오류와 빈 상태는 뒤의 세 줄 위에 함께 놓인다 */
+.repo-home {
+  grid-area: 1/1;
+  margin-bottom: 20px;
+  font: 400 34px/1.1 var(--font-title);
+  letter-spacing: 0;
+}
+.repo-home a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  color: inherit;
+}
+@media (hover:hover) {
+  .repo-home a:hover .ui-round {
+    transform: translateY(-2px);
+  }
+  .repo-home a:hover .ui-round::before,
+  .repo-home a:hover .ui-round::after {
+    filter: brightness(1.05);
+  }
+}
 .repo-status,
 .repo-filter {
-  grid-area: 1/1;
+  grid-area: 2/1;
 }
 .repo-status {
   align-self: start;
@@ -136,10 +158,10 @@
 }
 .player,
 .tapes {
-  grid-area: 2/1;
+  grid-area: 3/1;
 }
 .every {
-  grid-area: 3/1;
+  grid-area: 4/1;
 }
 .repos:is([data-state="loading"],[data-state="error"],[data-state="empty"]) .every,
 .repos:is([data-state="error"],[data-state="empty"]) .player {
@@ -460,7 +482,7 @@ a.shell:focus-visible .hub i:last-child,
 
 .notice {
   position: relative;
-  grid-area: 1/1/4/2;
+  grid-area: 2/1/5/2;
   align-self: center;
   display: grid;
   gap: 12px;
@@ -503,7 +525,7 @@ a.shell:focus-visible .hub i:last-child,
     margin-bottom: 44px;
   }
   .repos {
-    padding: 112px 0 96px;
+    padding-bottom: 96px;
   }
   .player {
     --tape: min(620px,100cqi - 220px,82svh);
@@ -544,6 +566,9 @@ a.shell:focus-visible .hub i:last-child,
   }
 }
 @media (min-width:1024px) {
+  .repo-home {
+    font-size: 40px;
+  }
   .repo-status,
   .notice p {
     font-size: 29px;

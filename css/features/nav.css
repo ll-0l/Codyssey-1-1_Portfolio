@@ -74,6 +74,15 @@
 .site>button {
   z-index: 3;
 }
+/* 메일 창이 열린 채 꼬리글까지 내려가면 장면이 위로 밀린다. 그만큼 머리글도 함께 올라가 창을 가리지 않는다 */
+:root:has(#end-mail:not([hidden])) .site:not(.open) {
+  top: calc(var(--lift,0px)*-1);
+}
+@media (max-width:767px) {
+  :root:has(#end-mail:not([hidden])) .up {
+    translate: 0 calc(var(--lift,0px)*-1);
+  }
+}
 .logo {
   position: relative;
   display: flex;

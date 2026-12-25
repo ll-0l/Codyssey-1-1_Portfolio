@@ -24,7 +24,7 @@
   /* ---------- 그리기 (WebGL 2) ---------- */
   const { VS, FS } = Site.reel;
 
-  let gl, prog, U = {}, tex = {}, artReady = false;
+  let gl, prog, U = {}, tex = {}, artReady = false, pictures = null, awake = false;
   const load = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(src)); im.src = src; });
   const start = () => {
     gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
@@ -44,12 +44,12 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, exact ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, exact ? gl.NEAREST : gl.LINEAR);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE)); return t;
   };
-  const wait = {};
+  let wait = {};
   /* 필요한 그림만 받는다: 지금 화면 모양과 지금 낮밤 */
   const need = (shape, time) => wait[shape + time] ??= (async () => {
     const names = time === 'uv' ? ['u', 'v'] : ['k', 's', 'd'].map((n) => `${time}-${n}`);
     const got = await Promise.all(names.map((n) => load(`${HOME}${shape}-${n}.${time === 'uv' ? 'png' : 'webp'}`)));
-    names.forEach((n, i) => { tex[`${shape}-${n}`] = flat(got[i], time === 'uv'); });
+    if (awake) names.forEach((n, i) => { tex[`${shape}-${n}`] = flat(got[i], time === 'uv'); });   // 받는 동안 멀어졌으면 올리지 않는다
   })();
   const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
   const fit = (im, w, h) => { if (im.naturalWidth === w && im.naturalHeight === h) return im; const c = sheet(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return c; };
@@ -73,6 +73,7 @@
   const needNotes = async () => {         // 낮밤이 바뀌면 칩의 색도 바뀌므로 다시 부른다
     const W = 1024, H = 768, all = works.map((w) => w.name + w.line + w.chips.join('')).join('');
     await Promise.all([`400 40px ${TITLE}`, `500 40px ${PLAIN}`, `600 40px ${PLAIN}`, `600 40px ${PLAIN}`].map((q) => document.fonts.load(q, all))).catch(() => {});
+    if (!awake) return;
     gl.activeTexture(gl.TEXTURE9); if (!noted) { noted = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, noted); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length); } gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     works.forEach((w, i) => {
       const c = sheet(W, H), x = c.getContext('2d'), put = (text, y, face, size, color) => { x.font = `${face.replace('*', size + 'px')}, sans-serif`; const wide = x.measureText(text).width; if (wide > W - 24) x.font = `${face.replace('*', size * (W - 24) / wide + 'px')}, sans-serif`; x.fillStyle = color; x.fillText(text, W / 2, y); };
@@ -90,13 +91,23 @@
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE));
   };
   const needArt = async () => {
-    const got = await Promise.all(works.map((w) => load(w.lens))), W = 1800, H = 1800, t = gl.createTexture();
+    const got = await Promise.all(works.map((w) => load(w.lens))), W = 1800, H = 1800;
+    if (!awake || pictures) return;
+    const t = pictures = gl.createTexture();
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length);
     got.forEach((im, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, fit(im, W, H)));
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE));
     const fine = gl.getExtension('EXT_texture_filter_anisotropic'); if (fine) gl.texParameterf(gl.TEXTURE_2D_ARRAY, fine.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-    await needNotes(); artReady = true;
+    await needNotes(); artReady = awake;
+  };
+  /* 그림은 가까이 있는 동안만 그래픽 메모리에 둔다. 휴대폰에서 이 장면의 그림이 200MB쯤이라, 지나온 뒤에도 들고 있으면 다른 장면까지 느려진다 */
+  const prepare = async () => { if (awake) return; awake = true; await Promise.all([needArt(), fetchPlates()]); dirty = true; };
+  const release = () => {
+    if (!awake) return;
+    awake = artReady = false; wait = {};
+    [...Object.values(tex), pictures, noted].forEach((t) => gl.deleteTexture(t));
+    tex = {}; pictures = noted = null; canvas.width = canvas.height = 1; root.classList.remove('ready');
   };
   const has = (time) => ['k', 's', 'd'].every((n) => tex[`${form.key}-${time}-${n}`]);
   const place = () => {                    // 돋보기의 자리와 크기 (CSS 픽셀)
@@ -113,10 +124,10 @@
   };
   const stops = root.appendChild(Object.assign(document.createElement('div'), { className: 'reel-stops', ariaHidden: 'true' }));
   const step = () => form.pitch * form.r / PER * place().s;   // 필름 한 칸이 화면에서 차지하는 길이
-  const draw = () => {
+  const draw = (part = 1) => {                // part: 선명함(1이면 화면의 점 그대로)
     const dark = isDark(), time = night > .5 ? 'night' : 'day';
     if (!gl || !artReady || !tex[`${form.key}-u`] || !(has('day') || has('night'))) return;
-    const ratio = Math.min(devicePixelRatio || 1, 3, Math.sqrt(6.2e6 / (stage.clientWidth * stage.clientHeight))), w = Math.round(stage.clientWidth * ratio), h = Math.round(stage.clientHeight * ratio);
+    const ratio = Math.min(devicePixelRatio || 1, 3, Math.sqrt(6.2e6 / (stage.clientWidth * stage.clientHeight))) * part, w = Math.round(stage.clientWidth * ratio), h = Math.round(stage.clientHeight * ratio);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h); const p = place(), day = has('day') ? 'day' : 'night', eve = has('night') ? 'night' : 'day';
     [`${day}-k`, `${day}-s`, `${day}-d`, `${eve}-k`, `${eve}-s`, `${eve}-d`, 'u', 'v'].forEach((n, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[`${form.key}-${n}`]); });
@@ -206,10 +217,14 @@
   let pull = null;
 
   /* ---------- 움직임 ---------- */
+  let turning = false;
+  const pace = { part: 1, gap: 16, count: 0, soft: false, at: 0 };   // 느린 기기에서는 필름이 흐르는 동안만 덜 촘촘히 그리고, 멈추면 다시 또렷하게 그린다
+  const wake = () => { if (turning || !gl) return; turning = true; last = performance.now(); requestAnimationFrame(frame); };
   const frame = (time) => {
+    turning = visible && !document.hidden;   // 화면에 없을 때는 고리를 멈춘다. 다시 보이면 wake가 돌린다
+    if (!turning) return;
     requestAnimationFrame(frame);
-    const dt = Math.min((time - last) / 1000, .05); last = time;
-    if (!visible || document.hidden) return;
+    const gap = time - last, dt = Math.min(gap / 1000, .05); last = time;
     const goal = isDark() ? 1 : 0;
     if (night !== goal && has(goal ? 'night' : 'day')) { night = calm.matches ? goal : clamp(night + Math.sign(goal - night) * dt / .7, 0, 1); dirty = true; }
     if (form === WIDE) {
@@ -224,7 +239,15 @@
       dirty = true;
     }
     if (Math.abs(lens.z - lens.to) > .001) { lens.z += (lens.to - lens.z) * Math.min(dt * 7, 1); dirty = true; }
-    if (dirty) { dirty = false; tell(); draw(); }
+    if (dirty) {
+      dirty = false; pace.at = time; pace.count += 1;
+      if (pace.count > 1) pace.gap += (gap - pace.gap) * .15;
+      if (pace.count > 8 && pace.gap > 26) pace.part = .62;
+      pace.soft = pace.part < 1; tell(); draw(pace.part);
+    } else {
+      pace.count = 0;
+      if (pace.soft && time - pace.at > 140) { pace.soft = false; draw(); }
+    }
   };
   const follow = () => {                   // 스크롤이 필름을 움직인다
     if (scrollY !== seen) { heading = Math.sign(scrollY - seen); seen = scrollY; }
@@ -244,7 +267,7 @@
     fetchPlates(); follow(); dirty = true;
   };
   const fetchPlates = async () => {
-    if (!gl) return;                       // 가까이 가기 전에는 그림을 받지 않는다
+    if (!awake) return;                    // 가까이 가기 전에는 그림을 받지 않는다
     const key = form.key;
     try { await Promise.all([need(key, 'uv'), need(key, isDark() ? 'night' : 'day')]); if (night === 0 && isDark() && !has('day')) night = 1; dirty = true; } catch { root.classList.add('plain'); }
   };
@@ -307,12 +330,14 @@
       form = upright.matches ? TALL : WIDE; night = isDark() ? 1 : 0;
       new ResizeObserver(measure).observe(stage); addEventListener('scroll', follow, { passive: true });
       new MutationObserver(() => { fetchPlates(); if (artReady) needNotes().then(() => { dirty = true; }); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-      new IntersectionObserver(([e]) => { visible = e.isIntersecting; dirty = true; }).observe(stage);
+      new IntersectionObserver((seen) => { visible = seen.at(-1).isIntersecting; dirty = true; if (visible) wake(); }).observe(stage);
+      document.addEventListener('visibilitychange', () => { if (visible) wake(); });
       canvas.addEventListener('webglcontextlost', () => root.classList.add('plain'));
       measure();                           // 길이부터 정해 두어야 아래 장면의 자리가 나중에 밀리지 않는다
-      await new Promise((close) => new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); close(); } }, { rootMargin: '300% 0px' }).observe(root));
+      await new Promise((close) => Site.stage.near(root, close));
       if (!start()) throw new Error('webgl2');
-      await Promise.all([needArt(), fetchPlates()]); dirty = true; requestAnimationFrame(frame);
+      await prepare(); wake();
+      Site.stage.far(root, release, () => prepare().catch(() => root.classList.add('plain')));
     } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); root.classList.add('plain'); }
   })();
 })();

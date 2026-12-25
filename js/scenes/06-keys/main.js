@@ -103,7 +103,7 @@
   const sky = async v => { await View.night(v); layout(); };
   let ready = false;
   document.addEventListener('site:theme', ({ detail }) => { if (ready) sky(detail.dark); });
-  let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => { if (ready) layout(); }, 100); });
+  let wait; Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(() => { if (ready) layout(); }, 100); });
   /* 가까이 왔을 때 그림을 받고 자리를 맞춘다 */
   const wake = () => { if (active && ready && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); } };
   Site.stage.near(document.getElementById('scene-6'), async () => { await sky(Site.theme.dark); ready = true; wake(); });

@@ -1,6 +1,7 @@
 /* 연락 폼.
    input, blur → 값과 오류 상태가 바뀜 → 칸 바로 아래에 오류 문구가 생기거나 사라짐.
-   submit → 기본 동작을 막고 세 칸을 모두 확인 → 맞으면 보내고 성공 문구, 틀리면 첫 번째 틀린 칸으로 간다 */
+   submit → 기본 동작을 막고 세 칸을 모두 확인 → 맞으면 보내고 성공 문구, 틀리면 첫 번째 틀린 칸으로 간다.
+   보낸 뒤에는 칸이 물러나고 문구만 남는다. "다시 쓰기"를 누르면 적은 그대로 돌아온다 */
 (() => {
   'use strict';
   const TO = 'yr77angel@gmail.com';
@@ -66,6 +67,12 @@
     const result = form.querySelector('[data-form-status]') ?? form.appendChild(document.createElement('p'));
     result.classList.add('form-status');
     result.setAttribute('role', 'status');
+    result.tabIndex = -1;
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'ui-btn small form-again';
+    again.innerHTML = '<i class="ui-icon i-left" aria-hidden="true"></i>다시 쓰기';
+    result.insertAdjacentElement('afterend', again);
 
     const readValues = () => Object.fromEntries(FIELDS.map((field) => [field, inputs[field].value.trim()]));
     const store = Site.createStore({ values: readValues(), touched: [], status: 'idle', told: null });
@@ -93,7 +100,7 @@
         button.disabled = status === 'sending';
         icon?.classList.toggle('i-reel', status === 'sending');   // 보내는 동안 테이프가 돈다
       }
-      if (told) form.scrollTop = form.scrollHeight;               // 폼만 스크롤되는 짧은 화면에서도 맨 끝의 결과 문구가 보이게
+      if (told) form.scrollTop = status === 'sent' ? 0 : form.scrollHeight;   // 폼만 스크롤되는 짧은 화면에서도 결과 문구가 보이게
     });
 
     const touch = (field) => [...new Set([...store.state.touched, field])];
@@ -122,10 +129,15 @@
         const told = await ways[endpoint ? 'endpoint' : 'mail'](values, { endpoint, subject });
         if (endpoint) form.reset();           // 메일 앱이 안 열릴 수 있으니, 바로 보냈을 때만 비운다
         store.set({ status: 'sent', told, ...(endpoint ? { values: readValues(), touched: [] } : {}) });
+        result.focus({ preventScroll: true });   // 누른 버튼이 사라져도 키보드의 자리를 잃지 않게
       } catch (error) {
         console.warn('보내지 못했어요:', error.message);
         store.set({ status: 'failed', told: { text: `보내지 못했어요. ${TO}로 보내 주시면 닿아요.` } });
       }
+    });
+    again.addEventListener('click', () => {
+      store.set({ status: 'idle', told: null });
+      inputs.message.focus({ preventScroll: true });
     });
   };
   document.querySelectorAll('form[data-contact-form]').forEach(mount);

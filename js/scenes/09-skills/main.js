@@ -35,11 +35,13 @@
   stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && Shade.at) Shade.go(turn || Shade.at); });
   bar.addEventListener('input', () => Shade.go(Math.max(1, +bar.value)));
   document.addEventListener('site:theme', () => { if (gl) Light.load(key, Theme.dark); });
-  let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(layout, 100); });
+  let wait; Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(layout, 100); });
   document.fonts.ready.then(settle); document.fonts.addEventListener('loadingdone', settle);
   layout();
   /* 가까이 왔을 때 셰이더와 그림을 준비한다 */
   Site.stage.near(stage, () => { gl = Light.init($('paper')); stage.classList.toggle('flat', !gl); if (gl) { Light.load(key, Theme.dark); Light.resize(b, W, H); } });
+  /* 멀어지면 화면만 한 캔버스를 비워 메모리를 돌려준다 */
+  Site.stage.far(stage, () => { if (gl) { shown = false; stage.classList.remove('ready'); $('paper').width = $('paper').height = 1; } }, () => { if (gl) Light.resize(b, W, H); });
 
   /* 스크롤이 해를 기울인다: 머무는 동안 다섯 역량을 차례로 지나간다. 마우스와 손가락으로 만지면 그쪽을 먼저 따른다 */
   const scene9 = document.getElementById('skills'); let turn = 0;

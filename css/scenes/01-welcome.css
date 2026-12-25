@@ -136,6 +136,27 @@
   }
 }
 
+/* 그림의 끝을 종이색으로 푼다. 그림 전체에 mask를 씌우면 이음에서 커질 때마다 새로 칠해져 끊긴다 */
+@media (max-aspect-ratio: 6/5) {
+  #hero .view::after {
+    content: "";
+    position: absolute;
+    inset: 88% 0 -1px;
+    background: linear-gradient(transparent, var(--ground));
+    pointer-events: none;
+  }
+}
+@media (min-aspect-ratio: 74/100) and (max-aspect-ratio: 6/5) {
+  #hero .view::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: -1px 0 88%;
+    background: linear-gradient(var(--ground), transparent);
+    pointer-events: none;
+  }
+}
+
 /* 세로 화면: 이름이 위쪽 60%에 오는 세로 그림. 화면 길이에 따라 두 장을 쓴다 */
 @media (max-aspect-ratio: 74/100) {
   #hero .view {
@@ -143,7 +164,6 @@
     --ar: .5625;
     --fy: 0;
     --w: 100cqw;
-    mask: linear-gradient(#000 88%, transparent);
   }
 }
 @media (max-aspect-ratio: 20/39) {
@@ -162,7 +182,6 @@
     --ar: 1.6;
     --w: 120cqw;
     --fy: .5;
-    mask: linear-gradient(transparent, #000 12% 88%, transparent);
   }
   .hello {
     top: calc(50cqh + 19.2cqw);

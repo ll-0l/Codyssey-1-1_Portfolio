@@ -7,17 +7,19 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 
+  const DEPTH = new URL('../../images/depth.png', document.currentScript.src).href;   // ㅇ 안쪽의 그늘
+
   /* 이어지는 장면들. 화면 순서대로 */
   const scenes = [...document.querySelectorAll('.scene[data-scene]')].map((el) => {
     const stage = el.querySelector('.stage');
-    const depth = document.createElement('i');
-    depth.className = 'depth';
+    const depth = Object.assign(new Image(), { className: 'depth', alt: '', src: DEPTH });
     depth.setAttribute('aria-hidden', 'true');
     stage.append(depth);
     return { el, stage, depth, pane: stage.querySelector('.pane'), view: stage.querySelector('.view'), n: Number(el.dataset.scene), rings: {}, now: { in: 1, hold: 0, out: 0, active: false } };
   });
   const others = [];                    // 붙지 않는 장면(11번 등)도 진행률은 받을 수 있다
   const readers = new Map();            // 장면 → 진행률을 받는 함수들
+  const BEHIND = 0.7;                   // 지나온 장면이 뒤에서 기다리는 길이: 화면 높이의 배수
   let W = 0;
   let H = 0;
   let shown = scrollY;
@@ -66,7 +68,7 @@
         in: scene.in ? clamp(at / scene.in) : 1,
         hold: scene.hold ? clamp((at - scene.in) / scene.hold) : 0,
         out: scene.out ? clamp((at - scene.in - scene.hold) / scene.out) : 0,
-        active: at > 0 - (scene.in ? 0 : H) && at < scene.in + scene.hold + scene.out + (scene.out ? 0 : H)
+        active: at > 0 - (scene.in ? 0 : H) && at < scene.in + scene.hold + scene.out + (scene.out ? 0 : H - 2)   // 다 밀려난 자리에서는 쉰다
       };
     }
     const view = innerHeight;
@@ -122,7 +124,12 @@
       if (!busy.has(scene)) Site.portal.clear(scene);
       const early = index > 0 && scene.now.in <= 0;
       const gone = index < scenes.length - 1 && scene.now.out >= 1;
+      /* 막 지나온 장면은 다음 장면 뒤에서 제 크기 그대로 기다린다. 숨겨 두었다가 이음에서 갑자기 크게 꺼내면
+         브라우저가 커진 크기로 그림을 새로 칠해, 위로 올라갈 때만 끊긴다. 거꾸로 작아지며 나가는 장면(leave=out)은 필요 없다 */
+      const behind = gone && scene.el.dataset.leave !== 'out' && y < scene.top + scene.in + scene.hold + scene.out + H * BEHIND;
       scene.stage.classList.toggle('wait', early || gone || Site.film.hides(scene));
+      scene.stage.classList.toggle('behind', behind);
+      scene.stage.classList.toggle('warm', behind || scene.now.active);
     });
     const now = [...scenes].reverse().find(({ now: { in: inside } }) => inside > 0.5) ?? scenes[0];
     if (now !== front && y < scenes.at(-1).top + scenes.at(-1).height) {
@@ -197,10 +204,24 @@
     watcher.disconnect();
     ready();
   }, { rootMargin: '300% 0px' }).observe(el);
+  /* 준비한 것 가운데 메모리를 많이 쓰는 것은 다섯 화면 넘게 멀어지면 내려놓고, 다시 세 화면 앞까지 오면 준비한다 */
+  const far = (el, drop, ready) => {
+    let kept = true;
+    const watch = (margin, seen) => new IntersectionObserver((list) => seen(list.at(-1).isIntersecting), { rootMargin: `${margin}% 0px` }).observe(el);
+    watch(500, (inside) => { if (inside || !kept) return; kept = false; drop(); });
+    watch(300, (inside) => { if (!inside || kept) return; kept = true; ready(); });
+  };
 
   addEventListener('scroll', ask, { passive: true });
-  addEventListener('resize', measure);
-  calm.addEventListener('change', () => { scenes.forEach(Site.portal.clear); scenes.forEach(({ stage }) => stage.classList.remove('wait')); measure(); });
+  /* 휴대폰의 주소창이 접히고 펴질 때도 resize가 온다. 장면의 크기가 그대로면 다시 재지 않는다 */
+  const sized = [];
+  const size = (fit) => { sized.push(fit); };
+  addEventListener('resize', () => {
+    if (scenes.length && scenes[0].stage.offsetWidth === W && scenes[0].stage.offsetHeight === H) return;
+    measure();
+    sized.forEach((fit) => fit());
+  });
+  calm.addEventListener('change', () => { scenes.forEach(Site.portal.clear); scenes.forEach(({ stage }) => stage.classList.remove('wait', 'behind', 'warm')); measure(); });
   /* 키보드로 다른 장면의 버튼에 닿으면 그 장면으로 간다 */
   document.addEventListener('focusin', ({ target }) => {
     const scene = scenes.find(({ stage }) => stage.contains(target));
@@ -211,7 +232,7 @@
   /* 캔버스에 글자를 그릴 때도 css/fonts.css의 글꼴을 쓴다 */
   Site.font = getComputedStyle(page).getPropertyValue('--font').trim();
 
-  Site.stage = { add, near, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); } };
+  Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); } };
   measure();
   update(scrollY);
   /* 주소에 #장면이 있으면 그 자리에서 시작한다 */

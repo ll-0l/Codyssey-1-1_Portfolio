@@ -12,7 +12,9 @@
   const sections = [...document.querySelectorAll('main > section[id]')];
   const bareScenes = [...document.querySelectorAll('[data-nav-bare]')];   // 화면을 꽉 채우는 동안 띠를 걷는 장면
 
-  const store = Site.createStore({ open: false, stuck: false, bare: false, section: sections[0]?.id ?? '', pointed: -1 });
+  const foot = document.querySelector('body > footer');
+
+  const store = Site.createStore({ open: false, stuck: false, bare: false, lift: 0, section: sections[0]?.id ?? '', pointed: -1 });
 
   /* 장면의 id로 메뉴의 몇 번째 낱말인지 찾는다. 메뉴에 없는 장면은 data-nav-for에 적힌 낱말을 쓴다 */
   const indexOf = (id) => {
@@ -29,9 +31,10 @@
     [...behind, header.querySelector('[data-nav-logo]')].forEach((node) => { if (node) node.inert = open; });
   };
   const render = (state, before) => {
-    const { open, stuck, bare, section, pointed } = state;
+    const { open, stuck, bare, lift, section, pointed } = state;
     header.classList.toggle('stuck', stuck);
     header.classList.toggle('bare', bare);
+    if (lift !== before?.lift) document.documentElement.style.setProperty('--lift', `${lift}px`);
     if (open !== before?.open) renderOpen(open);
     if (section !== before?.section) {
       const here = indexOf(section);
@@ -44,7 +47,7 @@
   };
   store.subscribe(render);
 
-  /* 스크롤 → stuck, bare, section. 멈출 자리까지 화면 절반이 남으면 그 장면에 온 것으로 본다 */
+  /* 스크롤 → stuck, bare, lift(화면에 들어온 꼬리글의 높이), section. 멈출 자리까지 화면 절반이 남으면 그 장면에 온 것으로 본다 */
   const readScroll = () => {
     const here = sections.filter((node) => scrollY >= Site.topOf(node) - innerHeight / 2).at(-1);
     store.set({
@@ -53,6 +56,7 @@
         const { top, bottom } = scene.getBoundingClientRect();
         return top < 30 && bottom > innerHeight - 120;
       }),
+      lift: foot ? Math.max(0, Math.round(innerHeight - foot.getBoundingClientRect().top)) : 0,
       section: here?.id ?? ''
     });
   };

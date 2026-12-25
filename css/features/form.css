@@ -8,9 +8,8 @@
   --floor-on: #e4b874;
   --floor-err: #e6b4b0;
   --err: #8f2610;
-  --sky: url(../../images/features/letter-sky-day.webp);
-  --clouds: url(../../images/features/letter-clouds-day.webp);
-  --zenith: #134f8c;                          /* 하늘 그림의 맨 위 색 */
+  --sky: url(../../images/features/letter-day.webp);
+  --on-sky: #fffaf0;
   display: grid;
   text-align: left;
 }
@@ -20,9 +19,8 @@
   --floor-on: #d39c5b;
   --floor-err: #6a2f56;
   --err: #ffb99c;
-  --sky: url(../../images/features/letter-sky-night.webp);
-  --clouds: url(../../images/features/letter-clouds-night.webp);
-  --zenith: #050a1e;
+  --sky: url(../../images/features/letter-night.webp);
+  --on-sky: #ffefd2;
 }
 
 /* 폼이 놓이는 12번의 메일 창(#end-mail). 자리와 여닫기는 장면이 정하고, 여기서는 표지의 천과 두께, 둘레에 눌러 그은 줄만 입힌다.
@@ -135,7 +133,7 @@
 #end-addr a {
   min-width: 0;
   padding: 11px 0;
-  font: 700 15px/1.4 var(--font);
+  font: 700 min(15px,3.75vw)/1.4 var(--font);
   overflow-wrap: anywhere;
 }
 #end-told {
@@ -170,7 +168,7 @@
   display: none;
 }
 
-/* 결과 문구. 보낸 뒤에는 작은 하늘이 열리고 구름 뒤에서 해(밤에는 달)가 떠오른다 */
+/* 결과 문구 */
 .form-status {
   margin: 26px 0 0;
   font: 600 15px/1.6 var(--font);
@@ -179,24 +177,38 @@
 }
 .form-status strong {
   display: block;
-  margin-bottom: 4px;
-  font: 400 26px/1.3 var(--font-title);
+  margin-bottom: 6px;
+  font: 400 28px/1.3 var(--font-title);
   letter-spacing: -.045em;
   overflow-wrap: anywhere;
 }
+
+/* 보낸 뒤: 칸들이 물러난 자리에 하늘 그림 한 장이 나온다. 구름과 해, 달, 빛, 필름 알갱이는 그림에 함께 담겨 있고
+   (만드는 법은 js/features/읽어보기.md), 어둡던 그림이 인화되듯 밝아진다 */
+.form-again {
+  display: none;
+}
+[data-contact-form][data-state="sent"] > * {
+  display: none;
+}
+[data-contact-form][data-state="sent"] > :is(.form-status,.form-again) {
+  display: block;
+  grid-area: 1/1;
+}
 [data-state="sent"] .form-status {
-  --wide: 460px;                              /* 하늘 그림의 너비. 해 자리도 여기에 맞춘다 */
   position: relative;
   isolation: isolate;
-  padding: 20px 22px 116px;
+  overflow: hidden;
+  aspect-ratio: 5/7.4;
+  min-height: 380px;
+  max-height: max(380px,100svh - 282px);
+  width: 100%;
+  margin: 0;
+  padding: 26px 26px 96px;
   border-radius: 18px;
-  /* 글이 길어 칸이 그림보다 높아지면, 그림 위쪽 색이 그대로 이어진다 */
-  background:
-    linear-gradient(var(--zenith), transparent) 0 calc(100% - var(--wide)/2 + 60px)/100% 60px no-repeat,
-    var(--sky) 78% 100%/var(--wide) auto no-repeat,
-    var(--zenith);
-  color: var(--say);
-  text-shadow: none;
+  color: var(--on-sky);
+  text-shadow: 0 1px 10px rgba(8,24,70,.34);
+  text-wrap: balance;
 }
 [data-state="sent"] .form-status::before,
 [data-state="sent"] .form-status::after {
@@ -207,21 +219,22 @@
   border-radius: inherit;
 }
 [data-state="sent"] .form-status::before {
-  --ball: 30px;                               /* 해(달)의 반지름. 빛만 더하는 그림이라 screen으로 섞인다 */
-  --half: calc(var(--ball)*var(--span)/2);
-  background: var(--orb) right calc(144px - var(--half)) bottom calc(84px - var(--half))/calc(var(--half)*2) auto no-repeat;
-  mix-blend-mode: screen;
-  animation: form-rise 1.8s cubic-bezier(.2,.7,.2,1) backwards;
+  background: var(--sky) 50% 100%/cover no-repeat;
+  animation: form-dawn 2.4s cubic-bezier(.2,.6,.2,1) backwards;
 }
-/* 표지에 눌러 낸 자리에 하늘 그림을 붙였다. 구름 위로 자리의 그늘이 내려앉는다 */
-[data-state="sent"] .form-status::after {
+[data-state="sent"] .form-status::after {     /* 표지에 눌러 낸 자리의 그늘 */
   border: 0 solid transparent;
   border-image: var(--well) 96/32px/8px stretch;
-  background: var(--clouds) 78% 100%/var(--wide) auto no-repeat;
 }
-@keyframes form-rise {
+[data-contact-form][data-state="sent"] > .form-again {
+  display: inline-flex;
+  align-self: end;
+  justify-self: start;
+  margin: 0 0 22px 22px;
+}
+@keyframes form-dawn {
   from {
-    opacity: 0;
-    background-position: right calc(144px - var(--half)) bottom calc(-26px - var(--half));
+    filter: brightness(.3) saturate(.5) blur(7px);
+    transform: scale(1.09);
   }
 }

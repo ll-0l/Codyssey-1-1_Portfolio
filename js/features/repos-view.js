@@ -14,6 +14,7 @@
   root.classList.add('repos');
   root.tabIndex = -1;
   root.innerHTML = `
+    <h3 class="repo-home" lang="en"><a href="${Site.github.URL_HOME}" target="_blank" rel="noopener">GitHub<span class="ui-round small" aria-hidden="true"><i class="ui-icon i-out"></i></span></a></h3>
     <p class="repo-status" role="status"></p>
     <div class="ui-pills repo-filter" role="group" aria-label="저장소 언어"></div>
     <div class="player" role="group" aria-label="저장소 카세트">

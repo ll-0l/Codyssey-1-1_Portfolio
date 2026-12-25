@@ -15,7 +15,7 @@
     const { name, url } = repo;
     return `
       <a class="shell" href="${linkOf(url)}" target="_blank" rel="noopener">
-        ${HUBS}<h3 class="label${name.length > LONG ? ' long' : ''}">${escapeHtml(name)}</h3>
+        ${HUBS}<h4 class="label${name.length > LONG ? ' long' : ''}">${escapeHtml(name)}</h4>
       </a>`;
   };
 
