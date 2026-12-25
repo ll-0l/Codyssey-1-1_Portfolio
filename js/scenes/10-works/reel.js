@@ -6,15 +6,15 @@
   'use strict';
   const root = document.querySelector('.reel');
   if (!root) return;
-  const stage = root.querySelector('.reel-stage'), canvas = root.querySelector('.reel-canvas'), head = root.querySelector('.reel-title');
+  const stage = root.querySelector('.reel-stage'), canvas = root.querySelector('.reel-canvas'), head = root.querySelector('.reel-title'), text = root.querySelector('.reel-text');
   const list = root.querySelector('.reel-list'), words = root.querySelectorAll('.reel-words'), filter = root.querySelector('.reel-filter');
   const page = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)'), upright = matchMedia('(max-aspect-ratio: 1/1)');
   const HOME = new URL('../../../images/10-works/', document.currentScript.src).href;
   const mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.min(Math.max(v, a), b), ease = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
   /* 필름의 치수(mm). 3D 장면과 같은 값 */
-  const WIDE = { key: 'w', half: [1000, 600], r: 370, pitch: 42.15, pic: [19.758, 11.503], edge: 14.05, far: [1.02, 1.62], mag: 1.43 };
-  const TALL = { key: 't', half: [310, 560], r: 158, pitch: 83.7, pic: [22.4, 14.933], edge: 27, far: [1.12, 2.1], mag: 1.2 };
+  const WIDE = { key: 'w', half: [1000, 600], r: 370, pitch: 42.15, pic: [19.758, 11.503], edge: 14.05, far: [1.02, 1.62], mag: 1.43, eye: [.5, .49349, .22004, .35883] };
+  const TALL = { key: 't', half: [310, 560], r: 158, pitch: 83.7, pic: [22.4, 14.933], edge: 27, far: [1.12, 2.1], mag: 1.2, eye: [.5, .49703, .30417, .16476] };
   const PER = 29.4, BIG = 1.4;            // r은 29.4mm가 화면에서 차지하는 길이. 돋보기의 반지름은 그 1.4배
   const NOTE = [49.38, 5.58], CUT = 544, BEAM = 500;   // 세로 화면의 글자 그림(1024x768): BEAM은 이름의 밑줄, CUT 아래는 설명. NOTE는 설명이 칸 가운데에서 떨어진 거리와 반높이(mm)
   let works = [], old = [], now = [], cut = 0, form = WIDE, pos = 0, speed = 0, glide = null, shown = -1, kind = 'all';
@@ -73,7 +73,7 @@
   const needNotes = async () => {         // 낮밤이 바뀌면 칩의 색도 바뀌므로 다시 부른다
     const W = 1024, H = 768, all = works.map((w) => w.name + w.line + w.chips.join('')).join('');
     await Promise.all([`400 40px ${TITLE}`, `500 40px ${PLAIN}`, `600 40px ${PLAIN}`, `600 40px ${PLAIN}`].map((q) => document.fonts.load(q, all))).catch(() => {});
-    const mine = ++noting;
+    settleText(); const mine = ++noting;
     if (!awake) return;
     gl.activeTexture(gl.TEXTURE9); if (!noted) { noted = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, noted); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length); }
     for (const [i, w] of works.entries()) {
@@ -121,11 +121,20 @@
       const top = head.offsetTop + head.offsetHeight + 10, room = filter.offsetTop - 26 - top, up = 1.61, down = (NOTE[0] + NOTE[1]) / (PER * BIG);
       const r = Math.max(Math.min(.53 * w, room / (up + down)), 90); return { x: w / 2, y: top + r * up + Math.max(room - r * (up + down), 0) * .15, s: r / (158 * BIG), r };
     }
-    /* 위아래는 화면을 조금 넘고, 왼쪽 제목에는 닿지 않는 만큼 크게 */
-    const side = head.offsetLeft + head.offsetWidth, r = Math.min(.52 * h, (w / 2 - side - 24) / .9), s = Math.max(r / (370 * BIG), h / 1160, w / 2000);
-    const low = head.offsetTop + head.offsetHeight;   // 필름이 제목에 닿지 않는 만큼 위로
-    const R = 370 * BIG * s, tight = clamp(side + 18 + .85 * R - w / 2, 0, Math.max(1000 * s - w / 2, 0));   // 네모에 가까운 화면에서는 오른쪽으로 조금 비켜난다
-    return { x: w / 2 + tight, y: clamp(low + 18 + .35 * R, .455 * h, .485 * h), s, r: R };
+    /* 렌즈 밑에 거르기가 들어갈 높이를 남기고, 유리의 위쪽 끝이 화면 안에 들어오는 만큼 크게.
+       왼쪽 아래의 글자가 숨 쉬도록 가운데보다 조금 오른쪽에 두고, 네모에 가까운 화면일수록 더 비켜난다 */
+    const side = text.offsetLeft + 112, floor = filter.offsetTop - 12, most = Math.min((floor - .03 * h) / 1.865, (w / 2 - side - 24) / .9);
+    const shift = w * (.04 + Math.max(1.5 - w / h, 0) * .25), s = Math.max(most / (370 * BIG), (w / 2 + shift) / 1500), r = 370 * BIG * s;
+    return { x: w / 2 + Math.max(Math.min(shift, w / 2 - r - 12), 0), y: floor - 1.025 * r, s, r };
+  };
+  /* 가로 화면의 이름과 설명: 높이 y에서 왼쪽 선부터 렌즈까지 비어 있는 너비를 재서, 긴 이름도 렌즈에 닿지 않게 한다 */
+  const settleText = () => {
+    if (form === TALL || shown < 0 || root.classList.contains('plain')) return;
+    const p = place(), h3 = text.querySelector('h3'), line = text.querySelector('.reel-card');
+    const room = (el) => { let y = -p.y; for (; el && el !== stage; el = el.offsetParent) y += el.offsetTop; return p.x - Math.sqrt(Math.max((p.r * 1.03) ** 2 - y * y, 0)) - text.offsetLeft - 26; };
+    h3.style.removeProperty('--name'); const big = parseFloat(getComputedStyle(h3).fontSize), wide = room(h3), fit = cutName(works[shown].name, big, wide);
+    h3.textContent = fit.lines.join('\n'); h3.style.setProperty('--name', `${Math.min(big, wide / fit.em).toFixed(1)}px`);
+    line.style.setProperty('--line', `${Math.max(room(line), 150).toFixed(0)}px`);
   };
   const stops = root.appendChild(Object.assign(document.createElement('div'), { className: 'reel-stops', ariaHidden: 'true' }));
   const step = () => form.pitch * form.r / PER * place().s;   // 필름 한 칸이 화면에서 차지하는 길이
@@ -138,12 +147,14 @@
     [`${day}-k`, `${day}-s`, `${day}-d`, `${eve}-k`, `${eve}-s`, `${eve}-d`, 'u', 'v'].forEach((n, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[`${form.key}-${n}`]); });
     const at = pos + slip, base = Math.round(at);
     gl.uniform2f(U.view, w, h); gl.uniform2f(U.mid, p.x * ratio, p.y * ratio); gl.uniform1f(U.s, p.s * ratio); gl.uniform2fv(U.halfs, form.half); gl.uniform2fv(U.pic, form.pic);
-    gl.uniform1f(U.mag, form.mag); gl.uniform2fv(U.note, NOTE); gl.uniform4f(U.soft, form.r * BIG * form.far[0], form.r * BIG * form.far[1], 2.3, form.r * BIG);
+    gl.uniform1f(U.mag, form.mag); gl.uniform4fv(U.eye, form.eye); gl.uniform2fv(U.note, NOTE); gl.uniform4f(U.soft, form.r * BIG * form.far[0], form.r * BIG * form.far[1], 2.3, form.r * BIG);
     gl.uniform4f(U.beam, (p.y - p.r - Math.max(23, .14 * p.r)) * ratio, .98 * Math.min(stage.clientWidth, 2.3 * p.r) * ratio, step() * ratio, BEAM / 768); gl.uniform1f(U.pitch, form.pitch); gl.uniform1f(U.edge, form.edge); gl.uniform1f(U.pos, at); gl.uniform1i(U.tall, form === TALL); gl.uniform3f(U.lens, lens.x, lens.y, lens.z);
     gl.uniform1f(U.night, night); gl.uniform1f(U.hot, hover);
     gl.uniform1iv(U.order, Array.from({ length: 12 }, (_, i) => at_(base + i - 6)));
     gl.drawArrays(gl.TRIANGLES, 0, 3); root.classList.add('ready');
   };
+
+  Site.reel.shoot = () => { draw(); return canvas; };   // 11번으로 넘어가는 전환이 지금 렌즈에 보이는 작품을 찍어 쓴다
 
   /* ---------- 필름의 순서 ---------- */
   const at_ = (k) => form === TALL ? now[mod(k, now.length)] : (k >= cut ? now[mod(k - cut, now.length)] : old[mod(k, old.length)]);
@@ -152,7 +163,7 @@
     const id = at_(form === TALL ? clamp(Math.round(pos), 0, now.length - 1) : Math.round(pos));
     if (id === shown) return;
     const first = shown < 0, w = works[id]; shown = id;
-    const put = () => { const h3 = root.querySelector('.reel-name h3'), fit = cutName(w.name, 40, 200); h3.textContent = fit.lines.join('\n'); h3.style.setProperty('--em', fit.em.toFixed(2)); root.querySelector('.reel-line').textContent = w.line; root.querySelector('.reel-chips').replaceChildren(...w.chips.map((c) => { const b = document.createElement('li'); b.className = 'ui-tag'; b.dataset.kind = TAGS[c]; b.textContent = c; return b; })); words.forEach((b) => b.classList.remove('away')); };
+    const put = () => { root.querySelector('.reel-name h3').textContent = w.name; root.querySelector('.reel-line').textContent = w.line; root.querySelector('.reel-chips').replaceChildren(...w.chips.map((c) => { const b = document.createElement('li'); b.className = 'ui-tag'; b.dataset.kind = TAGS[c]; b.textContent = c; return b; })); settleText(); words.forEach((b) => b.classList.remove('away')); };
     list.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', String(i === id)));
     if (first || calm.matches) return put();
     words.forEach((b) => { b.style.setProperty('--way', speed < 0 ? -1 : 1); b.classList.add('away'); }); clearTimeout(tell.timer); tell.timer = setTimeout(put, 200);
@@ -163,7 +174,7 @@
     glide = { from: base, to: to - gone, t: 0, time };
   };
   /* ---------- 한 번에 한 작품씩 ---------- */
-  const top = () => root.getBoundingClientRect().top + scrollY, count = () => now.length - 1, slide = (y) => scrollTo({ top: y, behavior: calm.matches ? 'instant' : 'smooth' });
+  const top = () => root.getBoundingClientRect().top + scrollY, count = () => now.length - 1, slide = (y) => { if (!Site.wind?.ride(y)) scrollTo({ top: y, behavior: calm.matches ? 'instant' : 'smooth' }); };   // 11번으로 넘어가는 동안은 wind.js가 천천히 넘긴다
   const pinned = () => scrollY > top() - 2 && scrollY < top() + count() * step() + 2;   // 돋보기가 화면에 꽉 차 있는 동안
   const end = () => top() + root.offsetHeight, near = () => scrollY > top() - innerHeight + 2 && scrollY < end() + 2;   // 옆 장면과 반씩 걸쳐 있는 동안까지
   const out = (way) => clamp(way > 0 ? end() : top() - innerHeight, 0, document.documentElement.scrollHeight - innerHeight);
@@ -269,7 +280,7 @@
     stops.replaceChildren(...now.map((_, i) => { const b = document.createElement('b'); b.style.top = `${i * size}px`; return b; }));   // 스크롤이 멈추는 자리
     if (keep > 0) scrollTo({ top: top() + clamp(keep, 0, count()) * size, behavior: 'instant' });   // 화면을 돌려도 보던 작품에 머문다
     const p = place(); [['x', p.x], ['y', p.y], ['r', p.r]].forEach(([k, v]) => page.style.setProperty(`--lens-${k}`, `${v.toFixed(1)}px`));
-    fetchPlates(); follow(); dirty = true;
+    settleText(); fetchPlates(); follow(); dirty = true;
   };
   const fetchPlates = async () => {
     if (!awake) return;                    // 가까이 가기 전에는 그림을 받지 않는다

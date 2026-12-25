@@ -125,8 +125,7 @@
   /* 자리가 화면보다 좁거나 낮으면 남는 옆과 위아래를, 그림의 맨 가장자리(하늘, 구름, 종이)를 거울처럼 번갈아 뒤집어 채운다 */
   const EDGE = { wide: 0.18, tall: 0.05 };   // 거울로 쓸 가장자리의 너비(그림 너비에 견준 값). 이보다 안쪽에는 물건이 있다
   const BAND = 0.08;                         // 위아래에 거울로 쓸 띠의 높이(그림 높이에 견준 값)
-  const spread = (pen, picture, [x, y, w, h], wide, tall, more = 0) => {   // more: 화면 밖으로 더 채워 둘 만큼
-    const edge = w > h ? EDGE.wide : EDGE.tall;
+  const spread = (pen, picture, [x, y, w, h], wide, tall, more = 0, [edge, part] = [w > h ? EDGE.wide : EDGE.tall, BAND]) => {   // more: 화면 밖으로 더 채워 둘 만큼
     const strip = w * edge;
     const cut = picture.width * edge;
     const lay = (from, left, turned) => {
@@ -138,8 +137,8 @@
     };
     for (let i = 1, left = x - strip; left > -strip - more; i += 1, left -= strip) lay(0, left, i % 2 === 1);
     for (let i = 1, left = x + w; left < wide + more; i += 1, left += strip) lay(picture.width - cut, left, i % 2 === 1);
-    const band = h * BAND;
-    const row = picture.height * BAND;
+    const band = h * part;
+    const row = picture.height * part;
     const stack = (from, top, turned) => {
       pen.save();
       pen.translate(x, top + (turned ? band : 0));
@@ -276,4 +275,6 @@
   });
 
   Site.film = { draw, clear, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
+  /* 붙어 있지 않은 두 장면(10번과 11번)을 잇는 js/scenes/10-works/wind.js도 같은 묶음을 같은 방법으로 받고 풀어 쓴다 */
+  Site.film.strip = { load, open, nearest, spread, get: (name) => reels.get(name) };
 })();
