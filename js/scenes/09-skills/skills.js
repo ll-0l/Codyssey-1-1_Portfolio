@@ -11,9 +11,9 @@
   /* 역량 글은 그림자의 끝을 따라다니고, 아이콘이 물방울로 녹았다 맺히는 만큼 글자도 같이 녹았다 맺힌다.
      이름은 한 방울로 모였다가 다음 이름으로 풀려 나온다. 흐리게 한 뒤 #goo가 가장자리를 다시 모아 물방울처럼 보인다 */
   const Skills = (() => {
-    let box, say, all, base = 0, said = 0, wide = false, side = 0, W = 0;
+    let box, say, all, cut, depth = 1, base = 0, said = 0, wide = false, side = 0, W = 0;
     function init(el, live) {
-      box = el; say = live;
+      box = el; say = live; cut = document.getElementById('nine-cut');
       all = SKILLS.map(k => {
         const e = document.createElement('div'), h = document.createElement('h2'), s = document.createElement('span'), p = document.createElement('p');
         s.innerHTML = Site.escapeHtml(k.ko).replace(/[A-Za-z/]+/g, '<b class="en">$&</b>'); h.append(s); p.textContent = k.tools.map(x => x.replace(/ /g, '\u00a0')).join(', ');   // 도구 이름은 줄이 바뀌어도 한 덩어리로
@@ -35,11 +35,11 @@
     const under = (x, w) => clamp(x, side + w / 2, Math.max(side + w / 2, W - side - w / 2)) - w / 2;
     function follow(e, scene, b) {
       const X = b.x + e.x * b.k, lift = (e.y - scene.shadow.y) * b.k + b.y - base, out = ease(.35, 1, e.grow), lean = clamp((e.x - scene.shadow.x) / scene.shadow.half / 2 + .5, 0, 1);   // 왼쪽 끝에서는 왼쪽 맞춤, 오른쪽 끝에서는 오른쪽 맞춤
-      let melting = false;
+      let melting = false, deep = 0;
       all.forEach((k, i) => {
         const near = still.matches ? +(e.n === i + 1 && e.grow > .5) : clamp(1 - Math.abs(e.t - i - 1), 0, 1) * out, on = near > .02;
         if (on !== k.on) { k.on = on; k.e.style.visibility = on ? 'visible' : 'hidden'; } if (!on) return;
-        const x = X + scene.shadow.r * b.k + next(), melt = 1 - ease(.44, .97, near); if (melt) melting = true;
+        const x = X + scene.shadow.r * b.k + next(), melt = 1 - ease(.44, .97, near); if (melt) melting = true; deep = Math.max(deep, 1 - melt * 5);
         k.e.style.transform = `translate(${wide ? x : 0}px,${k.y + lift}px)`;
         const w = Math.max(k.hw, k.pw), left = wide ? 0 : under(X, w), hx = wide ? 0 : left + (w - k.hw) * lean, px = wide ? 0 : left + (w - k.pw) * lean;
         k.h.style.transform = `translateX(${hx}px)`; k.p.style.transform = `translateX(${px}px)`;
@@ -48,6 +48,8 @@
         k.h.style.filter = melt ? `blur(${(k.fs * .24 * Math.pow(melt, 1.5)).toFixed(2)}px) url(#nine-goo)` : ''; k.h.style.setProperty('--m', `${(melt * 100).toFixed(1)}%`); k.h.style.opacity = melt ? (1 - .45 * melt) * ease(.3, .54, near) : 1;
         k.p.style.filter = melt ? `blur(${(5 * melt).toFixed(2)}px)` : ''; k.p.style.opacity = 1 - ease(0, .75, melt);
       });
+      /* 종이에 파인 깊이(css/features/letters.css). 녹기 시작하면 얕아지고, 맺히면 다시 파인다 */
+      if (cut && deep !== depth) { depth = deep; cut.style.setProperty('--cut', deep.toFixed(2)); box.classList.toggle('flat', !deep); }
       const n = e.grow > .86 && e.near < .32 ? e.n : 0; if (n && n !== said) { said = n; say.textContent = `${SKILLS[n - 1].ko}. ${SKILLS[n - 1].tools.join(', ')}`; } box.dataset.n = melting ? 0 : n;
     }
     return { init, place, follow, get safe() { return safe(); }, name: n => SKILLS[n - 1].ko };

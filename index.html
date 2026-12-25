@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="css/features/scroll.css">
   <link rel="stylesheet" href="css/features/repos.css">
   <link rel="stylesheet" href="css/features/form.css">
+  <link rel="stylesheet" href="css/features/letters.css">
   <link rel="stylesheet" href="css/magic.css">
 
   <!-- 바탕 → 과제 필수 기능 → 장면 틀 → 장면 -->
@@ -143,7 +144,7 @@
 
 <main>
   <!-- 1. Hero: 첫 화면 -->
-  <section class="scene first" id="hero" data-scene="1" aria-label="첫 화면" data-film="12" data-film-sets="tall-day wide-day"
+  <section class="scene first" id="hero" data-scene="1" aria-label="첫 화면" data-film="12" data-film-sets="tall-day wide-day wide-night"
     data-exit="34.25 32.1 4.9" data-exit-tall="39.5 25.7 8.05" data-exit-short="41.8 25.3 6.6">
     <div class="stage">
       <div class="pane">
@@ -190,7 +191,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-4" data-scene="4" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="52 48.7 22 11 5" data-film="45" data-film-sets="tall-day wide-day">
+    <article class="scene" id="scene-4" data-scene="4" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="52 48.7 22 11 5" data-film="45" data-film-sets="tall-day wide-day wide-night">
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -202,7 +203,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-5" data-scene="5" data-ring="74.4 51.7 7.2" data-ring-tall="83.1 51.8 12.4" data-film="56" data-film-sets="tall-day wide-day" data-pause>
+    <article class="scene" id="scene-5" data-scene="5" data-ring="74.4 51.7 7.2" data-ring-tall="83.1 51.8 12.4" data-film="56" data-film-sets="tall-day wide-day wide-night" data-pause>
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -419,5 +420,74 @@
 </footer>
 
 <a class="ui-round small up" href="#hero" aria-label="맨 위로" data-top><i class="ui-icon i-up" aria-hidden="true"></i></a>
+<!-- 파인 글자의 필터. 색은 css/features/letters.css -->
+<svg class="sr" aria-hidden="true">
+  <filter id="cut-deep" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="4.35"/><feOffset dx="0" dy="0" result="cut-dent-a"/><feFlood class="cut-dent"/><feComposite in2="cut-dent-a" operator="in" result="cut-dent"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".72"/><feOffset dx=".72" dy="-1.16" result="cut-rim-a"/><feFlood class="cut-rim"/><feComposite in2="cut-rim-a" operator="in" result="cut-rim"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".58"/><feOffset dx="-1.45" dy="1.96" result="cut-lip-a"/><feFlood class="cut-lip"/><feComposite in2="cut-lip-a" operator="in" result="cut-lip"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.17"/><feOffset dx="-3.77" dy="4.93" result="cut-cast-a"/><feComposite in="SourceAlpha" in2="cut-cast-a" operator="out" result="cut-cast-b"/><feFlood class="cut-cast"/><feComposite in2="cut-cast-b" operator="in" result="cut-cast"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".58"/><feOffset dx="-2.32" dy="2.9" result="cut-wall-a"/><feComposite in="SourceAlpha" in2="cut-wall-a" operator="out" result="cut-wall-b"/><feFlood class="cut-wall"/><feComposite in2="cut-wall-b" operator="in" result="cut-wall"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".43"/><feOffset dx="1.16" dy="-1.45" result="cut-lit-a"/><feComposite in="SourceAlpha" in2="cut-lit-a" operator="out" result="cut-lit-b"/><feFlood class="cut-lit"/><feComposite in2="cut-lit-b" operator="in" result="cut-lit"/>
+    <feMerge><feMergeNode in="cut-dent"/><feMergeNode in="cut-rim"/><feMergeNode in="cut-lip"/><feMergeNode in="SourceGraphic"/><feMergeNode in="cut-cast"/><feMergeNode in="cut-wall"/><feMergeNode in="cut-lit"/></feMerge>
+  </filter>
+  <filter id="cut-r" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.15"/><feOffset dx="0" dy="0" result="cut-dent-a"/><feFlood class="cut-dent"/><feComposite in2="cut-dent-a" operator="in" result="cut-dent"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".53"/><feOffset dx=".53" dy="-.84" result="cut-rim-a"/><feFlood class="cut-rim"/><feComposite in2="cut-rim-a" operator="in" result="cut-rim"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".42"/><feOffset dx="-1.05" dy="1.42" result="cut-lip-a"/><feFlood class="cut-lip"/><feComposite in2="cut-lip-a" operator="in" result="cut-lip"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.58"/><feOffset dx="-2.73" dy="3.57" result="cut-cast-a"/><feComposite in="SourceAlpha" in2="cut-cast-a" operator="out" result="cut-cast-b"/><feFlood class="cut-cast"/><feComposite in2="cut-cast-b" operator="in" result="cut-cast"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".42"/><feOffset dx="-1.68" dy="2.1" result="cut-wall-a"/><feComposite in="SourceAlpha" in2="cut-wall-a" operator="out" result="cut-wall-b"/><feFlood class="cut-wall"/><feComposite in2="cut-wall-b" operator="in" result="cut-wall"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".32"/><feOffset dx=".84" dy="-1.05" result="cut-lit-a"/><feComposite in="SourceAlpha" in2="cut-lit-a" operator="out" result="cut-lit-b"/><feFlood class="cut-lit"/><feComposite in2="cut-lit-b" operator="in" result="cut-lit"/>
+    <feMerge><feMergeNode in="cut-dent"/><feMergeNode in="cut-rim"/><feMergeNode in="cut-lip"/><feMergeNode in="SourceGraphic"/><feMergeNode in="cut-cast"/><feMergeNode in="cut-wall"/><feMergeNode in="cut-lit"/></feMerge>
+  </filter>
+  <filter id="cut-r-small" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.16"/><feOffset dx="0" dy="0" result="cut-dent-a"/><feFlood class="cut-dent"/><feComposite in2="cut-dent-a" operator="in" result="cut-dent"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".36"/><feOffset dx=".36" dy="-.58" result="cut-rim-a"/><feFlood class="cut-rim"/><feComposite in2="cut-rim-a" operator="in" result="cut-rim"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".29"/><feOffset dx="-.72" dy=".97" result="cut-lip-a"/><feFlood class="cut-lip"/><feComposite in2="cut-lip-a" operator="in" result="cut-lip"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.08"/><feOffset dx="-1.87" dy="2.45" result="cut-cast-a"/><feComposite in="SourceAlpha" in2="cut-cast-a" operator="out" result="cut-cast-b"/><feFlood class="cut-cast"/><feComposite in2="cut-cast-b" operator="in" result="cut-cast"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".29"/><feOffset dx="-1.15" dy="1.44" result="cut-wall-a"/><feComposite in="SourceAlpha" in2="cut-wall-a" operator="out" result="cut-wall-b"/><feFlood class="cut-wall"/><feComposite in2="cut-wall-b" operator="in" result="cut-wall"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".22"/><feOffset dx=".58" dy="-.72" result="cut-lit-a"/><feComposite in="SourceAlpha" in2="cut-lit-a" operator="out" result="cut-lit-b"/><feFlood class="cut-lit"/><feComposite in2="cut-lit-b" operator="in" result="cut-lit"/>
+    <feMerge><feMergeNode in="cut-dent"/><feMergeNode in="cut-rim"/><feMergeNode in="cut-lip"/><feMergeNode in="SourceGraphic"/><feMergeNode in="cut-cast"/><feMergeNode in="cut-wall"/><feMergeNode in="cut-lit"/></feMerge>
+  </filter>
+  <filter id="cut-l" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.15"/><feOffset dx="0" dy="0" result="cut-dent-a"/><feFlood class="cut-dent"/><feComposite in2="cut-dent-a" operator="in" result="cut-dent"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".53"/><feOffset dx="-.53" dy="-.84" result="cut-rim-a"/><feFlood class="cut-rim"/><feComposite in2="cut-rim-a" operator="in" result="cut-rim"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".42"/><feOffset dx="1.05" dy="1.42" result="cut-lip-a"/><feFlood class="cut-lip"/><feComposite in2="cut-lip-a" operator="in" result="cut-lip"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.58"/><feOffset dx="2.73" dy="3.57" result="cut-cast-a"/><feComposite in="SourceAlpha" in2="cut-cast-a" operator="out" result="cut-cast-b"/><feFlood class="cut-cast"/><feComposite in2="cut-cast-b" operator="in" result="cut-cast"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".42"/><feOffset dx="1.68" dy="2.1" result="cut-wall-a"/><feComposite in="SourceAlpha" in2="cut-wall-a" operator="out" result="cut-wall-b"/><feFlood class="cut-wall"/><feComposite in2="cut-wall-b" operator="in" result="cut-wall"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".32"/><feOffset dx="-.84" dy="-1.05" result="cut-lit-a"/><feComposite in="SourceAlpha" in2="cut-lit-a" operator="out" result="cut-lit-b"/><feFlood class="cut-lit"/><feComposite in2="cut-lit-b" operator="in" result="cut-lit"/>
+    <feMerge><feMergeNode in="cut-dent"/><feMergeNode in="cut-rim"/><feMergeNode in="cut-lip"/><feMergeNode in="SourceGraphic"/><feMergeNode in="cut-cast"/><feMergeNode in="cut-wall"/><feMergeNode in="cut-lit"/></feMerge>
+  </filter>
+  <filter id="cut-l-small" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.16"/><feOffset dx="0" dy="0" result="cut-dent-a"/><feFlood class="cut-dent"/><feComposite in2="cut-dent-a" operator="in" result="cut-dent"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".36"/><feOffset dx="-.36" dy="-.58" result="cut-rim-a"/><feFlood class="cut-rim"/><feComposite in2="cut-rim-a" operator="in" result="cut-rim"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".29"/><feOffset dx=".72" dy=".97" result="cut-lip-a"/><feFlood class="cut-lip"/><feComposite in2="cut-lip-a" operator="in" result="cut-lip"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.08"/><feOffset dx="1.87" dy="2.45" result="cut-cast-a"/><feComposite in="SourceAlpha" in2="cut-cast-a" operator="out" result="cut-cast-b"/><feFlood class="cut-cast"/><feComposite in2="cut-cast-b" operator="in" result="cut-cast"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".29"/><feOffset dx="1.15" dy="1.44" result="cut-wall-a"/><feComposite in="SourceAlpha" in2="cut-wall-a" operator="out" result="cut-wall-b"/><feFlood class="cut-wall"/><feComposite in2="cut-wall-b" operator="in" result="cut-wall"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".22"/><feOffset dx="-.58" dy="-.72" result="cut-lit-a"/><feComposite in="SourceAlpha" in2="cut-lit-a" operator="out" result="cut-lit-b"/><feFlood class="cut-lit"/><feComposite in2="cut-lit-b" operator="in" result="cut-lit"/>
+    <feMerge><feMergeNode in="cut-dent"/><feMergeNode in="cut-rim"/><feMergeNode in="cut-lip"/><feMergeNode in="SourceGraphic"/><feMergeNode in="cut-cast"/><feMergeNode in="cut-wall"/><feMergeNode in="cut-lit"/></feMerge>
+  </filter>
+</svg>
+<!-- 9번 이름의 필터. 이름이 녹는 동안 js/scenes/09-skills/skills.js가 --cut으로 깊이를 줄인다 -->
+<svg class="sr" id="nine-cut" aria-hidden="true">
+  <filter id="cut-nine" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.15"/><feOffset dx="0" dy="0" result="cut-dent-a"/><feFlood class="cut-dent"/><feComposite in2="cut-dent-a" operator="in" result="cut-dent"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".53"/><feOffset dx=".53" dy="-.84" result="cut-rim-a"/><feFlood class="cut-rim"/><feComposite in2="cut-rim-a" operator="in" result="cut-rim"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".42"/><feOffset dx="-1.05" dy="1.42" result="cut-lip-a"/><feFlood class="cut-lip"/><feComposite in2="cut-lip-a" operator="in" result="cut-lip"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.58"/><feOffset dx="-2.73" dy="3.57" result="cut-cast-a"/><feComposite in="SourceAlpha" in2="cut-cast-a" operator="out" result="cut-cast-b"/><feFlood class="cut-cast"/><feComposite in2="cut-cast-b" operator="in" result="cut-cast"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".42"/><feOffset dx="-1.68" dy="2.1" result="cut-wall-a"/><feComposite in="SourceAlpha" in2="cut-wall-a" operator="out" result="cut-wall-b"/><feFlood class="cut-wall"/><feComposite in2="cut-wall-b" operator="in" result="cut-wall"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".32"/><feOffset dx=".84" dy="-1.05" result="cut-lit-a"/><feComposite in="SourceAlpha" in2="cut-lit-a" operator="out" result="cut-lit-b"/><feFlood class="cut-lit"/><feComposite in2="cut-lit-b" operator="in" result="cut-lit"/>
+    <feMerge><feMergeNode in="cut-dent"/><feMergeNode in="cut-rim"/><feMergeNode in="cut-lip"/><feMergeNode in="SourceGraphic"/><feMergeNode in="cut-cast"/><feMergeNode in="cut-wall"/><feMergeNode in="cut-lit"/></feMerge>
+  </filter>
+  <filter id="cut-nine-small" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.16"/><feOffset dx="0" dy="0" result="cut-dent-a"/><feFlood class="cut-dent"/><feComposite in2="cut-dent-a" operator="in" result="cut-dent"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".36"/><feOffset dx=".36" dy="-.58" result="cut-rim-a"/><feFlood class="cut-rim"/><feComposite in2="cut-rim-a" operator="in" result="cut-rim"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".29"/><feOffset dx="-.72" dy=".97" result="cut-lip-a"/><feFlood class="cut-lip"/><feComposite in2="cut-lip-a" operator="in" result="cut-lip"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.08"/><feOffset dx="-1.87" dy="2.45" result="cut-cast-a"/><feComposite in="SourceAlpha" in2="cut-cast-a" operator="out" result="cut-cast-b"/><feFlood class="cut-cast"/><feComposite in2="cut-cast-b" operator="in" result="cut-cast"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".29"/><feOffset dx="-1.15" dy="1.44" result="cut-wall-a"/><feComposite in="SourceAlpha" in2="cut-wall-a" operator="out" result="cut-wall-b"/><feFlood class="cut-wall"/><feComposite in2="cut-wall-b" operator="in" result="cut-wall"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".22"/><feOffset dx=".58" dy="-.72" result="cut-lit-a"/><feComposite in="SourceAlpha" in2="cut-lit-a" operator="out" result="cut-lit-b"/><feFlood class="cut-lit"/><feComposite in2="cut-lit-b" operator="in" result="cut-lit"/>
+    <feMerge><feMergeNode in="cut-dent"/><feMergeNode in="cut-rim"/><feMergeNode in="cut-lip"/><feMergeNode in="SourceGraphic"/><feMergeNode in="cut-cast"/><feMergeNode in="cut-wall"/><feMergeNode in="cut-lit"/></feMerge>
+  </filter>
+</svg>
 </body>
 </html>

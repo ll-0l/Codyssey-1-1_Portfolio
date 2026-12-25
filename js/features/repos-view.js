@@ -3,8 +3,9 @@
   'use strict';
   const root = document.querySelector('[data-repos]');
   if (!root) return;
-  const { store, visible, languages, load, retry, chooseLanguage, toggleView, turn } = Site.repos;
-  const { card } = Site.repoCard;
+  const { github, repos: model, repoCard, repoDeck } = Site;
+  const whole = github && model && repoCard && repoDeck;   // 서버가 잠깐 막혀 파일 하나라도 못 받았으면 거짓
+  const home = github?.URL_HOME ?? 'https://github.com/ll-0l';
 
   const NOTICES = {
     error: { text: '프로젝트를 불러올 수 없습니다', picture: '테이프가 풀려 나온 카세트' },
@@ -14,7 +15,7 @@
   root.classList.add('repos');
   root.tabIndex = -1;
   root.innerHTML = `
-    <h3 class="repo-home" lang="en"><a href="${Site.github.URL_HOME}" target="_blank" rel="noopener">GitHub<span class="ui-round small" aria-hidden="true"><i class="ui-icon i-out"></i></span></a></h3>
+    <h3 class="repo-home" lang="en"><a href="${home}" target="_blank" rel="noopener">GitHub<span class="ui-round small" aria-hidden="true"><i class="ui-icon i-out"></i></span></a></h3>
     <p class="repo-status" role="status"></p>
     <div class="ui-pills repo-filter" role="group" aria-label="저장소 언어"></div>
     <div class="player" role="group" aria-label="저장소 카세트">
@@ -34,17 +35,30 @@
   const [status, filter, player, liner, list, every, notice, again] =
     ['.repo-status', '.repo-filter', '.player', '.liner', '.tapes', '.every', '.notice', '.retry'].map(pick);
   const turns = root.querySelectorAll('.turn');
-  const deck = Site.repoDeck.mount(pick('.deck3d'), liner);
+
+  const drawNotice = ({ text, picture }) => {
+    pick('.notice-text').textContent = text;
+    pick('.notice-picture').setAttribute('aria-label', picture);
+  };
+
+  /* 목록을 그릴 파일이 없으면 오류 상태만 그린다. 이때의 다시 시도는 빠진 파일까지 받도록 페이지를 새로 부른다 */
+  if (!whole) {
+    root.dataset.state = 'error';
+    [filter, list].forEach((part) => { part.hidden = true; });
+    drawNotice(NOTICES.error);
+    again.addEventListener('click', () => location.reload());
+    return;
+  }
+
+  const { store, visible, languages, load, retry, chooseLanguage, toggleView, turn } = model;
+  const { card } = repoCard;
+  const deck = repoDeck.mount(pick('.deck3d'), liner);
 
   const drawFilter = (items) => {
     filter.querySelectorAll('button').forEach((button) => button.remove());   // 고른 칸으로 굴러가는 해는 남긴다
     filter.insertAdjacentHTML('afterbegin', languages(items).map(({ name }) => `
       <button type="button" data-language="${Site.escapeHtml(name)}">${Site.escapeHtml(name)}</button>`).join(''));
     if (typeof UI !== 'undefined') UI.sun?.(filter);
-  };
-  const drawNotice = ({ text, picture }) => {
-    pick('.notice-text').textContent = text;
-    pick('.notice-picture').setAttribute('aria-label', picture);
   };
   const drawList = (repos) => Site.slide(list, () => { list.innerHTML = repos.map(card).join(''); });
 

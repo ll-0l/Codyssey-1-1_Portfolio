@@ -270,16 +270,9 @@
   letter-spacing: -.04em;
 }
 
-/* 이름은 천에 눌러 찍은 잉크와 금박. 글자 속은 잉크가 스민 천의 결로 채우고, 빛 반대쪽 턱은 밝고 빛 쪽 벽은 그늘진다 */
-.menu-list a>span {
-  --press: .026em;
+/* 이름은 천에 깊게 눌러 판 글자다. 잉크와 금박, 벽의 그늘과 턱의 빛은 css/features/letters.css */
+.menu-list a > span {
   padding: .18em .1em .18em 0;
-  color: transparent;
-  text-shadow: none;
-  background: url(../../images/features/menu-ink-day.webp) 0 0/160px;
-  -webkit-background-clip: text;
-  background-clip: text;
-  filter: drop-shadow(calc(var(--press)*-1) calc(var(--press)*1.25) .3px var(--ui-hi)) drop-shadow(calc(var(--press)*.55) calc(var(--press)*-.8) .4px var(--ui-lo));
 }
 
 /* 지금 있는 곳(.here)만 진하게 찍히고 나머지 낱말은 옅어진다. 첫 화면처럼 메뉴에 없는 곳에서는 모두 진하다 */
@@ -287,10 +280,7 @@
   transition: opacity .5s;
 }
 .menu-list:has(.here) a:not(.here) {
-  opacity: .55;
-}
-[data-theme="dark"] .menu-list a>span {
-  background-image: url(../../images/features/menu-ink-night.webp);
+  opacity: .7;
 }
 .menu-foot {
   display: flex;

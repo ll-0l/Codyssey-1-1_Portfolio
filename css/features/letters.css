@@ -1,0 +1,176 @@
+/* 파인 글자(cut): 천, 종이, 책상 위에 놓인 큰 글씨를 음각으로 보이게 한다. 글자는 모두 살아 있는 글자 그대로다.
+   속은 바탕의 결이 비치는 잉크 그림(background-clip: text)으로 채우고, 빛이 오는 쪽 벽의 그늘과 반대쪽 턱의 빛은 index.html 끝의 <svg> 필터가 그린다.
+   깊이와 빛의 방향은 필터가, 색과 세기는 아래 1과 2가 정한다. 그림을 못 받으면 원래 글자색으로 보인다. 하늘에 뜬 문구는 letters-sky.css */
+
+/* ---------- 1. 색: 낮 ---------- */
+.cut-wall { flood-color: #0a0628; flood-opacity: calc(.82 * var(--cut, 1)); }
+.cut-cast { flood-color: #0a0628; flood-opacity: calc(.52 * var(--cut, 1)); }
+.cut-lit { flood-color: #c3b9ff; flood-opacity: calc(.36 * var(--cut, 1)); }
+.cut-lip { flood-color: #fffdf6; flood-opacity: calc(.95 * var(--cut, 1)); }
+.cut-rim { flood-color: #3c3560; flood-opacity: calc(.36 * var(--cut, 1)); }
+.cut-dent { flood-color: #3c3560; flood-opacity: calc(.2 * var(--cut, 1)); }
+/* 분홍 책상(왼쪽 위에서 빛이 오는 10번)은 턱도 그늘도 분홍빛을 띤다 */
+:is(#cut-l, #cut-l-small) .cut-lip { flood-color: #ffe3d6; flood-opacity: calc(.8 * var(--cut, 1)); }
+:is(#cut-l, #cut-l-small) :is(.cut-rim, .cut-dent) { flood-color: #6a2438; }
+/* 메뉴의 천은 두꺼워서 가장 깊게 눌린다 */
+#cut-deep .cut-dent { flood-opacity: .34; }
+#cut-deep .cut-lip { flood-opacity: 1; }
+
+/* ---------- 2. 색: 밤 ---------- */
+[data-theme="dark"] .cut-wall { flood-color: #7d4a2e; flood-opacity: calc(.78 * var(--cut, 1)); }
+[data-theme="dark"] .cut-cast { flood-color: #a8683c; flood-opacity: calc(.42 * var(--cut, 1)); }
+[data-theme="dark"] .cut-lit { flood-color: #fffaf0; flood-opacity: calc(.7 * var(--cut, 1)); }
+[data-theme="dark"] .cut-lip { flood-color: #9aa0ea; flood-opacity: calc(.5 * var(--cut, 1)); }
+[data-theme="dark"] .cut-rim { flood-color: #04021a; flood-opacity: calc(.8 * var(--cut, 1)); }
+[data-theme="dark"] .cut-dent { flood-color: #04021a; flood-opacity: calc(.45 * var(--cut, 1)); }
+[data-theme="dark"] :is(#cut-l, #cut-l-small) .cut-lip { flood-color: #c07a9a; flood-opacity: calc(.55 * var(--cut, 1)); }
+[data-theme="dark"] #cut-deep .cut-dent { flood-opacity: .6; }
+
+/* ---------- 3. 파인 글자 ---------- */
+/* 천에 파인 글자: 메뉴의 낱말, 12번 메일 창의 제목 */
+.menu-list a > span,
+#end-mail h3 {
+  background: currentColor url(../../images/features/ink-cloth-day.webp) 0 0/160px;
+}
+[data-theme="dark"] :is(.menu-list a > span, #end-mail h3) {
+  background-image: url(../../images/features/ink-cloth-night.webp);
+}
+/* 종이와 책상에 파인 글자: 1번 인사말, 9번 역량 이름, 10번 작품 제목(가로 화면) */
+.hello .main,
+#nine-skill h2 span {
+  background: currentColor url(../../images/features/ink-paper-day.webp) 0 0/128px;
+}
+[data-theme="dark"] :is(.hello .main, #nine-skill h2 span) {
+  background-image: url(../../images/features/ink-paper-night.webp);
+}
+.menu-list a > span,
+#end-mail h3,
+.hello .main,
+#nine-skill h2 span {
+  width: fit-content;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: url(#cut-r-small);
+}
+.menu-list a > span {
+  filter: url(#cut-r);
+}
+/* 1번: 잉크를 종이와 곱하던 것을 멈춰야 밝은 턱이 보인다. 종이의 결은 이제 글자 속에 있다 */
+.hello {
+  mix-blend-mode: normal;
+}
+.hello .main {
+  margin-inline: auto;
+}
+/* 9번: 이름이 물방울로 녹는 동안(--m) 아이콘의 보랏빛이 글자 위로 스미고, 파인 깊이는 js가 #nine-cut의 --cut으로 줄인다 */
+#nine-skill h2 span {
+  filter: url(#cut-nine-small);
+  background-image: linear-gradient(color-mix(in srgb, var(--melt) var(--m, 0%), transparent) 0 0), url(../../images/features/ink-paper-day.webp);
+}
+[data-theme="dark"] #nine-skill h2 span {
+  background-image: linear-gradient(color-mix(in srgb, var(--melt) var(--m, 0%), transparent) 0 0), url(../../images/features/ink-paper-night.webp);
+}
+#nine-skill.flat h2 span {
+  filter: none;
+}
+/* 10번: 가로 화면의 제목만 책상 위에 있다. 세로 화면의 제목은 필름 위로 비치는 빛이라 그대로 둔다 */
+@media not all and (max-aspect-ratio: 1/1) {
+  .reel-name h3 {
+    background: currentColor url(../../images/features/ink-paper-day.webp) 0 0/128px;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: url(#cut-l-small);
+  }
+  [data-theme="dark"] .reel-name h3 {
+    background-image: url(../../images/features/ink-paper-night.webp);
+  }
+}
+
+/* ---------- 4. 태블릿과 컴퓨터: 글자가 큰 만큼 더 깊게 ---------- */
+@media (min-width: 768px) {
+  .menu-list a > span {
+    filter: url(#cut-deep);
+  }
+  .hello .main {
+    filter: url(#cut-r);
+  }
+  #nine-skill:not(.flat) h2 span {
+    filter: url(#cut-nine);
+  }
+}
+@media (min-width: 1024px) and (min-height: 701px) and (min-aspect-ratio: 1/1) {
+  .reel-name h3 {
+    filter: url(#cut-l);
+  }
+}
+
+/* ---------- 5. 사파리 (아이폰과 아이패드의 모든 브라우저 포함) ----------
+   사파리는 <svg> 필터를 거친 글자를 1배로 그려 흐리게 만들 수 있다(webkit.org 버그 93471의 남은 일).
+   그래서 같은 빛을 글자 그림자와 drop-shadow로만 낸다. 안쪽 벽은 조금 얕아 보이지만 글자는 늘 또렷하다.
+   낮은 어두운 벽 위에 옮겨 찍은 밝은 바닥, 밤은 밝은 금빛 위에 옮겨 찍은 그늘이다 */
+@supports (font: -apple-system-body) {
+  .menu-list a > span,
+  #end-mail h3,
+  .hello .main,
+  #nine-skill h2 span {
+    --s: 1;
+    --wall: linear-gradient(color-mix(in srgb, #0a0628 62%, transparent) 0 0);
+    text-shadow: calc(var(--s) * -.05em) .062em .02em rgb(205 196 255 / .26);
+    filter: drop-shadow(calc(var(--s) * -.022em) .032em .3px rgb(255 253 246 / .95)) drop-shadow(calc(var(--s) * .012em) -.02em .4px rgb(60 53 96 / .4));
+  }
+  [data-theme="dark"] :is(.menu-list a > span, #end-mail h3, .hello .main, #nine-skill h2 span) {
+    --wall: linear-gradient(transparent 0 0);
+    text-shadow: calc(var(--s) * .05em) -.062em .02em rgb(70 30 26 / .34);
+    filter: drop-shadow(calc(var(--s) * -.02em) .03em .3px rgb(154 160 234 / .5)) drop-shadow(calc(var(--s) * .012em) -.02em .5px rgb(4 2 26 / .8));
+  }
+  .menu-list a > span,
+  #end-mail h3 {
+    background-image: var(--wall), url(../../images/features/ink-cloth-day.webp);
+  }
+  .hello .main {
+    background-image: var(--wall), url(../../images/features/ink-paper-day.webp);
+  }
+  /* 9번은 녹기 시작하면(--m 20%까지) 바닥과 턱의 빛이 함께 걷힌다 */
+  #nine-skill h2 span,
+  #nine-skill:not(.flat) h2 span {
+    background-image: linear-gradient(color-mix(in srgb, var(--melt) var(--m, 0%), transparent) 0 0), var(--wall), url(../../images/features/ink-paper-day.webp);
+    text-shadow: -.05em .062em .02em rgb(205 196 255 / calc(26% - var(--m, 0%) * 1.3));
+    filter: drop-shadow(-.022em .032em .3px rgb(255 253 246 / calc(95% - var(--m, 0%) * 4.75))) drop-shadow(.012em -.02em .4px rgb(60 53 96 / calc(40% - var(--m, 0%) * 2)));
+  }
+  [data-theme="dark"] #nine-skill h2 span {
+    background-image: linear-gradient(color-mix(in srgb, var(--melt) var(--m, 0%), transparent) 0 0), url(../../images/features/ink-paper-night.webp);
+    text-shadow: .05em -.062em .02em rgb(70 30 26 / calc(34% - var(--m, 0%) * 1.7));
+    filter: drop-shadow(-.02em .03em .3px rgb(154 160 234 / calc(50% - var(--m, 0%) * 2.5))) drop-shadow(.012em -.02em .5px rgb(4 2 26 / calc(80% - var(--m, 0%) * 4)));
+  }
+}
+@supports (font: -apple-system-body) {
+  @media not all and (max-aspect-ratio: 1/1) {
+    .reel-name h3 {
+      background-image: linear-gradient(color-mix(in srgb, #0a0628 62%, transparent) 0 0), url(../../images/features/ink-paper-day.webp);
+      text-shadow: .05em .062em .02em rgb(205 196 255 / .26);
+      filter: drop-shadow(.022em .032em .3px rgb(255 227 214 / .8)) drop-shadow(-.012em -.02em .4px rgb(106 36 56 / .4));
+    }
+    [data-theme="dark"] .reel-name h3 {
+      background-image: url(../../images/features/ink-paper-night.webp);
+      text-shadow: -.05em -.062em .02em rgb(70 30 26 / .34);
+      filter: drop-shadow(.02em .03em .3px rgb(192 122 154 / .55)) drop-shadow(-.012em -.02em .5px rgb(4 2 26 / .8));
+    }
+  }
+}
+
+/* 사용자가 고른 색만 쓰는 고대비 화면 */
+@media (forced-colors: active) {
+  .menu-list a > span,
+  #end-mail h3,
+  .hello .main,
+  #nine-skill h2 span,
+  .reel-name h3 {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+}

@@ -61,7 +61,7 @@ Site.ending.FLIP = (() => {
       const player = make('div', 'player');
       player.append(deck.cloneNode(true));
       holder.append(player);
-    } else holder.innerHTML = Site.repoCard.shell(null);
+    } else holder.innerHTML = Site.repoCard?.shell(null) ?? '';   // 카세트를 그리는 파일을 못 받았어도 넘어가기는 한다
     holder.dataset.state = 'success';
     holder.style.width = `${start.w}px`;
     holder.style.height = `${start.h}px`;

@@ -23,6 +23,7 @@
   const RIM = [[1, 0], [1, 0], [1, 0.42], [0.995, 0], [0.976, 0], [0.904, 0]];
   /* 렌즈 속 작품이 감기는 동안(0~8번 장): 그림 속에서 작품이 보이는 반지름, 커지는 배율, 가장자리와 가운데가 도는 각도 */
   const CURL = [[346, 1, 0, 0], [346, 1, 0, 0.03], [346, 1, 0.05, 0.3], [344, 1, 0.3, 1], [340, 1, 0.6, 2], [240, 0.96, 2.2, 4.4], [180, 0.8, 3.7, 6.6], [122, 0.62, 5.3, 9], [28, 0.3, 7, 11.5]];
+  const HOLD = RIM.length / LAST;       // 테가 그림 안에 다 들어오는 때의 진행률
   const REACH = CURL[0][0] / ART.wide.lens[2];   // 렌즈 반지름에 견준, 오려 둘 반지름
   const RINGS = 40;
   const DISC = 560;                     // 찍어 둔 작품의 크기(화소)
@@ -34,6 +35,7 @@
   const pen = canvas.getContext('2d');
   let place = null;                     // 이음이 시작될 때 잰 자리. null이면 다시 잰다
   let shot = null;                      // 찍어 둔 10번 화면
+  let wall = null;                      // 찍어 둔 화면에서 벽만 남긴 것
   let disc = null;                      // 찍어 둔 렌즈 속 작품 { still, curled: [] }
 
   /* ---------- 묶음 ---------- */
@@ -164,6 +166,7 @@
   const around = (at, wall, seat) => {
     const { W, H } = place;
     fill(wall, seat);
+    pen.drawImage(wall, ...seat);                        // 끝을 비운 장(soft) 밑에 깔릴 벽
     if (kind() === 'tall') glow(at, seat);
     if (at >= RIM.length) return;
     const { size, film: [low, high] } = ART[kind()];
@@ -185,6 +188,74 @@
     lay();
     pen.restore();
   };
+  /* 찍어 둔 화면의 벽만 남긴 것: 렌즈와 필름이 지나는 띠를 부드럽게 오려 낸다 */
+  const bare = () => {
+    const made = sheet(shot.width, shot.height);
+    const ink = made.getContext('2d');
+    const by = shot.width / place.W;
+    const [x, y, r] = lens();
+    const { lens: glass, film } = ART[kind()];
+    const [low, high] = film.map((edge) => (edge - glass[kind() === 'wide' ? 1 : 0]) * r / glass[2]);
+    ink.drawImage(shot, 0, 0);
+    ink.scale(by, by);
+    ink.globalCompositeOperation = 'destination-out';
+    const ring = ink.createRadialGradient(x, y, r * 0.98, x, y, r * 1.03);
+    ring.addColorStop(0, '#000');
+    ring.addColorStop(1, 'transparent');
+    ink.fillStyle = ring;
+    ink.fillRect(x - r * 1.03, y - r * 1.03, r * 2.06, r * 2.06);
+    const [from, to] = [low - r * 0.2, high + r * 0.35];         // 필름의 그림자까지
+    const band = kind() === 'wide' ? ink.createLinearGradient(0, y + from, 0, y + to) : ink.createLinearGradient(x + from, 0, x + to, 0);
+    const at = (value) => (value - from) / (to - from);
+    [[0, 'transparent'], [at(low), '#000'], [at(high + r * 0.1), '#000'], [1, 'transparent']].forEach((stop) => band.addColorStop(...stop));
+    ink.fillStyle = band;
+    ink.fillRect(0, 0, place.W, place.H);
+    return made;
+  };
+  /* 10번의 벽과 렌즈 그림자가 뚝 바뀌지 않게, 찍어 둔 벽을 그림 위에 얹었다가 서서히 걷는다 */
+  const veil = (t, at, seat) => {
+    const alpha = clamp(1 - (t * LAST - BEFORE + 0.5) / (RIM.length - BEFORE));
+    if (!alpha || at >= RIM.length) return;
+    wall ??= bare();
+    const { lens: glass, size } = ART[kind()];
+    const [x, y, r] = lens();
+    const scale = seat[2] / size[0];
+    const grow = RIM[at][0] * scale * glass[2] / r;
+    pen.globalAlpha = smooth(alpha);
+    pen.drawImage(wall, seat[0] + glass[0] * scale - x * grow, seat[1] + glass[1] * scale - y * grow, place.W * grow, place.H * grow);
+    pen.globalAlpha = 1;
+  };
+  /* 가로 그림의 네 끝을 서서히 비운 것. 렌즈의 테와 그림자, 벽이 그림 끝에서 줄로 잘려 보이지 않게 한다. 필름이 지나는 띠는 그대로 둔다 */
+  const FADE = [0.05, 0.12];
+  const faded = { sheet: null, of: null };
+  const soft = (picture, at) => {
+    if (at > RIM.length || kind() === 'tall') return picture;
+    if (faded.of === picture) return faded.sheet;
+    const { width, height } = picture;
+    faded.sheet ??= sheet(width, height);
+    faded.of = picture;
+    const ink = faded.sheet.getContext('2d');
+    ink.globalCompositeOperation = 'copy';
+    ink.drawImage(picture, 0, 0);
+    ink.globalCompositeOperation = 'destination-out';
+    const [side, foot] = [width * FADE[0], height * FADE[1]];
+    const erase = (x0, y0, x1, y1, ...box) => {
+      const shade = ink.createLinearGradient(x0, y0, x1, y1);
+      shade.addColorStop(0, '#000');
+      shade.addColorStop(1, 'transparent');
+      ink.fillStyle = shade;
+      ink.fillRect(...box);
+    };
+    erase(0, height, 0, height - foot, 0, height - foot, width, foot);
+    erase(0, 0, 0, side, 0, 0, width, side);
+    const { size: [wide], film } = ART.wide;
+    const [low, high] = [film[0] - 14, film[1] + 14].map((edge) => edge * width / wide);
+    [[0, low], [high, height - high]].forEach(([y, tall]) => {
+      erase(0, 0, side, 0, 0, y, side, tall);
+      erase(width, 0, width - side, 0, width - side, y, side, tall);
+    });
+    return faded.sheet;
+  };
   /* 진행률 t의 모습을 그린다. 그 장의 그림이 아직 풀리지 않아 가까운 장을 대신 썼으면 false */
   const draw = (t) => {
     if (!place) read();
@@ -196,6 +267,8 @@
     if (!picture) return false;
     const k = smooth(t);
     const seat = start.map((value, i) => value + (end[i] - value) * k);
+    /* 가로 그림은 처음 몇 장에서 테의 위쪽이 그림 끝에 잘려 있다. 테가 그림 안에 다 들어올 때까지 위 끝을 화면 밖에 둔다 */
+    if (kind() === 'wide') seat[1] = start[1] + (end[1] - start[1]) * smooth(clamp((t - HOLD) / (1 - HOLD)));
     const sharp = Math.min(picture.width / Math.min(start[2], end[2]), 2);
     const [wide, tall] = [Math.round(W * sharp), Math.round(H * sharp)];
     if (canvas.width !== wide || canvas.height !== tall) Object.assign(canvas, { width: wide, height: tall });
@@ -203,7 +276,8 @@
     if (at < CURL.length) shot ??= shoot();
     if (at < BEFORE) { pen.drawImage(shot, 0, 0, W, H); return true; }
     around(at, at > RIM.length ? picture : strip.nearest(pictures, RIM.length) ?? picture, seat);
-    pen.drawImage(picture, ...seat);
+    pen.drawImage(soft(picture, at), ...seat);
+    veil(t, at, seat);
     if (at < CURL.length && last() !== PRINTED) {
       disc ??= cut();
       const { size, lens: [x, y, glass] } = ART[kind()];
@@ -214,7 +288,7 @@
     return Boolean(pictures.frames[at].picture);
   };
   /* 다 지나가면 찍어 둔 것을 내려놓고, 다음에 쓸 끝의 그림만 풀어 둔다 */
-  const forget = () => { place = shot = disc = null; };
+  const forget = () => { place = shot = wall = disc = faded.sheet = faded.of = null; };
   const rest = (t) => {
     forget();
     const pictures = pack();
