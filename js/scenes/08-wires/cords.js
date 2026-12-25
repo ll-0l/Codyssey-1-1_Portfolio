@@ -68,6 +68,13 @@
       const {ctx, k, place} = this; ctx.setTransform(k, 0, 0, k, -this.x0 * k, -this.y0 * k); ctx.globalAlpha = 1; ctx.fillStyle = '#26111c'; ctx.beginPath(); place.mouth.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.fill();
     }
 
+    // 깔때기 앞면만큼 전선을 지운다. 밑에 있는 배경 그림의 앞면이 그대로 드러나, 전선은 늘 입구 속에서 나오는 것처럼 보인다.
+    // 앞면을 따로 얹는 그림이 없으므로 그림이 늦게 오거나 빠져도 전선 끝이 드러나지 않는다
+    cover() {
+      const {ctx, k, place} = this, [w, h] = place.size; ctx.setTransform(k, 0, 0, k, -this.x0 * k, -this.y0 * k); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000';
+      ctx.beginPath(); place.front.forEach(([x, y]) => ctx.lineTo(x * w, y * h)); ctx.closePath(); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+    }
+
     // 아래에 있는 전선 위로만 떨어지는 옅은 그림자
     shade(points) {
       const {ctx, k} = this; if (points.length < 2) return;

@@ -20,12 +20,8 @@
     return from + (to - from) * (t - a) / (b - a);
   };
 
-  /* 스크립트가 있을 때만 쓰는 그림들: 밝아지는 단계(g2, g3)와, 전선 위에 한 번 더 얹는 갈림목의 앞면. 뜻이 없는 덧칠이라 배경 그림으로 둔다 */
+  /* 스크립트가 있을 때만 쓰는 그림들: 밝아지는 단계(g2, g3). 뜻이 없는 덧칠이라 배경 그림으로 둔다 */
   const layer = (name) => Object.assign(document.createElement('i'), { className: `coat ${name}` });
-  const front = Object.assign(document.createElement('div'), { className: 'front' });
-  front.setAttribute('aria-hidden', 'true');
-  front.append(...['off', 'level g2', 'level g3', 'lit'].map(layer));
-  canvas.after(front);
   view.querySelector('.lit').before(layer('level g2'), layer('level g3'));
 
   const cords = new Cords(canvas);
@@ -147,9 +143,7 @@
     applyPlace(view, cable);
     cords.resize(place(), view.offsetWidth);
     const { name } = place();
-    Object.entries({ '.front .off': 'off', '.front .lit': 'on', '.g2': 'g2', '.g3': 'g3' }).forEach(([what, part]) => {
-      view.querySelectorAll(what).forEach((coat) => { coat.style.backgroundImage = `url(images/08-wires/${name}-${time()}-${part}.webp)`; });
-    });
+    ['g2', 'g3'].forEach((part) => { view.querySelector(`.${part}`).style.backgroundImage = `url(images/08-wires/${name}-${time()}-${part}.webp)`; });
     await cords.load(name, time());
     wires.redraw();
   };

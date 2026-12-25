@@ -26,9 +26,9 @@
       this.list = place.order.map((color, i) => {
         const hole = pt(place.holes[i]), start = place.start[color], home = {x: start[0], y: start[1]}, slot = (i - 1.5) * side, fan = slot * place.fan * .5, dir = {x: base.x * Math.cos(fan) - base.y * Math.sin(fan), y: base.x * Math.sin(fan) + base.y * Math.cos(fan)};
         const from = {x: mouth.x + across.x * slot / 1.5 * room, y: mouth.y + across.y * slot / 1.5 * room};
-        const w = {color, i, hole, ring: pt(place.rings[i]), home, x: home.x, y: home.y, angle: 0, in: kept.size ? kept.has(color) : color === place.ready, glow: 0, grab: 0, seat: 0, length: start[2], curlFree: start[3], z: i};
-        if (w.in) { w.x = hole.x; w.y = hole.y; w.seat = 1; }
-        w.rope = new Rope(from, dir, this.tail(w), this.tailDir(w), w.in ? this.neat(w, from) : w.length, place.thick * 5, place.thick * 1.1); w.rope.turns = start[4]; w.rope.phase = start[5]; w.rope.curl = w.in ? 0 : w.curlFree; w.rope.length = w.in ? this.neat(w, from) : w.length;
+        const w = {color, i, hole, ring: pt(place.rings[i]), home, x: home.x, y: home.y, angle: start[6] ?? 0, rest: start[6], in: kept.size ? kept.has(color) : color === place.ready, glow: 0, grab: 0, seat: 0, length: start[2], curlFree: start[3], z: i};
+        if (w.in) { w.x = hole.x; w.y = hole.y; w.seat = 1; w.angle = 0; }
+        w.rope = new Rope(from, dir, this.tail(w), this.tailDir(w), w.in ? this.neat(w, from) : this.free(w, from), place.thick * 5, place.thick * 1.1, start[7]); w.rope.turns = start[4]; w.rope.phase = start[5]; w.rope.curl = w.in ? 0 : w.curlFree; w.rope.length = w.in ? this.neat(w, from) : this.free(w, from);
         return w;
       });
       this.sync();
@@ -39,6 +39,14 @@
     settle() { if (this.place) { this.beam = null; this.setup(this.place, new Set(Object.keys(NAMES))); } }
 
     neat(w, from) { const t = this.tail({...w, x: w.hole.x, y: w.hole.y, angle: 0}); return Math.hypot(t.x - from.x, t.y - from.y) * this.place.slack[w.i]; }
+    // 플러그 꼬리가 깔때기 입구에 너무 붙지 않게 밀어낸다. 전선이 굽을 자리가 늘 남는다
+    clear(w) {
+      const t = this.tail(w), {from} = w.rope, room = this.place.thick * 7.5, x = t.x - from.x, y = t.y - from.y, d = Math.hypot(x, y) || 1;
+      if (d < room) { w.x += x / d * (room - d); w.y += y / d * (room - d); }
+    }
+
+    // 꽂지 않은 전선의 길이. 플러그가 깔때기에 가까워지면 남는 만큼 깔때기 속으로 들어가, 길게 접히거나 감기지 않는다
+    free(w, from = w.rope.from) { const t = this.tail(w); return w.rest !== undefined ? w.length : Math.min(w.length, Math.hypot(t.x - from.x, t.y - from.y) * 1.3 + this.place.unit * .3); }
     tail(w) { const {tail, flange} = this.place.plugs[w.color], dx = tail[0] - flange[0], dy = tail[1] - flange[1], c = Math.cos(w.angle), s = Math.sin(w.angle); return {x: w.x + dx * c - dy * s, y: w.y + dx * s + dy * c}; }
     tailDir(w) { const {tail, flange} = this.place.plugs[w.color], dx = tail[0] - flange[0], dy = tail[1] - flange[1], d = Math.hypot(dx, dy), c = Math.cos(w.angle), s = Math.sin(w.angle); return {x: (dx * c - dy * s) / d, y: (dx * s + dy * c) / d}; }
 
@@ -46,7 +54,7 @@
     makeButton(color) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'plug'; b.setAttribute('aria-label', `${NAMES[color]} 전선`); this.box.append(b);
       const mine = () => this.list.find((w) => w.color === color);
-      b.addEventListener('pointerdown', (e) => { if (e.button) return; const w = mine(), p = this.point(e); b.setPointerCapture(e.pointerId); this.touched = true; w.fly = null; this.held = {w, sx: p.x, sy: p.y, dx: w.x - p.x, dy: w.y - p.y, moved: false, wasIn: w.in}; b.classList.add('held'); });
+      b.addEventListener('pointerdown', (e) => { if (e.button) return; const w = mine(), p = this.point(e); b.setPointerCapture(e.pointerId); this.touched = true; w.fly = null; w.rest = undefined; this.held = {w, sx: p.x, sy: p.y, dx: w.x - p.x, dy: w.y - p.y, moved: false, wasIn: w.in}; b.classList.add('held'); });
       b.addEventListener('pointermove', (e) => this.move(e, color));
       const up = (e) => this.drop(e, color); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
       b.addEventListener('click', (e) => { if (e.detail === 0) this.toggle(mine()); });   // 키보드
@@ -73,7 +81,7 @@
       for (const o of this.list) { const d = Math.hypot(w.home.x - o.hole.x, w.home.y - o.hole.y), r = this.place.unit * .36; if (o !== w && d < r) this.place.side ? w.home.x = o.hole.x + r * 1.25 : w.home.y = o.hole.y + r * 1.25; }   // 다른 색 자리에는 들어가지 않고 밀려난다
     }
 
-    toggle(w) { this.touched = true; if (w.in) { this.pull(w); w.home = {...pt(this.place.start[w.color])}; } else this.plugIn(w, calm ? 0 : 620); }
+    toggle(w) { this.touched = true; if (w.in) { this.pull(w); w.home = {...pt(this.place.start[w.color])}; w.rest = this.place.start[w.color][6]; } else this.plugIn(w, calm ? 0 : 620); }
 
     /* ---- 꽂고 빼기 ---- */
     plugIn(w, ms) {
@@ -126,11 +134,11 @@
           const r = w.reach ? (now - w.reach) / 1500 : 1; w.pulse = r < 1 ? Math.sin(Math.PI * r) : 0;
           if (r < 1) { const d = Math.hypot(w.hole.x - x, w.hole.y - y), g = Math.sin(Math.PI * Math.min(1, r * 1.15)) ** 2 * Math.min(unit * .26, d * .4), j = Math.sin(r * 34) * unit * .012 * (1 - r); x += (w.hole.x - x) / d * g; y += (w.hole.y - y) / d * g + j; }
         }
-        const e = held ? .42 : .12; w.x += (x - w.x) * e; w.y += (y - w.y) * e;
-        const q = w.rope.p[20], t = this.tail({...w, angle: 0}), natural = Math.atan2(q.y - t.y, q.x - t.x) - (this.place.side ? 0 : Math.PI / 2), want = Math.max(-.85, Math.min(.85, norm(natural) * .8)); w.angle += (want - w.angle) * .1;
+        const e = held ? .42 : .12; w.x += (x - w.x) * e; w.y += (y - w.y) * e; this.clear(w);
+        const q = w.rope.p[20], t = this.tail({...w, angle: 0}), natural = Math.atan2(q.y - t.y, q.x - t.x) - (this.place.side ? 0 : Math.PI / 2), n = norm(natural), want = w.rest ?? (Math.abs(n) > 2.2 && w.angle ? Math.sign(w.angle) : Math.sign(n)) * Math.min(Math.abs(n) * .8, .85); w.angle += (want - w.angle) * .12;   // 전선이 당기는 쪽으로 꼬리가 돈다
       }
       const neat = w.in || (w.fly && now - w.fly.t0 > w.fly.ms * .4);
-      w.rope.length += ((neat ? this.neat(w, w.rope.from) : w.length) - w.rope.length) * (neat ? .10 : .06); w.rope.curl += ((neat ? 0 : held ? w.curlFree * .55 : w.curlFree) - w.rope.curl) * .07;
+      w.rope.length += ((neat ? this.neat(w, w.rope.from) : this.free(w)) - w.rope.length) * (neat ? .10 : .06); w.rope.curl += ((neat ? 0 : held ? w.curlFree * .55 : w.curlFree) - w.rope.curl) * .07;
       if (w.knock) { w.knock *= .86; if (w.knock < .02) w.knock = 0; }
       w.rope.step(this.tail(w), this.tailDir(w), w.in ? .10 : .06);
       const g = w.in ? 1 : held || w.over ? .75 : w.pulse ? w.pulse * .7 : 0; w.glow += (g - w.glow) * .14; w.flash = (w.flash || 0) * .94;
@@ -142,6 +150,7 @@
       const sets = this.list.map((w) => ({w, pts: w.rope.curve(step, now)})).sort((a, b) => (this.held?.w === a.w) - (this.held?.w === b.w));
       // 나중에 그린 가닥이 위에 놓이고, 아래 가닥에 옅은 그림자를 떨군다
       c.mouth(); sets.forEach(({w, pts}, i) => { if (i) c.shade(pts); c.strip(w.color, pts, lit); });
+      c.cover();
       for (const {w} of sets) c.plug(w.color, w.x, w.y, w.angle, 1 + w.grab * .05 + (w.knock || 0) * .05, lit, w.seat);
       c.film();
       for (const {w} of sets) { const r = place.unit; c.light(w.ring.x, w.ring.y, r * (.26 + .22 * w.flash), w.glow * (w.in ? .85 : .7) * (1 - lit * .55)); c.light(w.hole.x, w.hole.y, r * .5, w.flash * .7); }

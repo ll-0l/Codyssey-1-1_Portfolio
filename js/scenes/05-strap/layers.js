@@ -60,9 +60,10 @@
     hang.append(grip);
     box.append(canvas, hang);
 
-    /* 그늘이 바뀌는 자리만 캔버스로 덮는다. 손잡이가 기울면 그림자도 옆으로 가니 그만큼 넉넉히 */
+    /* 그늘이 바뀌는 자리만 캔버스로 덮는다. 손잡이가 가장 크게 기울 때 그림자가 옮겨 가는 만큼 옆으로 넓힌다. 모자라면 그림자가 캔버스 끝에서 곧게 잘려 보인다 */
     const edge = 60;
-    const sway = 180;
+    const [, high, , long] = data.shadow.box;
+    const sway = Math.round((high + long - strap.box[1]) * Math.sin(8 * Math.PI / 180) + 45);
     const areas = [data.shadow.box, data.grab.box, data.wait.box];
     const left = Math.max(0, Math.min(...areas.map(([x]) => x)) - sway);
     const top = Math.max(0, Math.min(...areas.map(([, y]) => y)) - edge);
@@ -71,29 +72,26 @@
     const pen = canvas.getContext('2d');
     let drawn = '';
 
-    const cell = (sheet, image, index, strength) => {
+    /* 모아 둔 그림에서 한 칸을 그린다. 옆 칸의 가장자리가 묻어나지 않게 반 점씩 안쪽만 쓴다 */
+    const cell = (sheet, image, index, strength, dx = 0, dy = 0) => {
       const [w, h] = sheet.cell;
+      const [x, y, wide, tall] = sheet.box;
       const at = Math.max(0, Math.min(sheet.count - 1, index));
+      const [px, py] = [wide / w / 2, tall / h / 2];
       pen.globalAlpha = strength;
-      pen.drawImage(image, at % sheet.cols * w, Math.floor(at / sheet.cols) * h, w, h, ...sheet.box);
+      pen.drawImage(image, at % sheet.cols * w + 0.5, Math.floor(at / sheet.cols) * h + 0.5, w - 1, h - 1, x + px + dx, y + py + dy, wide - px * 2, tall - py * 2);
     };
     /* 손잡이가 흔들리면 벽의 그림자도 끈이 달린 데를 축으로 함께 기울고, 벽에서 멀어진 만큼 비껴 간다 */
     const axis = [data.shadow.box[0] + data.shadow.box[2] * 0.28, strap.box[1]];
     const lean = (roll, tilt) => new DOMMatrix().translate(axis[0] - tilt * 3.2, axis[1] + tilt * 1.4).rotate(roll).translate(-axis[0], -axis[1]);
-    /* 기우는 것은 고리와 끈의 그림자뿐이다. 오른쪽 벽과 창틀의 그늘은 제자리에 남긴다 */
-    const [bx, by, bw, bh] = data.shadow.box;
-    const loose = new Path2D();
-    const sill = by + bh * 0.09;
-    loose.moveTo(bx - 9, by - 9);
-    [[bx + bw * data.shadow.strap, by - 9], [bx + bw * data.shadow.strap, sill], [bx + bw * data.shadow.ring, sill], [bx + bw * data.shadow.ring, by + bh + 9], [bx - 9, by + bh + 9]].forEach((at) => loose.lineTo(...at));
-    loose.closePath();
-    const fixed = new Path2D(loose);
-    fixed.rect(bx - 20, by - 20, bw + 40, bh + 40);
+    /* 이어지는 두 장을 섞되, 고리가 내려간 만큼(path) 서로에게 맞춰 옮겨 가장자리가 두 겹으로 보이지 않게 한다 */
     const ringShadow = (at) => {
-      const low = Math.floor(at);
+      const low = Math.min(data.shadow.count - 2, Math.floor(at));
       const part = at - low;
-      cell(data.shadow, ink.shadow, low, 1 - part);
-      if (part > 0.01) cell(data.shadow, ink.shadow, low + 1, part);
+      const [from, to] = [data.shadow.path[low], data.shadow.path[low + 1]];
+      const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+      if (part < 0.99) cell(data.shadow, ink.shadow, low, 1 - part, dx * part, dy * part);
+      if (part > 0.01) cell(data.shadow, ink.shadow, low + 1, part, dx * (part - 1), dy * (part - 1));
     };
     /* 손이 쥐는 자리. 그림 속 손은 고리가 곧게 내려올 때의 자리에 있어서, 고리가 기울거나 덜 내려왔으면 팔꿈치 아래를 축으로 그쪽까지 뻗는다 */
     const OPEN = 14;                       // 이 칸까지는 편 손
@@ -125,18 +123,10 @@
       pen.fillRect(...area);
       pen.globalCompositeOperation = 'lighter';
       const swing = lean(roll, tilt);
-      if (Math.abs(roll) + Math.abs(tilt) < 0.02) ringShadow(at);
-      else {
-        pen.save();
-        pen.clip(fixed, 'evenodd');
-        ringShadow(at);
-        pen.restore();
-        pen.save();
-        pen.transform(swing.a, swing.b, swing.c, swing.d, swing.e, swing.f);
-        pen.clip(loose);
-        ringShadow(at);
-        pen.restore();
-      }
+      pen.save();
+      pen.transform(swing.a, swing.b, swing.c, swing.d, swing.e, swing.f);
+      ringShadow(at);
+      pen.restore();
       pen.globalCompositeOperation = 'source-over';
       if (wait < 1) {
         const index = Math.round(shut < 1 ? Math.min(at, OPEN) * (1 - shut) + (OPEN + (FIST - OPEN) * shut) * shut : Math.max(FIST, at));

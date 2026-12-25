@@ -134,6 +134,7 @@
 }
 .film {
   position: absolute;
+  z-index: 2;                    /* 장면이 가장자리에 덧댄 띠보다 위에 놓는다 */
   inset: 0;
   pointer-events: none;
 }

@@ -63,17 +63,16 @@
       AIR.x = Math.min(...xs) - 4; AIR.y = Math.min(...ys) - 4; AIR.w = Math.max(...xs) + 4 - AIR.x; AIR.h = Math.max(...ys) + 4 - AIR.y;
       lay($('air'), AIR.w * unit, AIR.h * unit, M, AIR.x * unit, AIR.y * unit);
       lay($('flip'), 74 * unit, 34 * unit, M, 13 * unit, (six.TOGGLE.y - 17) * unit);
-      /* 다시 하기는 키캡 판과 휴대폰 사이. 세로 화면에는 그 틈이 없어 아이맥과 키캡 판 사이에 둔다 */
-      const [tx0, ty0, tx1, ty1] = v.tray, spot = k === 'd' ? [(tx1 + v.phone[0][0] - .008) / 2, (ty0 + ty1) / 2] : [(tx0 + tx1) / 2, ty0 - .03];
-      $('again').style.setProperty('--x', `${left + spot[0] * pw}px`); $('again').style.setProperty('--y', `${(H - ph) / 2 + spot[1] * ph}px`);
       /* 편집기 글자가 작아질 크기면 파일 목록을 접고 코드를 키운다 */
       const slim = k === 'p' || b < 500; st.classList.toggle('slim', slim); $('mac').style.fontSize = `${b * (k === 'p' ? .0436 : slim ? .041 : .0283)}px`;
       /* 화소 한 칸은 기기 픽셀에 딱 맞춰야 물결무늬가 생기지 않는다 */
       const q = devicePixelRatio || 1; $('mac').style.setProperty('--cell', `${Math.max(3, Math.round(b / 190 * q)) / q}px`);
       return v;
     }
+    /* 스위치를 끄면 화면에서 번지던 빛도 꺼진다 */
+    let lampOn = true; const lamp = on => { lampOn = on; $('lit').classList.toggle('on', on && on1); };
     /* 정답을 맞힌 뒤에는 ㅇ 키캡에 불이 들어오고 화면 빛이 책상에 번진다 */
-    function solved(on) { on1 = on; if (!opened) return; const n = on ? 's' : ''; $('lit').classList.toggle('on', on); $('gloss').src = pic('g' + n); for (const [id, q] of [['downs', '1'], ['hovers', 'h']]) [...$(id).children].forEach(im => { im.src = pic(n + q); }); }
+    function solved(on) { on1 = on; if (!opened) return; const n = on ? 's' : ''; lamp(lampOn); $('gloss').src = pic('g' + n); for (const [id, q] of [['downs', '1'], ['hovers', 'h']]) [...$(id).children].forEach(im => { im.src = pic(n + q); }); }
     const turn = (id, i, on) => { const im = $(id).children[i]; if (im) im.classList.toggle('on', on); };
     /* 낮과 밤을 바꾼다. 새 그림을 다 받은 뒤에 한 번에 갈아 끼운다 */
     async function night(v) {
@@ -90,7 +89,7 @@
     const { clientWidth: W, clientHeight: h } = $('stage'), p = $('plate'), tall = kind === 'tall', w = h * (tall ? 780 / 1688 : 1.6);
     return tall !== (key === 'p') || (tall && W > w * 1.25) ? null : { x: p.offsetLeft + (p.offsetWidth - w) / 2, y: p.offsetTop, w, h };
   }
-  return { AIR, night, ring, film, dark: () => dark, layout, solved, put, toPhone, press: (i, on) => turn('downs', i, on), hover: (i, on) => turn('hovers', i, on), get: () => view, name: () => key };
+  return { AIR, night, ring, film, dark: () => dark, layout, solved, lamp, put, toPhone, press: (i, on) => turn('downs', i, on), hover: (i, on) => turn('hovers', i, on), get: () => view, name: () => key };
   })();
 
   Object.assign(Site.six, { VIEWS, LETTERS, calm, View });

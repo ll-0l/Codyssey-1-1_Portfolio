@@ -29,14 +29,6 @@
     top: max(68px, calc(28vh - 32px - 16.9vw));
   }
 }
-/* 다시 하기: 누르고 놀던 키캡 곁. 가로 화면은 키캡 판과 휴대폰 사이, 세로 화면은 키캡 판 바로 위. 자리(--x, --y)는 view.js가 적는다 */
-#six-stage #six-again {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  translate: -50% -50%;
-  color: var(--ink);
-}
 /* 화면에 없을 때는 깜박이던 커서도 쉰다 */
 #six-stage[inert] #six-slot::after {
   animation: none;
@@ -751,9 +743,6 @@
   outline: 3px solid var(--pink);
   outline-offset: 2px;
 }
-#six-stage #six-again[hidden] {
-  display: none;
-}
 /* 좁은 화면의 편집기: 글자를 치는 줄 위주로 크게 */
 #six-stage.slim .bar,
 #six-stage.slim .act,
@@ -828,6 +817,13 @@
   #six-stage #six-code.sent .q::after,
   #six-stage .shake {
     animation: none!important;
+  }
+}
+/* 휴대폰에서는 그림 속 전화기가 오른쪽 아래까지 내려온다. 이 장면에 있는 동안 맨 위로 버튼이 스위치를 가리지 않게 비켜 선다 */
+@media (max-width: 767px) {
+  .staged:has(#scene-6 .stage:not(.wait, .ahead, .behind)) .up {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 /* 큰 그림을 받는 동안 먼저 보이는 아주 작은 그림 */
