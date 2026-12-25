@@ -12,6 +12,7 @@
   const clamp = (value) => Math.min(1, Math.max(0, value));
   const half = ({ frames }) => frames.length / 2;   // 이 장까지는 앞 장면, 그다음 장부터는 다음 장면
   const AHEAD = 6;                      // 지금 장의 앞뒤로 풀어 둘 장 수. 모두 풀어 두면 메모리를 너무 쓴다
+  const NONE = -2 * AHEAD;              // 이 자리를 주면 모두 내려놓는다
   const REST = 140;                     // 스크롤이 멈췄다고 보는 시간(ms)
   const SETTLE = 90;                    // 멈춘 뒤 가장 가까운 장에 가라앉는 빠르기(ms). 멈춘 화면은 늘 원래 그림 한 장이라 또렷하다
   const FILL = 9;                       // 화면을 다 채우지 못하는 자리에서 다 채우는 자리로 옮기는 장 수
@@ -260,7 +261,7 @@
     if (!join.reel) return reel?.failed ? false : wait(outer, inner, t);
     join.place ??= seats(outer, inner, art(outer) || art(inner), join.reel);
     if (!join.place) { clear(outer, inner); return false; }
-    if (ready) join.reel = ready;
+    if (ready && ready !== join.reel) { open(join.reel, NONE); join.reel = ready; }
     if (join.t !== t) {
       join.t = t;
       join.still = false;
@@ -291,14 +292,32 @@
   document.addEventListener('DOMContentLoaded', () => {
     if (navigator.connection?.saveData) return;   // 데이터 절약을 켠 기기에는 받게 하지 않는다
     const all = [...document.querySelectorAll('.scene')].map((el) => ({ el, view: el.querySelector('.view') }));
-    all.forEach((scene, i) => {
-      /* 가까이 오면 받고, 이어서 그다음 이음까지 미리 받는다. 빨리 내려가도 기다리지 않게 한다 */
+    /* 가까이 오면 받고, 이어서 그다음 이음까지 미리 받는다. 빨리 내려가도 기다리지 않게 한다 */
+    const ahead = () => all.forEach((scene, i) => {
       if (scene.el.dataset.film && all[i + 1]) Site.stage.near(scene.el, async () => {
         await load(pick(scene, all[i + 1]));
         if (all[i + 2]) load(pick(all[i + 1], all[i + 2]));
       });
     });
-    Site.stage.size(() => joins.forEach((join) => { join.place = null; }));   // 화면 크기가 바뀌면 자리를 다시 잰다
+    /* 지금 쓸 묶음의 첫머리(지나왔으면 끝)만 풀어 두고, 쓰지 않는 낮밤과 모양의 묶음은 내려놓는다. use가 false면 모두 내려놓는다 */
+    const tidy = (scene, i, use = true) => {
+      const { film, filmSets = '' } = scene.el.dataset;
+      if (!film || !all[i + 1]) return;
+      const name = use ? pick(scene, all[i + 1]) : '';
+      const passed = scene.el.getBoundingClientRect().bottom < innerHeight;
+      const busy = [...joins.values()].map(({ reel }) => reel);
+      filmSets.split(' ').map((kind) => reels.get(`${film}-${kind}`)).forEach((reel) => {
+        if (!reel?.frames || busy.includes(reel)) return;
+        if (reel.name !== name) open(reel, NONE);
+        else open(reel, passed ? reel.frames.length - 1 : 0);
+      });
+    };
+    all.forEach((scene, i) => Site.stage.far(scene.el, () => tidy(scene, i, false), () => tidy(scene, i)));
+    /* 낮밤이나 화면 모양이 바뀌면 쓸 묶음도 바뀐다. 다음 이음에서 멈칫하지 않게 바로 받는다 */
+    const turn = () => { all.forEach((scene, i) => tidy(scene, i)); ahead(); };
+    ahead();
+    document.addEventListener('site:theme', turn);
+    Site.stage.size(() => { joins.forEach((join) => { join.place = null; }); turn(); });   // 자리도 다시 잰다
   });
 
   Site.film = { draw, clear, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
