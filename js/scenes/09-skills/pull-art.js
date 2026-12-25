@@ -12,13 +12,25 @@
   const { strip } = Site.film;
 
   const LAST = 35;
-  const SIZE = [1280, 800];             // 아래 값들은 이 크기의 그림에서 잰 화소
-  /* 처음 장마다 이름의 왼쪽 위(NAME)가 옮겨 간 만큼과 커진 배율. 이 뒤로는 유리 ㅇ이 종이와 따로 움직여 겹쳐 보이므로 그 전에 다 걷는다 */
-  const NAME = [640, 140];
-  const PAPER = [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 3, -3], [1, 6, -12]];
-  /* 렌즈가 제 크기로 내려앉는 끝의 장들(LAND부터): 렌즈의 가운데와 반지름 */
-  const LAND = 27;
-  const LENS = [[688.9, 330, 345.3], [690.4, 330, 351.3], [691.9, 328.5, 359.5], [691.9, 327.8, 361.7], [692.6, 327.1, 364.7], [691.9, 330.1, 366.2], [691.2, 331.6, 366.2], [691.2, 331.6, 366.2], [691.2, 331.6, 366.2]];
+  const LAND = 27;                      // 렌즈가 제 크기로 내려앉기 시작하는 장
+  /* 묶음의 모양마다 잰 값. 단위는 그 그림(size)의 화소
+     name과 paper: 처음 장마다 이름의 왼쪽 위(name)가 옮겨 간 만큼과 커진 배율. 이 뒤로는 유리 ㅇ이 종이와 따로 움직여 겹쳐 보이므로 그 전에 다 걷는다
+     leave: 9번 종이의 자리를 떠나기 시작하는 장. 세로는 종이가 위로 가는 빠르기에 묻히도록 조금 늦게
+     lens: 끝의 장들(LAND부터)에서 렌즈의 가운데와 반지름 */
+  const WIDE = {
+    leave: 1,
+    size: [1280, 800],
+    name: [640, 140],
+    paper: [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 3, -3], [1, 6, -12]],
+    lens: [[688.9, 330, 345.3], [690.4, 330, 351.3], [691.9, 328.5, 359.5], [691.9, 327.8, 361.7], [692.6, 327.1, 364.7], [691.9, 330.1, 366.2], [691.2, 331.6, 366.2], [691.2, 331.6, 366.2], [691.2, 331.6, 366.2]]
+  };
+  const TALL = {
+    leave: 4,
+    size: [780, 1688],
+    name: [390, 300],
+    paper: [[1, 0, 0], [1, 0, 0], [1.001, 0, -2], [1.004, 1, -9], [1.008, 2, -22]],
+    lens: [[389.6, 895.3, 388.6], [389.9, 897.4, 396.1], [390, 899.3, 406.7], [390, 899.8, 410], [390, 900, 413.2], [390, 900, 413.4], [390, 900, 413.4], [390, 900, 413.4], [390, 900, 413.4]]
+  };
   const SEEN = 0.84;                    // 렌즈 반지름에 견준, 작품이 보이는 반지름
   const EDGE = 0.07;                    // 끝에서 그림의 옆과 위아래를 서서히 비우는 너비
 
@@ -27,6 +39,7 @@
   const mix = (from, to, k) => from.map((value, i) => value + (to[i] - value) * k);
   const canvas = document.createElement('canvas');
   const pen = canvas.getContext('2d');
+  let form = WIDE;                      // 지금 묶음의 모양. 자리를 잴 때 정한다
   let place = null;                     // 이음이 시작될 때 잰 자리. null이면 다시 잰다
   let paper = null;                     // 찍어 둔 9번
   let desk = null;                      // 찍어 둔 10번
@@ -47,10 +60,11 @@
     return ['x', 'y', 'r'].map((key) => parseFloat(css.getPropertyValue(`--lens-${key}`)));
   };
   const read = () => {
+    form = upright.matches ? TALL : WIDE;
     const [x, y, r] = lens();
-    const [cx, cy, glass] = LENS.at(-1);
+    const [cx, cy, glass] = form.lens.at(-1);
     const scale = r / glass;
-    place = { W: canvas.offsetWidth, H: canvas.offsetHeight, start: nine.seat(), end: [x - cx * scale, y - cy * scale, SIZE[0] * scale, SIZE[1] * scale], lens: [x, y, r] };
+    place = { W: canvas.offsetWidth, H: canvas.offsetHeight, start: nine.seat(), end: [x - cx * scale, y - cy * scale, form.size[0] * scale, form.size[1] * scale], lens: [x, y, r] };
   };
   const copy = (shown) => {
     if (!shown || shown.width < 2) return null;
@@ -71,21 +85,21 @@
   const seat = (at) => {
     const { start, end } = place;
     const base = mix(start, end, smooth(at / LAST));
-    const full = mix(base, cover(base), smooth(clamp((at - 1) / 7)));
+    const full = mix(base, cover(base), smooth(clamp((at - form.leave) / 7)));
     return mix(full, end, smooth(clamp((at - LAND) / (LAST - LAND))));
   };
   /* 9번에 맺혀 있던 그림자와 유리의 빛을, 움직이는 종이와 함께 옮기며 걷는다 */
   const shade = (at, [x, y, w]) => {
-    if (at >= PAPER.length) return;
+    if (at >= form.paper.length) return;
     paper ??= copy(nine.shoot());
     if (!paper) return;
     const { W, H, start } = place;
-    const [grow, right, down] = PAPER[at];
-    const scale = w / SIZE[0];
+    const [grow, right, down] = form.paper[at];
+    const scale = w / form.size[0];
     const k = grow * w / start[2];
-    const [nx, ny] = NAME.map((value, i) => start[i] + value * start[2] / SIZE[0]);   // 찍어 둔 화면에서 이름의 자리
-    pen.globalAlpha = 1 - smooth(clamp((at - 1) / (PAPER.length - 0.5)));
-    pen.drawImage(paper, x + (NAME[0] + right) * scale - nx * k, y + (NAME[1] + down) * scale - ny * k, W * k, H * k);
+    const [nx, ny] = form.name.map((value, i) => start[i] + value * start[2] / form.size[0]);   // 찍어 둔 화면에서 이름의 자리
+    pen.globalAlpha = 1 - smooth(clamp((at - 1) / (form.paper.length - 0.5)));
+    pen.drawImage(paper, x + (form.name[0] + right) * scale - nx * k, y + (form.name[1] + down) * scale - ny * k, W * k, H * k);
     pen.globalAlpha = 1;
   };
   /* 끝의 장들은 진짜 10번을 렌즈에 맞춰 밑에 깔고, 화면 안에 들어온 그림의 끝을 서서히 비운다 */
@@ -93,8 +107,8 @@
     desk ??= reel.classList.contains('ready') ? copy(Site.reel.shoot()) : null;
     if (!desk) return false;
     const { W, H, lens: [lx, ly, lr] } = place;
-    const [cx, cy, r] = LENS[at - LAND];
-    const scale = w / SIZE[0];
+    const [cx, cy, r] = form.lens[at - LAND];
+    const scale = w / form.size[0];
     const k = r * scale / lr;
     pen.drawImage(desk, x + cx * scale - lx * k, y + cy * scale - ly * k, W * k, H * k);
     return true;
@@ -104,8 +118,8 @@
   const glass = (at, [x, y, w]) => {
     if (at < LAND + 2 || !desk || shows()) return;
     const { W, H, lens: [lx, ly, lr] } = place;
-    const [cx, cy, r] = LENS[at - LAND];
-    const scale = w / SIZE[0];
+    const [cx, cy, r] = form.lens[at - LAND];
+    const scale = w / form.size[0];
     const k = r * scale / lr;
     pen.save();
     pen.beginPath();
@@ -114,6 +128,17 @@
     pen.globalAlpha = smooth(clamp((at - LAND - 1) / (LAST - LAND - 1)));
     pen.drawImage(desk, x + cx * scale - lx * k, y + cy * scale - ly * k, W * k, H * k);
     pen.restore();
+  };
+  /* 세로 화면의 10번은 글이 그림 속 필름에 비친다. 끝의 몇 장에서 진짜 10번을 얹어 글이 툭 나타나지 않게 한다 */
+  const words = (at, [x, y, w]) => {
+    if (form !== TALL || !desk || at <= LAST - 4) return;
+    const { W, H, lens: [lx, ly, lr] } = place;
+    const [cx, cy, r] = form.lens[at - LAND];
+    const scale = w / form.size[0];
+    const k = r * scale / lr;
+    pen.globalAlpha = smooth(clamp((at - LAST + 4) / 4));
+    pen.drawImage(desk, x + cx * scale - lx * k, y + cy * scale - ly * k, W * k, H * k);
+    pen.globalAlpha = 1;
   };
   const fade = (picture, at, [x, y, w, h]) => {
     const { W, H } = place;
@@ -147,7 +172,7 @@
     strip.open(pictures, at);
     const picture = strip.nearest(pictures, at);
     if (!picture) return false;
-    const sharp = Math.min(devicePixelRatio || 1, picture.width / Math.min(W, H * 1.6), 2);
+    const sharp = Math.min(devicePixelRatio || 1, picture.width / Math.min(W, H * form.size[0] / form.size[1]), 2);
     const [wide, high] = [Math.round(W * Math.max(1, sharp)), Math.round(H * Math.max(1, sharp))];
     if (canvas.width !== wide || canvas.height !== high) Object.assign(canvas, { width: wide, height: high });
     pen.setTransform(wide / W, 0, 0, high / H, 0, 0);
@@ -155,6 +180,7 @@
     if (at >= LAND && under(at, here)) pen.drawImage(fade(picture, at, here), ...here);
     else strip.spread(pen, picture, here, W, H);
     glass(at, here);
+    words(at, here);
     shade(at, here);
     return Boolean(pictures.frames[at].picture);
   };
