@@ -22,8 +22,8 @@
      그림자의 끝은 이름에서 되도록 멀리, 화면 아래에 둔다. 그 밑으로 그림자 글자가 들어가고, 세로 화면에서는 역량 글과 여백 자리까지 남긴다 */
   const band = s => s.word.gap + s.word.size * .94;
   function room(s, b, W, H, safe = 0) {
-    const wide = s.w > s.h, sill = wide ? (H < 700 ? 44 : Math.max(88, W * .062)) : H < 720 ? 40 : 72, down = (H - safe - b.y - (wide ? 24 : W < 768 ? 14 + 100 + 24 : 40 + 90 + 32)) / b.k - band(s);   // sill: 이름 위에 남길 자리(px)
-    const pan = clamp(s.foot + 2 * s.shadow.r - down, 0, Math.max(0, s.top + (b.y - sill) / b.k)), low = down + pan, r = clamp((low - s.foot) / 2, wide ? 76 : 48, s.shadow.r);
+    const wide = s.w > s.h, sill = wide ? (H < 700 ? 44 : Math.max(88, W * .062)) : H - safe < 680 ? 40 : 72, down = (H - safe - b.y - (wide ? 24 : W < 768 ? 14 + 100 + 24 : 40 + 90 + 32)) / b.k - band(s);   // sill: 이름 위에 남길 자리(px)
+    const pan = clamp(s.foot + 2 * s.shadow.r - down, 0, Math.max(0, s.top + (b.y - sill) / b.k)), low = down + pan, r = clamp((low - s.foot) / 2, wide ? 76 : 42, s.shadow.r);
     return { ...s, pan, shadow: { ...s.shadow, y: Math.min(s.shadow.y, low - r), r } };
   }
 

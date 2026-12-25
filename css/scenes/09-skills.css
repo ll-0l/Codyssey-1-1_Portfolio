@@ -115,11 +115,22 @@
 #nine-skill.two p {
   line-height: 1.45;
 }
+/* 주소창과 홈 막대에 가리지 않게 비워 둘 아래 자리. 그림자와 글이 이 값만큼 함께 올라간다(js/scenes/09-skills) */
 #nine-skill {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: calc(env(safe-area-inset-bottom,0px) + var(--bar) + clamp(0px,(100svh - 620px)*.3,18px));
 }
-/* 휴대전화의 홈 막대 자리 */
+/* 휴대전화에서는 글이 화면 아래까지 오므로, 읽는 동안 맨 위로 버튼이 비켜 준다 */
+@media (max-width:767px) {
+  .skills-on .up.on {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(44px);
+  }
+}
 @media (min-width:768px) {
+  #nine-skill {
+    padding-bottom: calc(env(safe-area-inset-bottom,0px) + var(--bar));
+  }
   #nine-skill.two p {
     line-height: 1.6;
   }

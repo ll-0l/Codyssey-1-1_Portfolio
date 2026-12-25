@@ -32,7 +32,7 @@
 /* 다시 하기: 컴퓨터에서는 맨 위로 버튼 왼쪽, 휴대폰에서는 메뉴 띠 아래 */
 #six-stage #six-again {
   right: 80px;
-  bottom: calc(34px + 100lvh - 100svh);
+  bottom: calc(34px + var(--bar));
   color: var(--ink);
 }
 /* 화면에 없을 때는 깜박이던 커서도 쉰다 */

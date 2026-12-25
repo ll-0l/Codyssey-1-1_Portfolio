@@ -7,12 +7,13 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 
-  const DEPTH = new URL('../../images/depth.png', document.currentScript.src).href;   // ㅇ 안쪽의 그늘
+  new Image().src = new URL('../../images/depth.png', document.currentScript.src).href;   // 첫 이음에서 그늘이 늦지 않게 미리 받아 둔다
 
   /* 이어지는 장면들. 화면 순서대로 */
   const scenes = [...document.querySelectorAll('.scene[data-scene]')].map((el) => {
     const stage = el.querySelector('.stage');
-    const depth = Object.assign(new Image(), { className: 'depth', alt: '', src: DEPTH });
+    const depth = document.createElement('i');       // ㅇ 안쪽의 그늘. 모양은 css/stage.css의 .depth
+    depth.className = 'depth';
     depth.setAttribute('aria-hidden', 'true');
     stage.append(depth);
     return { el, stage, depth, pane: stage.querySelector('.pane'), view: stage.querySelector('.view'), n: Number(el.dataset.scene), rings: {}, now: { in: 1, hold: 0, out: 0, active: false } };

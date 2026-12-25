@@ -21,6 +21,7 @@
   /* 글자 크기와 여백 (기준: 재기획-v01/글자-기준 v03) */
   --head: 60px;
   --side: 6vw;
+  --bar: calc(100lvh - 100svh);         /* 휴대폰 주소창이 가리는 높이. 화면 아래에 놓는 것은 이만큼 띄운다 */
   --main: 7.8vw;
   --sub: 4.35vw;
   --line-top: calc(var(--head) + 48px);

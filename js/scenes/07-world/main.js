@@ -233,6 +233,7 @@
     stage.dark = night() ? 1 : 0;
     if (done) finish(); else reset();
     await stage.open(want, scene);
+    if (kind !== want) return;       // 기다리는 사이에 멀어졌거나 화면 모양이 바뀜
     await stage.load(scene, side());
     if (kind !== want) return;
     live = true;

@@ -53,6 +53,7 @@
   const scene9 = document.getElementById('skills'); let turn = 0;
   Site.stage.add(scene9, now => {
     active = now.active;
+    document.documentElement.classList.toggle('skills-on', active && now.hold >= .05 && now.out < .4);   // 역량 글이 나와 있는 동안
     if (active && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); }
     const next = now.hold < .05 ? 0 : Math.min(5, 1 + Math.floor((now.hold - .05) / .19)); if (next === turn) return;
     turn = next; if (Shade.held) return; if (turn) Shade.go(turn); else Shade.home();

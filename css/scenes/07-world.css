@@ -43,7 +43,7 @@
 #seven-again {
   position: absolute;
   right: var(--side);
-  bottom: calc(24px + 100lvh - 100svh);
+  bottom: calc(24px + var(--bar));
   opacity: calc(1 - var(--o) * 6);
 }
 #seven-again[hidden] {

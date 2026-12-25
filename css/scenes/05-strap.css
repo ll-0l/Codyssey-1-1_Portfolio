@@ -8,7 +8,7 @@
 }
 #scene-5 .line {
   top: auto;
-  bottom: calc(72px + 100lvh - 100svh);
+  bottom: calc(72px + var(--bar));
   color: #1d1a4d;
 }
 [data-theme="dark"] #scene-5 .line {
