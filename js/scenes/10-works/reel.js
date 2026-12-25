@@ -241,7 +241,7 @@
     turning = visible && !document.hidden;   // 화면에 없을 때는 고리를 멈춘다. 다시 보이면 wake가 돌린다
     if (!turning) return;
     requestAnimationFrame(frame);
-    const gap = time - last, dt = Math.min(gap / 1000, .05); last = time;
+    const gap = Math.max(4, time - last), dt = Math.min(gap / 1000, .05); last = time;   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     const goal = isDark() ? 1 : 0;
     if (night !== goal && has(goal ? 'night' : 'day')) { night = calm.matches ? goal : clamp(night + Math.sign(goal - night) * dt / .7, 0, 1); dirty = true; }
     if (form === WIDE) {

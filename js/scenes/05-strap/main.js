@@ -60,7 +60,7 @@
   };
   const tick = (stamp) => {
     if (!live) { frame = 0; return; }
-    const gap = Math.min(0.05, (stamp - last) / 1000 || 0.016);
+    const gap = Math.min(0.05, Math.max(0.004, (stamp - last) / 1000 || 0.016));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = stamp;
     hand.tick(gap, motion.pull.value, want());
     aim();

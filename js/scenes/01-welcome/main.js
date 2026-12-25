@@ -95,7 +95,7 @@
 
   /* ---------- 그리기: 움직이는 것이 있을 때만 다음 장을 그린다 ---------- */
   function draw(now) {
-    const dt = Math.min((now - last) / 16.7, 2.5) || 1;
+    const dt = Math.min(Math.max((now - last) / 16.7, 0.25), 2.5) || 1;   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = now;
     const at = hand.step(dt);
     const touch = at && (!shards.open || at.held) ? at : null;   // 이름이 드러난 뒤에는 끌 때만 남은 조각이 움직인다

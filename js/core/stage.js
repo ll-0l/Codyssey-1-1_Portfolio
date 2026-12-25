@@ -150,7 +150,7 @@
 
   /* 휠이 한 칸씩 튀어도 부드럽게 따라간다. 멀리 건너뛸 때는 바로 맞춘다 */
   const tick = (time) => {
-    const gap = Math.min(0.05, (time - last) / 1000 || 0.016);
+    const gap = Math.min(0.05, Math.max(0.004, (time - last) / 1000 || 0.016));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다. 음수면 스크롤이 반대로 튄다
     last = time;
     const far = scrollY - shown;
     shown = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? scrollY : shown + far * (1 - Math.exp(-gap * 13));

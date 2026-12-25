@@ -1,17 +1,18 @@
 /* 3D로 그린 그림 위에 아이맥 화면, 휴대폰 화면, 키캡 자리를 맞춰 얹는다. 값은 그림 안에서 0~1.
    phone, code: 화면 네 귀(왼위, 오위, 오아래, 왼아래)  eye: 휴대폰에서 본 카메라 쪽(오른, 위, 앞)
-   ring: ㅇ 키캡에 새겨진 ㅇ의 중심과 반지름 */
+   ring: ㅇ 키캡에 새겨진 ㅇ의 중심과 안쪽 반지름(구현-도구/ringfit.py로 잼) */
 (() => {
   'use strict';
   Site.six = {};
   const six = Site.six;   // 뒤에 부르는 파일의 것은 쓸 때 찾는다
 
   const VIEWS = {
-    p: { w: 1350, h: 1800, ratio: 2.1835, phone: [[0.46242526, 0.4865413], [0.7579598000000001, 0.4865413], [0.7579598000000001, 0.97037906], [0.46242526, 0.97037906]], code: [[0.24881340000000002, 0.29340598], [0.7511866, 0.29340598], [0.7511866, 0.50528324], [0.24881340000000002, 0.50528324]], keys: [[0.27869, 0.61347, 0.41456, 0.73173], [0.27711, 0.71765, 0.41396, 0.83626], [0.27551, 0.82331, 0.41336, 0.94228]], ring: [[0.34416, 0.87099], 0.02148], eye: [-0.2717, 0.326, 0.9055], tray: [0.27149, 0.60133, 0.41849, 0.94622] },
-    d: { w: 1760, h: 1000, ratio: 2.1835, phone: [[0.6118764, 0.37055222], [0.7612913, 0.37055222], [0.7612913, 0.9447629], [0.6118764, 0.9447629]], code: [[0.23513768000000002, 0.37478454], [0.5526394800000001, 0.37478454], [0.5526394800000001, 0.6891121], [0.23513768000000002, 0.6891121]], keys: [[0.31232, 0.84101, 0.36429, 0.94756], [0.36803, 0.84101, 0.41922, 0.94756], [0.42374, 0.84101, 0.47416, 0.94756]], ring: [[0.44896, 0.87613], 0.00788], eye: [-0.2717, 0.326, 0.9055], tray: [0.30818, 0.8288, 0.47818, 0.9512] }
+    p: { w: 1350, h: 1800, ratio: 2.1835, phone: [[0.46242526, 0.4865413], [0.7579598000000001, 0.4865413], [0.7579598000000001, 0.97037906], [0.46242526, 0.97037906]], code: [[0.24881340000000002, 0.29340598], [0.7511866, 0.29340598], [0.7511866, 0.50528324], [0.24881340000000002, 0.50528324]], keys: [[0.27869, 0.61347, 0.41456, 0.73173], [0.27711, 0.71765, 0.41396, 0.83626], [0.27551, 0.82331, 0.41336, 0.94228]], ring: [[0.34401, 0.8717], 0.0206], eye: [-0.2717, 0.326, 0.9055], tray: [0.27149, 0.60133, 0.41849, 0.94622] },
+    d: { w: 1760, h: 1000, ratio: 2.1835, phone: [[0.6118764, 0.37055222], [0.7612913, 0.37055222], [0.7612913, 0.9447629], [0.6118764, 0.9447629]], code: [[0.23513768000000002, 0.37478454], [0.5526394800000001, 0.37478454], [0.5526394800000001, 0.6891121], [0.23513768000000002, 0.6891121]], keys: [[0.31232, 0.84101, 0.36429, 0.94756], [0.36803, 0.84101, 0.41922, 0.94756], [0.42374, 0.84101, 0.47416, 0.94756]], ring: [[0.4487, 0.87684], 0.0077], eye: [-0.2717, 0.326, 0.9055], tray: [0.30818, 0.8288, 0.47818, 0.9512] }
   };
   const LETTERS = ['ㅁ', 'ㅅ', 'ㅇ'];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const SWELL = 1.016;   // 그림판이 커져 있는 배율. 커서를 따라 움직여도 가장자리가 드러나지 않게 한다
   const View = (() => {
     const $ = id => document.getElementById(`six-${id}`);
     const AIR = { x: 0, y: 0, w: 1, h: 1 };   /* 글자가 떨어지는 공중. 넘친 글자가 잘리지 않게 창 전체를 덮는다 */
@@ -79,17 +80,18 @@
       const was = dark; dark = v;
       if (key && was !== v) { const a = ['0', 's0', on1 ? 'gs' : 'g'].map(pic); dark = was; await Promise.all(a.map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => 0); })); dark = v; }
     }
-    /* ㅇ이 화면 어디에 있나(앞뒤 장면과 잇는 자리). 'knob'은 휴대폰 스위치에 앉은 ㅇ, 아니면 ㅇ 키캡 */
+    /* ㅇ이 화면 어디에 있나(앞뒤 장면과 잇는 자리). 'knob'은 휴대폰 스위치에 앉은 ㅇ의 안쪽 구멍, 아니면 ㅇ 키캡 */
   function ring(which) {
-    const p = $('plate'), knob = { d: [[.7182, .877], .0176], p: [[.6748, .915], .0356] }[key], [c, r] = which === 'knob' ? knob : view.ring, wide = p.offsetWidth;
-    return { x: p.offsetLeft + c[0] * wide, y: p.offsetTop + c[1] * p.offsetHeight, rx: r * wide, ry: r * wide, tilt: 0 };
+    const p = $('plate'), knob = { d: [[.7189, .882], .0081], p: [[.6735, .9167], .0161] }[key], [c, r] = which === 'knob' ? knob : view.ring, wide = p.offsetWidth;
+    const grown = calm.matches ? 1 : SWELL, out = at => .5 + (at - .5) * grown;   /* 그림판이 가운데에서 커진 만큼 ㅇ도 바깥에 있다 */
+    return { x: p.offsetLeft + out(c[0]) * wide, y: p.offsetTop + out(c[1]) * p.offsetHeight, rx: r * wide * grown, ry: r * wide * grown, tilt: 0 };
   }
   /* 이음 그림(js/core/film.js)이 놓일 자리. 높이와 가운데가 물건 그림과 같고, 남는 옆은 film.js가 채운다. 휴대폰보다 넓은 세로 화면이면 null */
   function film(kind) {
     const { clientWidth: W, clientHeight: h } = $('stage'), p = $('plate'), tall = kind === 'tall', w = h * (tall ? 780 / 1688 : 1.6);
-    return tall !== (key === 'p') || (tall && W > w * 1.25) ? null : { x: p.offsetLeft + (p.offsetWidth - w) / 2, y: p.offsetTop, w, h };
+    return tall !== (key === 'p') || (tall && W > w * 1.3) ? null : { x: p.offsetLeft + (p.offsetWidth - w) / 2, y: p.offsetTop, w, h };
   }
-  return { AIR, night, ring, film, dark: () => dark, layout, solved, lamp, put, toPhone, press: (i, on) => turn('downs', i, on), hover: (i, on) => turn('hovers', i, on), get: () => view, name: () => key };
+  return { AIR, SWELL, night, ring, film, dark: () => dark, layout, solved, lamp, put, toPhone, press: (i, on) => turn('downs', i, on), hover: (i, on) => turn('hovers', i, on), get: () => view, name: () => key };
   })();
 
   Object.assign(Site.six, { VIEWS, LETTERS, calm, View });

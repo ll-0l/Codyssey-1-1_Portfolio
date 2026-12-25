@@ -168,7 +168,7 @@
   const skip = () => slow > 0.024 && (now.in < 1 || now.out > 0) && ++beat % 3 > 0;
   const seen = () => live && now.active && now.in > 0 && now.out < 1;
   const tick = (stamp) => {
-    const dt = Math.min(0.05, (stamp - last) / 1000 || 0.016);
+    const dt = Math.min(0.05, Math.max(0.004, (stamp - last) / 1000 || 0.016));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = stamp;
     slow = near(slow, dt, 0.1);
     follow(dt);

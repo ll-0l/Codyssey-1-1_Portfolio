@@ -20,7 +20,7 @@
 
   /* ---------- 그리기: 보이는 동안만 ---------- */
   const tick = (time) => {
-    const gap = Math.min(0.05, (time - last) / 1000);
+    const gap = Math.min(0.05, Math.max(0.004, (time - last) / 1000));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = time;
     if (!FLIP?.turning) {                 // 카세트가 뒤집혀 오는 동안에는 찍어 둔 그림이 대신한다
       CASSETTE.tick(gap);

@@ -81,7 +81,7 @@
   let active = false, looping = false, here = false;   /* here: 장면이 다 들어와 멈춰 있다 */
   function tick(now) {
     if (!active) { looping = false; return; }   /* 화면에 없을 때는 쉰다 */
-    const dt = Math.min(.1, (now - last) / 1000), go = dt * PACE, part = Math.ceil(go / .034) || 1; last = now;   /* 느린 기기에서는 여러 번 나눠 계산해, 떨어지는 빠르기가 늘 같다 */
+    const dt = Math.max(.001, Math.min(.1, (now - last) / 1000)), go = dt * PACE, part = Math.ceil(go / .034) || 1; last = now;   /* 화면이 멈칫하면 now가 last보다 앞설 수 있다. 음수가 되면 ㅇ이 뒤집혀 크게 그려진다. 느린 기기에서는 여러 번 나눠 계산해, 떨어지는 빠르기가 늘 같다 */
     const H = Screen.height(), b = ball();
     for (let n = 0; n < part * 6; n++) {
       const x0 = b && b.x; if (b) b.step(dt * ROLL / part / 6 * (b.mode === 'roll' ? 1.35 : 1), live);
@@ -99,7 +99,7 @@
     live += Math.sign(goal - live) * Math.min(Math.abs(goal - live), dt / (calm.matches ? .01 : .75)); t += dt * (calm.matches ? 0 : Math.min(1, live));
     tx += (px - tx) * Math.min(1, dt * 6); ty += (py - ty) * Math.min(1, dt * 6);
     if (Math.abs(tx - ox) + Math.abs(ty - oy) > .0008) { ox = tx; oy = ty;   /* 커서가 멈추면 그림도 다시 움직이지 않는다 */
-    plate.style.transform = calm.matches ? '' : `translate3d(${-tx * sway}px,${-ty * sway * .6}px,0) scale(1.016)`;
+    plate.style.transform = calm.matches ? '' : `translate3d(${-tx * sway}px,${-ty * sway * .6}px,0) scale(${View.SWELL})`;
     if (!calm.matches) sheen.style.transform = `translate3d(${tx * 2.4}%,${ty * 1.8}%,0)`; }   /* 보는 쪽을 따라 유리의 비침이 미끄러진다 */
     Screen.draw({ hole: ease(hole), live, on: b ? b.on : 0, t: calm.matches ? .6 : t, items, near, dt });
     Keys.idle(now, (off() ? items.length === 1 : !items.length) && !calm.matches);
