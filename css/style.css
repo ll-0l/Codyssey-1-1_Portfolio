@@ -28,6 +28,9 @@
   --gap-line: 6px;
   --gap-pic: 32px;
   --gap-sub: 16px;
+  /* 화면 오른쪽 스크롤 막대: 바탕(--rail)과 손잡이(--rail-grip). 장면의 가장자리 색과 이어진다 */
+  --rail: #b9cdd8;
+  --rail-grip: #6b7fa6;
 }
 
 /* ---------- 2. 변수: 밤 ("금빛 달밤") ---------- */
@@ -46,6 +49,17 @@
   --accent: #ffb35c;
   --cast: rgba(24, 4, 36, .7);
   --cast-soft: rgba(24, 4, 36, .46);
+  --rail: #10173f;
+  --rail-grip: #565c9c;
+}
+/* 분홍 책상이 바탕인 작품과 저장소 장면 */
+:root:has(> body[data-section="projects"]) {
+  --rail: #d98790;
+  --rail-grip: #8f4f70;
+}
+[data-theme="dark"]:has(> body[data-section="projects"]) {
+  --rail: #3b1242;
+  --rail-grip: #7d4d8c;
 }
 
 /* ---------- 3. 기본 ---------- */
@@ -59,10 +73,12 @@
   min-width: 0;
 }
 html {
+  scrollbar-color: var(--rail-grip) var(--rail);
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 body {
+  scrollbar-color: auto;                /* 안쪽 창의 막대는 물려받지 않는다 */
   background: var(--desk);
   color: var(--ink);
   font: 500 16px/1.55 var(--font);

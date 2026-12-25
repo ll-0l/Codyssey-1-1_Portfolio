@@ -74,6 +74,9 @@
 .held .strap-grip {
   cursor: grabbing;
 }
+.caught .strap-grip {
+  cursor: default;
+}
 .strap-grip:focus-visible {
   outline: 4px solid var(--focus, #1d1a4d);
   outline-offset: 6px;

@@ -154,8 +154,9 @@
     last = time;
     const far = scrollY - shown;
     shown = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? scrollY : shown + far * (1 - Math.exp(-gap * 13));
+    if (!calm.matches) shown = Site.pause.at(shown, scenes);          // 문장이 나올 때까지 한 번 머문다
     update(shown);
-    frame = shown === scrollY ? 0 : requestAnimationFrame(tick);
+    frame = shown === scrollY && !Site.pause.on ? 0 : requestAnimationFrame(tick);
   };
   const ask = () => {
     if (frame) return;

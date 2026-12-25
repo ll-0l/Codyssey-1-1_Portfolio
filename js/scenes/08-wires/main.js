@@ -11,6 +11,7 @@
   const air = document.getElementById('eight-fairies');
   const calm = Site.isCalm();
   const TIDY = 0.45;                 // 머무는 길이의 어디부터 저절로 정리하나
+  const HURRY = 0.45;                // 스크롤이 문장을 기다리며 멈춰 있을 때는 이만큼으로 줄여 켠다
   const EMBER = [0, 0, 0.06, 0.18, 0.18];                 // 꽂힌 가닥 수에 따라 전선에 닿는 전구 빛
   const BLINK = [[0, 0.18], [0.16, 0.42], [0.3, 0.2], [0.46, 0.22], [0.58, 0.55], [0.72, 0.34], [1, 0.62]];   // 켜지기 직전의 깜빡임. css의 eight-flicker와 같은 박자
   const blink = (t) => {
@@ -32,6 +33,7 @@
   const fairies = new Fairies(air, view);
   let now = { in: 0, hold: 0, out: 0, active: false };
   let ready = false;                 // 전선 그림을 다 받은 뒤
+  let pace = 1;                      // 켜지는 순서에 걸리는 시간의 배수
   let run = 0;                       // 켜지고 꺼지는 순서의 번호. 새로 시작하면 앞의 것은 멈춘다
 
   /* 두 손가락으로 확대해 둔 화면인지 적어 둔다(css의 touch-action) */
@@ -67,14 +69,14 @@
   const light = async () => {
     const me = ++run;
     const gone = () => me !== run;
-    await wait(260); if (gone()) return;
+    await wait(260 * pace); if (gone()) return;
     phase('current');
-    await glide(0, 1.25, 720, (value) => { wires.beam = value; });
+    await glide(0, 1.25, 720 * pace, (value) => { wires.beam = value; });
     if (gone()) return;
     wires.beam = null;
-    await wait(420); if (gone()) return;
+    await wait(420 * pace); if (gone()) return;
     phase('flicker');
-    await glide(0, 1, 520, (_, t) => { wires.lit = blink(t); });
+    await glide(0, 1, 520 * pace, (_, t) => { wires.lit = blink(t); });
     if (gone()) return;
     phase('bloom');
     glide(wires.lit, 1, 900, (value) => { wires.lit = value; });
@@ -104,6 +106,7 @@
   };
   const reset = () => {
     run += 1;
+    pace = 1;
     wires.reset();
     wires.touched = false;
     fairies.clear();
@@ -134,6 +137,8 @@
     wires.run(seen());
     fairies.run(seen());
   });
+
+  document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 8) pace = HURRY; });
 
   /* ---------- 불러오기 ---------- */
   const time = () => (Site.theme.dark ? 'night' : 'day');

@@ -40,9 +40,10 @@
 #scene-7 .line {
   pointer-events: none;
 }
+/* 다시 하기: 물레 곁. 맨 위로 버튼(오른쪽 아래)과 겹치지 않게 물레의 왼쪽에 둔다. 가로 화면의 자리(--x)는 main.js가 적는다 */
 #seven-again {
   position: absolute;
-  right: var(--side);
+  left: var(--x, var(--side));
   bottom: calc(24px + var(--bar));
   opacity: calc(1 - var(--o) * 6);
 }

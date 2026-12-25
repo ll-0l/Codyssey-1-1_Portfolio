@@ -119,6 +119,7 @@
   const HELP = { at: .46, alone: 9 };   /* 머무는 길이의 어디에서, 또는 아무것도 누르지 않고 몇 초 머물면 ㅇ이 저절로 눌리나 */
   let helped = false, way = null, held = 0, rest = 0;
   const help = () => { if (active && ready && (held > HELP.at || rest > HELP.alone) && !ball() && !helped) { helped = true; Keys.tap('ㅇ'); } };
+  document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 6) { helped = false; help(); } });   /* 스크롤이 문장을 기다리며 멈춰 있다 */
   Site.stage.add(scene, now => {
     active = now.active; here = now.in === 1 && now.out === 0; stage.inert = !now.active; Keys.listen(now.active && now.in > .9 && now.out < .1);
     wake();

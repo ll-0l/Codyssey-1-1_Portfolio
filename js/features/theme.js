@@ -1,15 +1,12 @@
 /* 다크 모드.
    토글 click → store의 dark가 바뀜 → <html data-theme>이 바뀜 → CSS 변수가 전부 밤의 값으로 바뀜.
-   고른 값은 localStorage의 'theme'에 남고, 고른 적이 없으면 기기 설정을 따른다. ui.js보다 먼저 부른다 */
+   고른 값은 localStorage의 'site-theme'에 남고, 고른 적이 없으면 기기 설정과 상관없이 낮으로 연다. ui.js보다 먼저 부른다 */
 (() => {
   'use strict';
-  const KEY = 'theme';
+  const KEY = 'site-theme';
   const page = document.documentElement;
-  const system = matchMedia('(prefers-color-scheme: dark)');
-  const saved = () => Site.keep.read(KEY);
-  const firstValue = () => (saved() ? saved() === 'dark' : system.matches);
 
-  const store = Site.createStore({ dark: firstValue() });
+  const store = Site.createStore({ dark: Site.keep.read(KEY) === 'dark' });
 
   const render = ({ dark }, before) => {
     page.dataset.theme = dark ? 'dark' : 'light';
@@ -32,8 +29,6 @@
   document.addEventListener('click', ({ target }) => {
     if (target.closest('[data-theme-toggle]')) toggle();
   });
-  /* 고른 적이 없을 때만 기기 설정을 따라간다 */
-  system.addEventListener('change', ({ matches }) => { if (!saved()) store.set({ dark: matches }); });
   /* 다른 탭에서 바꾸면 이 탭도 함께 바뀐다 */
   addEventListener('storage', ({ key, newValue }) => {
     if (key === KEY && newValue) store.set({ dark: newValue === 'dark' });

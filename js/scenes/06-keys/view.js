@@ -63,6 +63,9 @@
       AIR.x = Math.min(...xs) - 4; AIR.y = Math.min(...ys) - 4; AIR.w = Math.max(...xs) + 4 - AIR.x; AIR.h = Math.max(...ys) + 4 - AIR.y;
       lay($('air'), AIR.w * unit, AIR.h * unit, M, AIR.x * unit, AIR.y * unit);
       lay($('flip'), 74 * unit, 34 * unit, M, 13 * unit, (six.TOGGLE.y - 17) * unit);
+      /* 다시 하기는 키캡 판과 휴대폰 사이. 세로 화면에는 그 틈이 없어 아이맥과 키캡 판 사이에 둔다 */
+      const [tx0, ty0, tx1, ty1] = v.tray, spot = k === 'd' ? [(tx1 + v.phone[0][0] - .008) / 2, (ty0 + ty1) / 2] : [(tx0 + tx1) / 2, ty0 - .03];
+      $('again').style.setProperty('--x', `${left + spot[0] * pw}px`); $('again').style.setProperty('--y', `${(H - ph) / 2 + spot[1] * ph}px`);
       /* 편집기 글자가 작아질 크기면 파일 목록을 접고 코드를 키운다 */
       const slim = k === 'p' || b < 500; st.classList.toggle('slim', slim); $('mac').style.fontSize = `${b * (k === 'p' ? .0436 : slim ? .041 : .0283)}px`;
       /* 화소 한 칸은 기기 픽셀에 딱 맞춰야 물결무늬가 생기지 않는다 */

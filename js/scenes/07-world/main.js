@@ -16,6 +16,7 @@
   const RAISE = 0.3;                        // 자라는 동안 그릇이 떠오르는 데 쓰는 몫
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
   const ALONE = 8;                          // 아무도 만지지 않고 머물면 저절로 돌기 시작하는 때(초)
+  const BESIDE = 0.4;                       // 가로 그림에서 다시 하기 단추가 놓이는 자리: 물레 바로 왼쪽(그림 너비의 배수)
   const REST = { spin: 0.14, grow: 0.3, ring: 0.12, done: 0.05, back: 0.14 };   // 손을 대지 않아도 도는 빠르기(1초에 몇 바퀴)
 
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -33,6 +34,7 @@
   let away = false;        // 멀어져서 그림을 내려놓은 동안
   let free = false;        // 다시 하기를 누른 뒤에는 떠날 때까지 스크롤이 키우지 않는다
   let alone = false;       // 오래 머물러 저절로 돌기 시작했다
+  let hurry = false;       // 스크롤이 문장을 기다리며 멈춰 있다
   let gust = 1;
   let idle = 0;
   let wait = 0;
@@ -48,7 +50,7 @@
   const reset = () => {
     state = 'spin';
     idle = wait = swell = 0;
-    alone = false;
+    alone = hurry = false;
     wheel.reset();
     say(false);
     stage.sweep = stage.rise = stage.glow = stage.bud = stage.clay = 0;
@@ -71,7 +73,7 @@
     const want = now.out > 0 || alone ? 1 : free ? 0 : t * t * (3 - 2 * t);
     if (state === 'spin' && want > 0) state = 'grow';
     const growing = state === 'grow';
-    wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : alone ? 0.8 : 1.4, growing });
+    wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : hurry ? 2.8 : alone ? 0.8 : 1.4, growing });
     stage.spun = wheel.spun;
     if (growing) growth.lift(wheel.grown, RAISE, dt * (now.out > 0 ? 4 : 1.3));
   };
@@ -206,6 +208,7 @@
     if (next.active && next.in > 0) other();
     wake();
   });
+  document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 7) { hurry = true; free = false; wake(); } });
   /* 들어올 때의 ㅇ은 그릇의 열린 입이다. 나갈 때는 고리(data-ring) */
   const mouth = () => {
     const [x, y, rx, ry] = scene.mouth;
@@ -215,6 +218,7 @@
   /* ---------- 불러오기 ---------- */
   const place = () => {
     box = { x: view.offsetLeft, y: view.offsetTop, w: view.offsetWidth, h: view.offsetHeight };
+    if (kind === 'd') again.style.setProperty('--x', `${box.x + BESIDE * box.w}px`); else again.style.removeProperty('--x');
     stage.size(canvas, pane.clientWidth, pane.clientHeight, box);
   };
   const shape = () => (getComputedStyle(view).getPropertyValue('--art').trim() === 'tall' ? 'p' : 'd');

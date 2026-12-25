@@ -29,10 +29,12 @@
     top: max(68px, calc(28vh - 32px - 16.9vw));
   }
 }
-/* 다시 하기: 컴퓨터에서는 맨 위로 버튼 왼쪽, 휴대폰에서는 메뉴 띠 아래 */
+/* 다시 하기: 누르고 놀던 키캡 곁. 가로 화면은 키캡 판과 휴대폰 사이, 세로 화면은 키캡 판 바로 위. 자리(--x, --y)는 view.js가 적는다 */
 #six-stage #six-again {
-  right: 80px;
-  bottom: calc(34px + var(--bar));
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
   color: var(--ink);
 }
 /* 화면에 없을 때는 깜박이던 커서도 쉰다 */
@@ -749,14 +751,6 @@
   outline: 3px solid var(--pink);
   outline-offset: 2px;
 }
-/* 낮밤 토글과 다시 하기는 공용 부품(ui/). 여기서는 자리와 크기만 정한다 */
-#six-stage #six-again {
-  position: absolute;
-}
-#six-stage #six-again {
-  right: 5vw;
-  bottom: 14px;
-}
 #six-stage #six-again[hidden] {
   display: none;
 }
@@ -824,20 +818,6 @@
 }
 #six-stage.slim #six-code .q::before {
   width: .99em;
-}
-@media not all and (min-aspect-ratio:4/3) {
-  #six-stage #six-again {
-    bottom: auto;
-    top: 8px;
-    right: calc(5vw + 90px);
-  }
-}
-@media (min-width:768px) and (max-aspect-ratio:4/3) {
-  #six-stage #six-again {
-    bottom: auto;
-    top: 15px;
-    right: calc(5vw + 104px);
-  }
 }
 @media (prefers-reduced-motion:reduce) {
   #six-stage #six-slot::after,

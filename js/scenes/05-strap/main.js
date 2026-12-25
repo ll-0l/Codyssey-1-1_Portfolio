@@ -1,5 +1,5 @@
 /* 5번 지하철 손잡이. 스크롤하면 손잡이가 내려오고, 손으로 끌어 내려도 된다. 어느 만큼 내려오면 그림자 손이 붙잡고,
-   그때 문장이 올라오며 아이가 끝까지 당긴다. 누르기, 끌기 → 내려간 정도(pull) → 그림자 손(hand.js) → 손잡이와 그림자, 문장 */
+   그때 문장이 올라오며 아이가 끝까지 당긴다. 붙잡힌 손잡이는 마우스를 올려도 흔들리지 않는다. 누르기, 끌기 → 내려간 정도(pull) → 그림자 손(hand.js) → 손잡이와 그림자, 문장 */
 (() => {
   'use strict';
   const scene = document.getElementById('scene-5');
@@ -30,8 +30,8 @@
   /* 스크롤이나 방문자의 손이 바라는 만큼. 그림자 손이 쥐고 나면 아이가 끝까지 당긴다 */
   const want = () => (drag ? drag.want : now.out > 0 || pulled ? 1 : byScroll());
   const aim = () => {
-    motion.pull.to = hand.holding ? Math.max(1, want()) : want();
-    if (now.out > 0) rest();
+    motion.pull.to = hand.holding ? 1 : want();
+    if (now.out > 0 || hand.caught) rest();
   };
 
   /* ---------- 주먹 그림자가 나올 자리 ---------- */
@@ -55,6 +55,7 @@
     live.hung(pose);
     live.draw({ ...pose, wait: waiting, time, dark: page.dataset.theme === 'dark' });
     scene.dataset.told = hand.holding ? 'yes' : 'no';                 // 문장의 모양은 css/stage.css
+    scene.classList.toggle('caught', hand.caught);                    // 붙잡힌 동안은 끌 수 있다는 커서도 없다
     live.grip.setAttribute('aria-pressed', String(pull > 0.97));
   };
   const tick = (stamp) => {
@@ -105,6 +106,7 @@
     return { x: (clientX - box.left) / k, y: (clientY - box.top) / k };
   };
   const follow = (event) => {
+    if (hand.caught) return;                // 그림자 손이 쥐고 있으면 방문자의 마우스에 흔들리지 않는다
     const { x, y } = spot(event);
     const [cx, cy] = live.ring;
     const centre = cy + motion.pull.value * live.drop;
@@ -115,7 +117,7 @@
   const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
   /* 마법의 빛이 가까이 오면 손잡이가 그쪽으로 기운다. 손이 닿아 있을 때는 손을 따른다 */
   document.addEventListener('site:light', ({ detail }) => {
-    if (detail.scene !== 5 || !live || hover || drag) return;
+    if (detail.scene !== 5 || !live || hover || drag || hand.caught) return;
     const away = spot({ clientX: detail.x, clientY: detail.y }).x - live.ring[0];
     const calm = clamp((now.hold - 0.8) / 0.12);   // 떠나기 전에 가만히 서야 6번으로 가는 이음 그림의 첫 장과 겹친다
     motion.roll.to = Math.abs(away) < 420 ? clamp(-Math.atan2(away, 940) * 180 / Math.PI * 0.7, -6, 6) * (1 - calm) : 0;
@@ -145,7 +147,7 @@
     });
     grip.addEventListener('pointerleave', () => { hover = null; if (!drag) rest(); });
     grip.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'touch' || event.button) return;
+      if (event.pointerType === 'touch' || event.button || hand.caught) return;
       grip.setPointerCapture(event.pointerId);
       grab(spot(event).y);
     });
@@ -158,12 +160,12 @@
       if (!first) return;
       const at = spot(event.touches[0]);
       if (!drag) {
-        if (at.y <= first.y || motion.pull.value > 0.97 || !event.cancelable) { first = null; return; }
+        if (at.y <= first.y || hand.caught || motion.pull.value > 0.97 || !event.cancelable) { first = null; return; }
         grab(first.y);
       }
       event.preventDefault();
       move(at.y);
-      motion.roll.to = clamp(-Math.atan2(at.x - first.x, 940) * 180 / Math.PI, -6, 6);
+      if (!hand.caught) motion.roll.to = clamp(-Math.atan2(at.x - first.x, 940) * 180 / Math.PI, -6, 6);
     }, { passive: false });
     ['touchend', 'touchcancel'].forEach((name) => grip.addEventListener(name, () => { first = null; drop(); }));
 
@@ -210,7 +212,7 @@
     live.free();
     live = null;
     drag = null;
-    scene.classList.remove('live');
+    scene.classList.remove('live', 'caught');
     delete scene.dataset.told;
     ['enter', 'exit'].forEach((side) => Site.stage.setRing(scene, side, null));
   }, load);

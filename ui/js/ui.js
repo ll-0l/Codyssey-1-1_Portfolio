@@ -36,8 +36,10 @@ const UI = (() => {
   }
 
   function start() {
-    if (!root.dataset.theme) theme.set(isNight(saved()) || (!saved() && system.matches), false);
-    system.addEventListener('change', () => { if (!saved()) theme.set(system.matches, false); });
+    if (!root.dataset.theme) {             // 낮밤 코드가 따로 없는 화면에서만 기기 설정을 따른다
+      theme.set(isNight(saved()) || (!saved() && system.matches), false);
+      system.addEventListener('change', () => { if (!saved()) theme.set(system.matches, false); });
+    }
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     document.addEventListener('click', (e) => {
       const t = e.target.closest?.('.ui-toggle');
