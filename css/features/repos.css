@@ -510,6 +510,12 @@ a.shell:focus-visible .hub i:last-child,
   }
   .turn {
     --d: 64px;
+    --pd: var(--ui-d-roundl);
+    --pn: var(--ui-n-roundl);
+    --cd: var(--ui-dc-roundl);
+    --cn: var(--ui-nc-roundl);
+    --cut: 137;
+    --cap: 45.67px;
   }
   .turn.prev {
     margin-left: -108px;

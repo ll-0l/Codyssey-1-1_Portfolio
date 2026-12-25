@@ -50,7 +50,9 @@ React, Vue, jQuery, Bootstrap, Tailwind, Three.js 같은 외부 라이브러리�
 index.html
 css/        style.css(변수와 공통 규칙), scenes/(장면), features/(기능)
 js/         core/(장면을 잇는 틀), scenes/(장면), features/(기능)
+ui/         공용 버튼, 아이콘, 낮밤 토글
 images/     그림
+fonts/      글꼴과 사용 조건
 data/       works.json (작품 정보)
 ```
 

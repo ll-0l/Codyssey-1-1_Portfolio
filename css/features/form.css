@@ -1,14 +1,13 @@
-/* 연락 폼의 모양. 종이에 눌러 낸 자리에 빛이 고인다. 고른 칸에는 해(밤에는 달빛)가 들고, 틀린 칸에는 주황 ㅇ이 켜진다.
+/* 연락 폼의 모양. 천을 씌운 책 표지에 칸을 눌러 냈다. 버튼과 토글(ui/)과 같은 규칙을 쓴다.
+   보통 칸은 토글의 홈과 같은 천, 고른 칸은 거르기의 고른 칸처럼 노란 천, 틀린 칸은 분홍 천이다.
+   눌린 자리의 빛과 그늘은 well-*.webp, 표지 모서리는 board-*.webp가 맡는다(만드는 법은 js/features/읽어보기.md).
    상태(data-state: idle, sending, sent, failed)와 aria-invalid는 js/features/contact-form.js가 적는다 */
 [data-contact-form] {
-  --field: rgba(253,246,234,.5);
-  --field-line: rgba(29,26,77,.5);
-  --field-shade: rgba(52,38,104,.36);
-  --field-lip: rgba(255,255,255,.8);
-  --field-light: rgba(239,192,106,.62);
-  --field-warm: rgba(207,95,56,.3);
-  --err: #a02c12;
-  --bead: #cf5f38;
+  --well: url(../../images/features/well-day.webp);
+  --floor: #b9d3df;
+  --floor-on: #e4b874;
+  --floor-err: #e6b4b0;
+  --err: #8f2610;
   --sky: url(../../images/features/letter-sky-day.webp);
   --clouds: url(../../images/features/letter-clouds-day.webp);
   --zenith: #134f8c;                          /* 하늘 그림의 맨 위 색 */
@@ -16,87 +15,155 @@
   text-align: left;
 }
 [data-theme="dark"] [data-contact-form] {
-  --field: rgba(14,16,58,.4);
-  --field-line: rgba(255,230,194,.5);
-  --field-shade: rgba(6,3,36,.62);
-  --field-lip: rgba(255,225,180,.16);
-  --field-light: rgba(230,182,124,.42);
-  --field-warm: rgba(207,95,56,.34);
-  --err: #ffbfa6;
-  --bead: #e8855c;
+  --well: url(../../images/features/well-night.webp);
+  --floor: #24215f;
+  --floor-on: #d39c5b;
+  --floor-err: #6a2f56;
+  --err: #ffb99c;
   --sky: url(../../images/features/letter-sky-night.webp);
   --clouds: url(../../images/features/letter-clouds-night.webp);
   --zenith: #050a1e;
 }
+
+/* 폼이 놓이는 12번의 메일 창(#end-mail). 자리와 여닫기는 장면이 정하고, 여기서는 표지의 천과 두께, 둘레에 눌러 그은 줄만 입힌다.
+   맨 위의 세 줄은 방문자가 고른 카세트의 색(--m1~3, mail.js가 적는다)으로 물들인 천이다 */
+#end-mail {
+  --board: url(../../images/features/board-day.webp);
+  --cloth: url(../../ui/img/cloth-day-r.webp);
+  --press: calc(var(--ui-lx)*.6px) .8px .3px var(--ui-hi), calc(var(--ui-lx)*-.4px) -.5px .4px var(--ui-lo);
+  --dye: hard-light, multiply, normal;        /* 낮에는 크림 천에 물을 들이고, 밤에는 남색 천 위에 색실을 얹는다 */
+  max-height: calc(100% - var(--head) - 20px);   /* 머리글에 닫기 단추가 가리지 않게 */
+  padding: 34px 26px 20px;
+  border: 0 solid transparent;
+  border-image: var(--board) 144/48px/16px stretch;
+  border-radius: 26px;
+  background:
+    url(../../images/features/weave.webp) 0 0/160px 8px repeat-x,
+    linear-gradient(90deg, var(--m1) 0 34%, var(--m2) 34% 67%, var(--m3) 67%) 0 0/100% 8px no-repeat,
+    var(--cloth) 0 0/160px;
+  background-blend-mode: var(--dye);
+  box-shadow: 0 30px 54px -16px rgba(24,14,84,.6);
+  color: var(--ui-ink);
+  text-shadow: var(--press);
+}
+[data-theme="dark"] #end-mail {
+  --board: url(../../images/features/board-night.webp);
+  --cloth: url(../../ui/img/cloth-night-r.webp);
+  --dye: hard-light, hard-light, normal;
+}
+/* 창이 화면보다 길어지면 가운데의 폼만 스크롤된다. 인사와 닫기 단추, 주소는 늘 보인다 */
+#end-mail:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+#end-mail > * {
+  flex: none;
+}
+#end-mail [data-contact-form] {
+  grid-auto-rows: max-content;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* 칸의 턱과 테두리가 잘리지 않게 둘레를 넓히고, 위아래 끝은 천으로 스며든다 */
+  margin: 2px -12px -10px;
+  padding: 12px 12px 18px;
+  scroll-padding: 12px;
+  -webkit-mask: linear-gradient(transparent, #000 12px calc(100% - 14px), transparent);
+  mask: linear-gradient(transparent, #000 12px calc(100% - 14px), transparent);
+}
+#end-close {
+  right: 18px;
+  top: 20px;
+}
 [data-contact-form] label {
-  margin: 10px 0 5px 4px;
-  font: 700 15px/1.5 var(--font);
+  margin: 14px 0 9px 6px;
+  font: 800 15px/1.4 var(--font);
+}
+[data-contact-form] label:first-child {
+  margin-top: 0;
 }
 [data-contact-form] :is(input,textarea) {
   width: 100%;
-  min-height: 48px;
-  padding: 11px 16px;
-  border: 1.5px solid var(--field-line);
+  min-height: 50px;
+  padding: 13px 18px 11px;
+  border: 0 solid transparent;
+  border-image: var(--well) 96/32px/8px stretch;
   border-radius: 18px;
-  background: url(../../images/features/grain.png) 0 0/128px, radial-gradient(130% 170% at 8% 0,var(--field-lip),transparent 46%) var(--field);
-  box-shadow: inset 2px 4px 9px -3px var(--field-shade), inset 0 0 0 0 var(--field-light), 0 1px 0 var(--field-lip);
+  background: var(--floor) url(../../images/features/weave.webp) 0 0/160px;
+  background-blend-mode: hard-light;
   color: inherit;
-  caret-color: var(--bead);
-  font: 400 16px/1.5 var(--font);
+  caret-color: currentColor;
+  font: 400 16px/1.6 var(--font);
   resize: none;
   scrollbar-width: thin;
-  scrollbar-color: var(--field-line) transparent;
-  transition: border-color .3s, box-shadow .5s cubic-bezier(.2,.7,.2,1);
+  scrollbar-color: currentColor transparent;
+  transition: background-color .4s var(--ui-ease), color .3s;
 }
 [data-contact-form] textarea {
   display: block;
-  border-radius: 22px;
 }
-/* 고른 칸: 아래에서 빛이 차오른다. 테두리는 아래 오류 문구를 덮지 않게 칸에 붙인다 */
+/* 고른 칸: 거르기의 고른 칸처럼 노란 천이 된다. 밤에도 노란 천 위에서는 남색 잉크 */
 [data-contact-form] :is(input,textarea):focus {
-  border-color: var(--ink);
-  outline: 2px solid var(--ink);
-  outline-offset: 0;
-  box-shadow: inset 2px 4px 9px -3px var(--field-shade), inset 0 -22px 26px -14px var(--field-light), 0 4px 22px -4px var(--field-light);
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+  background-color: var(--floor-on);
+  color: var(--ui-first-ink);
 }
-/* 브라우저가 대신 채운 칸도 같은 색으로 둔다 */
+/* 브라우저가 대신 채운 칸도 같은 천으로 둔다 */
 [data-contact-form] :is(input,textarea):-webkit-autofill {
-  -webkit-text-fill-color: var(--ink);
+  -webkit-text-fill-color: currentColor;
   transition: background-color 99999s;
 }
-[data-contact-form] [aria-invalid="true"],
-[data-contact-form] [aria-invalid="true"]:focus {
-  border-color: var(--err);
-  box-shadow: inset 2px 4px 9px -3px var(--field-shade), inset 0 -20px 24px -14px var(--field-warm), 0 1px 0 var(--field-lip);
+[data-contact-form] [aria-invalid="true"]:not(:focus) {
+  background-color: var(--floor-err);
 }
 [data-contact-form] [aria-invalid="true"]:focus {
   outline-color: var(--err);
 }
 [data-contact-form] [type="submit"] {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 
-/* 칸 아래의 오류 문구. 앞의 작은 주황 고리는 이름의 ㅇ */
+/* 주소 줄. 메일 주소는 천에 바로 찍는다 */
+#end-addr {
+  margin-top: 10px;
+  padding-left: 6px;
+}
+#end-addr a {
+  min-width: 0;
+  padding: 11px 0;
+  font: 700 15px/1.4 var(--font);
+  overflow-wrap: anywhere;
+}
+#end-told {
+  margin: 8px 0 0 6px;
+  font: 600 14px/1.5 var(--font);
+}
+
+/* 칸 아래의 오류 문구. 붉은 잉크로 눌러 찍고, 앞에는 이름의 ㅇ을 같은 잉크로 찍는다 */
 .field-error,
 [data-state="failed"] .form-status {
   color: var(--err);
-  font: 600 14px/1.5 var(--font);
+  font: 700 14px/1.5 var(--font);
   word-break: keep-all;
 }
 .field-error {
-  margin: 6px 0 0 4px;
+  margin: 11px 0 0 6px;
 }
 .field-error::before,
 [data-state="failed"] .form-status::before {
   content: "";
   display: inline-block;
-  width: 11px;
-  height: 11px;
-  margin-right: 6px;
-  border: 3px solid var(--bead);
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  border: 3px solid currentColor;
   border-radius: 50%;
-  box-shadow: 0 0 7px var(--field-warm);
-  vertical-align: -1px;
+  box-shadow: calc(var(--ui-lx)*.6px) .8px .3px var(--ui-hi), inset calc(var(--ui-lx)*.6px) .8px .3px var(--ui-hi);
+  vertical-align: -1.5px;
 }
 .field-error:empty,
 .form-status:empty {
@@ -105,8 +172,8 @@
 
 /* 결과 문구. 보낸 뒤에는 작은 하늘이 열리고 구름 뒤에서 해(밤에는 달)가 떠오른다 */
 .form-status {
-  margin: 16px 0 0;
-  font: 500 15px/1.6 var(--font);
+  margin: 26px 0 0;
+  font: 600 15px/1.6 var(--font);
   word-break: keep-all;
   text-wrap: pretty;
 }
@@ -121,41 +188,40 @@
   --wide: 460px;                              /* 하늘 그림의 너비. 해 자리도 여기에 맞춘다 */
   position: relative;
   isolation: isolate;
-  overflow: clip;
   padding: 20px 22px 116px;
-  border-radius: 24px;
+  border-radius: 18px;
   /* 글이 길어 칸이 그림보다 높아지면, 그림 위쪽 색이 그대로 이어진다 */
   background:
     linear-gradient(var(--zenith), transparent) 0 calc(100% - var(--wide)/2 + 60px)/100% 60px no-repeat,
     var(--sky) 78% 100%/var(--wide) auto no-repeat,
     var(--zenith);
-  box-shadow: inset 1px 1.5px 0 var(--air-lip), 0 14px 26px -12px var(--cast);
   color: var(--say);
+  text-shadow: none;
 }
 [data-state="sent"] .form-status::before,
 [data-state="sent"] .form-status::after {
   content: "";
   position: absolute;
+  inset: 0;
   z-index: -1;
+  border-radius: inherit;
 }
 [data-state="sent"] .form-status::before {
   --ball: 30px;                               /* 해(달)의 반지름. 빛만 더하는 그림이라 screen으로 섞인다 */
-  right: 144px;
-  bottom: 84px;
-  width: calc(var(--ball)*var(--span));
-  aspect-ratio: 1;
-  background: var(--orb) center/contain no-repeat;
+  --half: calc(var(--ball)*var(--span)/2);
+  background: var(--orb) right calc(144px - var(--half)) bottom calc(84px - var(--half))/calc(var(--half)*2) auto no-repeat;
   mix-blend-mode: screen;
-  transform: translate(50%,50%);
   animation: form-rise 1.8s cubic-bezier(.2,.7,.2,1) backwards;
 }
+/* 표지에 눌러 낸 자리에 하늘 그림을 붙였다. 구름 위로 자리의 그늘이 내려앉는다 */
 [data-state="sent"] .form-status::after {
-  inset: 0;
+  border: 0 solid transparent;
+  border-image: var(--well) 96/32px/8px stretch;
   background: var(--clouds) 78% 100%/var(--wide) auto no-repeat;
 }
 @keyframes form-rise {
   from {
     opacity: 0;
-    transform: translate(50%,calc(50% + 110px));
+    background-position: right calc(144px - var(--half)) bottom calc(-26px - var(--half));
   }
 }
