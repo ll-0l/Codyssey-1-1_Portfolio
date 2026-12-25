@@ -122,8 +122,8 @@ void main(){
   /* 그림 없이 빛만 얹는 장면: 렌즈는 속이 환해지고, 릴에는 빛이 감긴다 */
   for (int i = 0; i < 2; i++) if (eyes[i].z > 0. && stir[i] > .002) {
     vec2 z = (v - eyes[i].xy) * px / min(px.x, px.y) / eyes[i].z; float r = length(z), turn = atan(z.y, z.x) / 6.2832;
-    if (eyes[i].w < 1.5) { float w = fract(turn - r * 3.2 + t * .24); glow += mix(warm, vec3(1., .85, .6), w) * pow(w, 4.) * smoothstep(1., .92, r) * smoothstep(.30, .40, r) * stir[i] * .55; glow += warm * exp(-pow((r - .97) / .05, 2.)) * (.25 + .75 * pow(fract(turn + t * .24), 6.)) * stir[i] * .5; }
-    else { glow += vec3(1., .82, .56) * smoothstep(1., .2, r) * stir[i] * .16; float e = fract(turn - t * .10); glow += prismatic(r) * pow(e, 3.) * stir[i] * .6; }
+    if (eyes[i].w < 1.5) { float w = fract(turn - r * 3.2 + t * .24), ring = fract(turn + t * .24); glow += mix(warm, vec3(1., .85, .6), w) * pow(w, 4.) * (1. - smoothstep(.90, 1., w)) * smoothstep(1., .92, r) * smoothstep(.30, .40, r) * stir[i] * .75; glow += warm * exp(-pow((r - .97) / .05, 2.)) * (.25 + 1.1 * pow(ring, 6.) * (1. - smoothstep(.88, 1., ring))) * stir[i] * .5; }
+    else { glow += vec3(1., .82, .56) * smoothstep(1., .2, r) * stir[i] * .16; float e = fract(turn - t * .10); glow += prismatic(r) * pow(e, 3.) * (1. - smoothstep(.90, 1., e)) * stir[i] * .8; }
   }
   vec3 src = (D - base * (1. - cover)) * show;
   cover *= show; glow *= 1. - .62 * clamp(D, 0., 1.) * land; src += glow; cover = max(cover, clamp(max(glow.r, glow.g) * mix(.95, .7, dark), 0., 1.));

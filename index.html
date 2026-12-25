@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/scenes/08-wires.css">
   <link rel="stylesheet" href="css/scenes/09-skills.css">
   <link rel="stylesheet" href="css/scenes/10-works.css">
+  <link rel="stylesheet" href="css/scenes/10-wind.css">
   <link rel="stylesheet" href="css/scenes/11-repos.css">
   <link rel="stylesheet" href="css/scenes/12-ending.css">
   <link rel="stylesheet" href="css/scenes/12-flip.css">
@@ -95,6 +96,8 @@
   <script src="js/scenes/09-skills/main.js" defer></script>
   <script src="js/scenes/10-works/shader.js" defer></script>
   <script src="js/scenes/10-works/reel.js" defer></script>
+  <script src="js/scenes/10-works/wind-art.js" defer></script>
+  <script src="js/scenes/10-works/wind.js" defer></script>
   <script src="js/scenes/11-repos/main.js" defer></script>
   <script src="js/scenes/12-ending/palette.js" defer></script>
   <script src="js/scenes/12-ending/sound.js" defer></script>
@@ -266,7 +269,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-8" data-scene="8" data-leave="out" data-rewind="out" data-ring="66 55.07 14.17" data-ring-tall="56.56 68.19 29.53" data-ring-tab="62.3 69.52 25.55" data-film="89" data-film-sets="tall-day wide-day" data-pause>
+    <article class="scene" id="scene-8" data-scene="8" data-leave="out" data-rewind="out" data-ring="66 55.07 14.17" data-ring-tall="56.56 68.19 29.53" data-ring-tab="62.3 69.52 25.55" data-film="89" data-film-sets="tall-day wide-day wide-night" data-pause>
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -318,7 +321,7 @@
   <!-- 4. Projects: 작품 (장면 10, 11)과 GitHub 저장소 -->
   <section id="projects" data-light="left" aria-labelledby="projects-title">
     <!-- 장면 10 돋보기: 필름이 렌즈 아래로 흐른다. 작품은 data/works.json에서 읽는다 -->
-    <article class="reel" id="scene-10" data-scene="10" data-nav-bare aria-labelledby="projects-title">
+    <article class="reel" id="scene-10" data-scene="10" data-film="1011" data-film-sets="tall-day wide-day" data-nav-bare aria-labelledby="projects-title">
       <div class="reel-stage">
         <canvas class="reel-canvas" tabindex="0" role="img" aria-label="돋보기 아래로 작품이 담긴 필름이 흐른다"></canvas>
         <div class="reel-text">

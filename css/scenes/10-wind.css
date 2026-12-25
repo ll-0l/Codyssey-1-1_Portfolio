@@ -1,0 +1,42 @@
+/* 10번에서 11번으로: 마지막 작품이 테이프로 감겨 저장소 카세트가 된다. 움직임은 js/scenes/10-works/wind.js.
+   그림은 10번이 화면에 붙어 있는 자리부터 11번이 화면에 다 올라온 자리까지 화면에 붙어 있고, 그 뒤로는 11번과 함께 밀려 올라간다 */
+.wind {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: calc(100% + 100lvh);
+  visibility: hidden;
+  pointer-events: none;
+}
+.wind > div {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .42s, visibility .42s;
+}
+.wind.on > div {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  touch-action: pan-y;
+  transition-duration: .26s;
+}
+.wind canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 그림이 아래에서 올라오는 11번을 가리는 동안에는, 다 덮을 때까지 보이지 않을 만큼 옅게 둔다 */
+.winds #scene-11.later {
+  opacity: .001;
+}
+.winds .reel-stage::after {
+  display: none;
+}
+/* 스스로 넘기는 동안에는 작품마다 멈추는 자리가 붙잡지 않는다 */
+:root.winding:has(.reel:not(.plain)) {
+  scroll-snap-type: none;
+}

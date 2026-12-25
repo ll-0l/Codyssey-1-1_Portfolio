@@ -1,0 +1,225 @@
+/* 10번에서 11번으로 넘어가는 이음의 그림. wind.js가 진행률을 주면(draw) 캔버스 하나에 그린다.
+   묶음(images/joins/1011-*.bin)의 서른여섯 장을 차례로 놓되, 첫 장은 10번 렌즈의 자리에, 마지막 장은 11번 카세트의 자리에 맞춘다.
+   그림보다 넓은 화면의 둘레는 벽과 필름을 이어 그리고, 렌즈에 다른 작품이 있었으면 그 작품이 감기게 그린다 */
+(() => {
+  'use strict';
+  const page = document.documentElement;
+  const reel = document.getElementById('scene-10');
+  const desk = document.getElementById('scene-11');
+  if (!reel || !desk) return;
+  const upright = matchMedia('(max-aspect-ratio: 1/1)');
+  const { strip } = Site.film;
+
+  const LAST = 35;
+  /* 그림 속 렌즈(첫 장)와 카세트(마지막 장)의 자리, 그림의 화소 */
+  const ART = {
+    wide: { size: [1280, 800], lens: [640, 364, 416], tape: [330, 278, 620], film: [208, 505] },
+    tall: { size: [780, 1688], lens: [390, 900, 413.4], tape: [90.8, 541, 598.4], film: [100, 695] }
+  };
+  /* 그림 밖은 10번의 진짜 화면을 찍어 이어 그린다. 장마다 테의 크기와, 화면 끝에서 그림 끝까지 필름이 남은 길이.
+     처음 두 장(BEFORE)은 10번과 같은 모습이라, 그림 대신 찍어 둔 화면을 그대로 보인다 */
+  const BEFORE = 2;
+  const SPOT = [[608, 733, 287], [608, 617, 253]];   // 세로 그림에서 창에서 든 둥근 빛의 자리와 반지름: 9번 장까지, 25번 장부터
+  const RIM = [[1, 0], [1, 0], [1, 0.42], [0.995, 0], [0.976, 0], [0.904, 0]];
+  /* 렌즈 속 작품이 감기는 동안(0~8번 장): 그림 속에서 작품이 보이는 반지름, 커지는 배율, 가장자리와 가운데가 도는 각도 */
+  const CURL = [[346, 1, 0, 0], [346, 1, 0, 0.03], [346, 1, 0.05, 0.3], [344, 1, 0.3, 1], [340, 1, 0.6, 2], [240, 0.96, 2.2, 4.4], [180, 0.8, 3.7, 6.6], [122, 0.62, 5.3, 9], [28, 0.3, 7, 11.5]];
+  const REACH = CURL[0][0] / ART.wide.lens[2];   // 렌즈 반지름에 견준, 오려 둘 반지름
+  const RINGS = 40;
+  const DISC = 560;                     // 찍어 둔 작품의 크기(화소)
+  const PRINTED = 'kimi';               // 그림에 찍힌 마지막 작품. 다른 작품이면 찍어 둔 모습으로 바꿔 그린다
+
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const smooth = (x) => x * x * (3 - 2 * x);
+  const canvas = document.createElement('canvas');
+  const pen = canvas.getContext('2d');
+  let place = null;                     // 이음이 시작될 때 잰 자리. null이면 다시 잰다
+  let shot = null;                      // 찍어 둔 10번 화면
+  let disc = null;                      // 찍어 둔 렌즈 속 작품 { still, curled: [] }
+
+  /* ---------- 묶음 ---------- */
+  const kind = () => (upright.matches ? 'tall' : 'wide');
+  const sets = (reel.dataset.filmSets ?? '').split(' ');
+  const name = () => {                  // 지금 화면 모양과 낮밤의 묶음. 없으면 ''
+    const one = `${kind()}-${Site.theme.dark ? 'night' : 'day'}`;
+    return sets.includes(one) ? `1011-${one}` : '';
+  };
+  const pack = () => { const one = strip.get(name()); return one?.frames ? one : null; };   // 다 받은 묶음만
+  const work = () => [...reel.querySelectorAll('.reel-list button')].findIndex((one) => one.getAttribute('aria-current') === 'true');
+  let works = [];
+  Site.works.ready.then((all) => { works = all; }).catch(() => {});
+  const last = () => works[work()]?.id;
+  const load = () => strip.load(name());
+
+  /* ---------- 재기 ---------- */
+  const spot = (el, home) => {          // 나타나기(translate)와 상관없는 제자리
+    let [x, y] = [0, 0];
+    for (let one = el; one && one !== home; one = one.offsetParent) { x += one.offsetLeft; y += one.offsetTop; }
+    return { x, y, w: el.offsetWidth };
+  };
+  const read = () => {
+    const { size: [wide, high], lens: glass, tape } = ART[kind()];
+    const [x, y, r] = lens();
+    const deck = [...desk.querySelectorAll('.deck3d, .shell')].find((el) => el.offsetWidth);
+    const W = canvas.offsetWidth;
+    const near = Math.min(W * 0.76, 620);
+    const end = deck ? spot(deck, desk) : { x: (W - near) / 2, y: 270, w: near };
+    const seat = (scale, [ax, ay], bx, by) => [bx - ax * scale, by - ay * scale, wide * scale, high * scale];
+    place = { W, H: canvas.offsetHeight, start: seat(r / glass[2], glass, x, y), end: seat(end.w / tape[2], tape, end.x, end.y) };
+  };
+
+  /* ---------- 찍어 둔 10번 ---------- */
+  const sheet = (wide, high = wide) => Object.assign(document.createElement('canvas'), { width: wide, height: high });
+  const lens = () => {
+    const css = getComputedStyle(page);
+    return ['x', 'y', 'r'].map((key) => parseFloat(css.getPropertyValue(`--lens-${key}`)));
+  };
+  const shoot = () => {
+    const shown = Site.reel.shoot();
+    const copy = sheet(shown.width, shown.height);
+    copy.getContext('2d').drawImage(shown, 0, 0);
+    return copy;
+  };
+  /* 렌즈 둘레의 검은 안쪽까지 오려 둔다 */
+  const cut = () => {
+    const [x, y, r] = lens().map((value) => value * shot.width / place.W);
+    const part = r * REACH;
+    const still = sheet(DISC);
+    still.getContext('2d').drawImage(shot, x - part, y - part, part * 2, part * 2, 0, 0, DISC, DISC);
+    return { still, curled: [] };
+  };
+  /* 가운데로 갈수록 더 도는 고리들로 나눠 그린다. 장마다 한 번만 */
+  const curl = (index) => {
+    disc.curled[index] ??= (() => {
+      const [seen, grow, rim, core] = CURL[index];
+      const made = sheet(DISC);
+      const ink = made.getContext('2d');
+      const half = DISC / 2;
+      ink.translate(half, half);
+      for (let i = RINGS; i > 0; i -= 1) {
+        const far = i / RINGS;
+        ink.save();
+        ink.beginPath();
+        ink.arc(0, 0, half * far, 0, Math.PI * 2);
+        ink.clip();
+        ink.rotate(rim + (core - rim) * (1 - far) ** 1.4);
+        ink.scale(grow, grow);
+        ink.drawImage(disc.still, -half, -half);
+        ink.restore();
+      }
+      /* 테이프가 감긴 만큼 가장자리부터 부드럽게 오려 낸다 */
+      const reach = seen / CURL[0][0];
+      const mask = ink.createRadialGradient(0, 0, 0, 0, 0, half * reach);
+      mask.addColorStop(Math.max(0, 1 - (reach < 0.9 ? 0.1 : 0.015) / reach), '#000');
+      mask.addColorStop(1, 'transparent');
+      ink.globalCompositeOperation = 'destination-in';
+      ink.fillStyle = mask;
+      ink.fillRect(-half, -half, DISC, DISC);
+      return made;
+    })();
+    return disc.curled[index];
+  };
+
+  /* ---------- 그리기 ---------- */
+  /* 그림의 가장자리(벽만 있는 띠)를 뒤집어 화면 끝까지 늘인다. 벽은 고르게 번진 색이라 늘여도 티가 나지 않는다.
+     한 방향을 앞의 빈 곳, 그림, 뒤의 빈 곳으로 나눈다. at과 long은 화면의 자리, from과 take는 그림의 자리 */
+  const split = (start, size, room, length, share) => [
+    { at: 0, long: start, from: 0, take: length * share, turned: true },
+    { at: start, long: size, from: 0, take: length },
+    { at: start + size, long: room - start - size, from: length * (1 - share), take: length * share, turned: true }
+  ].filter(({ long }) => long > 0);
+  const fill = (wall, [x, y, w, h]) => {
+    const across = split(x, w, place.W, wall.width, 0.04);
+    const down = split(y, h, place.H, wall.height, 0.02);
+    across.forEach((a) => down.forEach((b) => {
+      if (!a.turned && !b.turned) return;               // 가운데는 그림이 놓일 자리
+      pen.save();
+      pen.translate(a.at + (a.turned ? a.long : 0), b.at + (b.turned ? b.long : 0));
+      pen.scale(a.turned ? -1 : 1, b.turned ? -1 : 1);
+      pen.drawImage(wall, a.from, b.from, a.take, b.take, 0, 0, a.long + 0.5, b.long + 0.5);
+      pen.restore();
+    }));
+  };
+  /* 세로 그림은 창에서 든 둥근 빛의 오른쪽이 잘려 있다. 그림 밖의 벽에 나머지를 이어 그린다 */
+  const glow = (at, [x, y, w, h]) => {
+    const scale = w / ART.tall.size[0];
+    const k = clamp((at - 9) / 16);
+    const mix = (one, two, clear = '') => `rgb(${one.map((value, i) => Math.round(value + (two[i] - value) * k)).join()}${clear})`;
+    const [cx, cy, r] = SPOT[0].map((value, i) => (value + (SPOT[1][i] - value) * k) * scale);
+    const reach = Math.sqrt(r * r - (w * 0.95 - cx) ** 2) + 12 * scale;   // 뒤집어 늘인 띠에서 빛이 닿는 위아래
+    const [left, wide] = [x + w - 1, place.W - x - w + 1];
+    if (wide <= 1) return;
+    const wall = pen.createLinearGradient(0, y + cy - reach, 0, y + cy + reach);
+    wall.addColorStop(0, mix([205, 123, 128], [188, 111, 121]));
+    wall.addColorStop(1, mix([202, 123, 129], [206, 130, 138]));
+    pen.fillStyle = wall;
+    pen.fillRect(left, y + cy - reach, wide, reach * 2);
+    const light = [[232, 191, 155], [240, 209, 162]];
+    const round = pen.createRadialGradient(x + cx, y + cy, 0, x + cx, y + cy, r + 5 * scale);
+    round.addColorStop(1 - 10 * scale / r, mix(...light));
+    round.addColorStop(1, mix(...light, ',0'));
+    pen.fillStyle = round;
+    pen.fillRect(left, y + cy - reach, wide, reach * 2);
+  };
+  /* 그림이 다 덮지 못하는 둘레: 벽을 채우고, 처음 몇 장은 찍어 둔 화면에서 테와 필름을 이어 그린다 */
+  const around = (at, wall, seat) => {
+    const { W, H } = place;
+    fill(wall, seat);
+    if (kind() === 'tall') glow(at, seat);
+    if (at >= RIM.length) return;
+    const { size, film: [low, high] } = ART[kind()];
+    const [x, y, r] = lens();
+    const [rim, left] = RIM[at];
+    const scale = seat[2] / size[0];
+    const [cx, cy] = ART[kind()].lens.map((value, i) => seat[i] + value * scale);
+    const grow = rim * scale * ART[kind()].lens[2] / r;
+    const lay = () => pen.drawImage(shot, cx - x * grow, cy - y * grow, W * grow, H * grow);
+    pen.save();
+    pen.beginPath();
+    pen.arc(cx, cy, r * grow * 1.012, 0, Math.PI * 2);
+    if (left) {
+      const [far, wide] = [Math.max(W, H) * left, (high - low) * scale];
+      if (kind() === 'wide') pen.rect(seat[0] - far, seat[1] + low * scale, seat[2] + far * 2, wide);
+      else pen.rect(seat[0] + low * scale, seat[1] - far, wide, seat[3] + far * 2);
+    }
+    pen.clip();
+    lay();
+    pen.restore();
+  };
+  /* 진행률 t의 모습을 그린다. 그 장의 그림이 아직 풀리지 않아 가까운 장을 대신 썼으면 false */
+  const draw = (t) => {
+    if (!place) read();
+    const { W, H, start, end } = place;
+    const pictures = pack();
+    const at = Math.round(t * LAST);
+    strip.open(pictures, at);
+    const picture = strip.nearest(pictures, at);
+    if (!picture) return false;
+    const k = smooth(t);
+    const seat = start.map((value, i) => value + (end[i] - value) * k);
+    const sharp = Math.min(picture.width / Math.min(start[2], end[2]), 2);
+    const [wide, tall] = [Math.round(W * sharp), Math.round(H * sharp)];
+    if (canvas.width !== wide || canvas.height !== tall) Object.assign(canvas, { width: wide, height: tall });
+    pen.setTransform(sharp, 0, 0, sharp, 0, 0);
+    if (at < CURL.length) shot ??= shoot();
+    if (at < BEFORE) { pen.drawImage(shot, 0, 0, W, H); return true; }
+    around(at, at > RIM.length ? picture : strip.nearest(pictures, RIM.length) ?? picture, seat);
+    pen.drawImage(picture, ...seat);
+    if (at < CURL.length && last() !== PRINTED) {
+      disc ??= cut();
+      const { size, lens: [x, y, glass] } = ART[kind()];
+      const scale = seat[2] / size[0];
+      const r = REACH * glass * scale;
+      pen.drawImage(curl(at), seat[0] + x * scale - r, seat[1] + y * scale - r, r * 2, r * 2);
+    }
+    return Boolean(pictures.frames[at].picture);
+  };
+  /* 다 지나가면 찍어 둔 것을 내려놓고, 다음에 쓸 끝의 그림만 풀어 둔다 */
+  const forget = () => { place = shot = disc = null; };
+  const rest = (t) => {
+    forget();
+    const pictures = pack();
+    if (pictures) strip.open(pictures, t ? LAST : 0);
+  };
+
+  Site.windArt = { canvas, draw, rest, forget, load, get ready() { return Boolean(pack()); } };
+})();

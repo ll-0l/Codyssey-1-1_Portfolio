@@ -125,7 +125,8 @@
   /* 자리가 화면보다 좁거나 낮으면 남는 옆과 위아래를, 그림의 맨 가장자리(하늘, 구름, 종이)를 거울처럼 번갈아 뒤집어 채운다 */
   const EDGE = { wide: 0.18, tall: 0.05 };   // 거울로 쓸 가장자리의 너비(그림 너비에 견준 값). 이보다 안쪽에는 물건이 있다
   const BAND = 0.08;                         // 위아래에 거울로 쓸 띠의 높이(그림 높이에 견준 값)
-  const spread = (pen, picture, [x, y, w, h], wide, tall, more = 0, [edge, part] = [w > h ? EDGE.wide : EDGE.tall, BAND]) => {   // more: 화면 밖으로 더 채워 둘 만큼
+  const spread = (pen, picture, [x, y, w, h], wide, tall, more = 0) => {   // more: 화면 밖으로 더 채워 둘 만큼
+    const edge = w > h ? EDGE.wide : EDGE.tall;
     const strip = w * edge;
     const cut = picture.width * edge;
     const lay = (from, left, turned) => {
@@ -137,8 +138,8 @@
     };
     for (let i = 1, left = x - strip; left > -strip - more; i += 1, left -= strip) lay(0, left, i % 2 === 1);
     for (let i = 1, left = x + w; left < wide + more; i += 1, left += strip) lay(picture.width - cut, left, i % 2 === 1);
-    const band = h * part;
-    const row = picture.height * part;
+    const band = h * BAND;
+    const row = picture.height * BAND;
     const stack = (from, top, turned) => {
       pen.save();
       pen.translate(x, top + (turned ? band : 0));
@@ -151,14 +152,36 @@
     pen.drawImage(picture, x, y, w, h);
   };
   /* 한 장을 움직임의 part만큼(0이면 그대로, 1이면 다음 장의 자리) 옮겨 그린다. 가운데를 기준으로 커지고 돈다 */
-  const lay = (pen, picture, [x, y, w, h], [grow, turn, right, down], part, { W, H }) => {
+  const lay = (pen, picture, [x, y, w, h], [grow, turn, right, down], part, { W, H }, alone = false) => {
     pen.save();
     pen.translate(x + w / 2 + right * w * part, y + h / 2 + down * h * part);
     pen.rotate(turn * part);
     pen.scale(Math.exp(grow * part), Math.exp(grow * part));
     pen.translate(-x - w / 2, -y - h / 2);
-    spread(pen, picture, [x, y, w, h], W, H, W * 0.1);   // 옮긴 장의 바깥도 제 가장자리로 이어서, 장의 끝이 선으로 보이지 않게
+    if (alone) pen.drawImage(picture, x, y, w, h);
+    else spread(pen, picture, [x, y, w, h], W, H, W * 0.1);   // 옮긴 장의 바깥도 제 가장자리로 이어서, 장의 끝이 선으로 보이지 않게
     pen.restore();
+  };
+  /* 위에 겹칠 장의 가장자리를 서서히 비운 것. 작아진 장의 바깥에는 밑에 깔린 장이 이어서 보이고, 장의 끝은 선으로 남지 않는다 */
+  const SOFT = 0.08;                         // 서서히 비울 가장자리의 너비(그림에 견준 값)
+  const faded = { canvas: document.createElement('canvas'), of: null };
+  const fade = (picture) => {
+    if (faded.of === picture) return faded.canvas;
+    const { canvas } = faded;
+    const { width: w, height: h } = picture;
+    Object.assign(canvas, { width: w, height: h });
+    const pen = canvas.getContext('2d');
+    pen.drawImage(picture, 0, 0);
+    pen.globalCompositeOperation = 'destination-out';
+    [[0, 0, w * SOFT, 0], [w, 0, w - w * SOFT, 0], [0, 0, 0, h * SOFT], [0, h, 0, h - h * SOFT]].forEach((line) => {
+      const shade = pen.createLinearGradient(...line);
+      shade.addColorStop(0, '#000');
+      shade.addColorStop(1, 'transparent');
+      pen.fillStyle = shade;
+      pen.fillRect(0, 0, w, h);
+    });
+    faded.of = picture;
+    return canvas;
   };
   const STILL = [0, 0, 0, 0];
   const show = (scene, { reel, place }, at, opacity) => {
@@ -189,7 +212,11 @@
     if (!part) spread(pen, picture, where, place.W, place.H);
     else if (over > 0) {
       pen.globalAlpha = over;
-      lay(pen, back ? picture : next, where, move, back ? part : part - 1, place);
+      const top = back ? picture : next;
+      const [x, y, w, h] = where;
+      const covers = x < 2 && y < 2 && x + w > place.W - 2 && y + h > place.H - 2;
+      const alone = covers && Math.abs(move[0]) > 0.03;   // 많이 작아지는 장만. 조금 움직일 때는 가장자리로 이어도 표가 나지 않는다
+      lay(pen, alone ? fade(top) : top, where, move, back ? part : part - 1, place, alone);
     }
   };
   const hide = (scene) => { if (scene.film) scene.film.box.style.opacity = 0; };
@@ -276,5 +303,5 @@
 
   Site.film = { draw, clear, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
   /* 붙어 있지 않은 두 장면(10번과 11번)을 잇는 js/scenes/10-works/wind.js도 같은 묶음을 같은 방법으로 받고 풀어 쓴다 */
-  Site.film.strip = { load, open, nearest, spread, get: (name) => reels.get(name) };
+  Site.film.strip = { load, open, nearest, get: (name) => reels.get(name) };
 })();
