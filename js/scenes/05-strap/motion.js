@@ -24,6 +24,7 @@
     return {
       pull, roll, pitch,
       get tilt() { return pitch.value + (since < 0 ? 0 : swing(since) * calmed); },
+      get settled() { return since > SWING.fade * 3; },
       get swinging() { return since >= 0 && since < SWING.length && calmed > 0.01; },
       start() { if (since < 0) since = 0; },
       tick(gap, held) {

@@ -9,17 +9,15 @@
 .ui-tag {
   font-family: var(--font);
 }
-/* 휴대폰에서 맨 위로 단추는 머리글 안에 판 없이 놓인다. 아이콘도 눌러 찍은 그림 대신 글자색을 쓴다 */
-@media (max-width: 767px) {
-  .up::after,
-  .up .ui-icon::before,
-  .up .ui-icon::after {
-    display: none;
-  }
-  .up .ui-icon {
-    background: currentColor;
-    -webkit-mask: url(../ui/icons/up.svg) center/contain no-repeat;
-    mask: url(../ui/icons/up.svg) center/contain no-repeat;
-    filter: none;
+/* 맨 위로 단추는 어디서나 44px 판. 휴대폰에서는 머리글 안, 토글 왼쪽에 놓인다(css/features/scroll.css) */
+.ui-round.up {
+  --d: 44px;
+}
+.ui-round.up::before {
+  display: block;
+}
+@media (min-width: 360px) and (max-width: 767px) {
+  .ui-round.up {
+    right: calc(var(--side) + 136px);
   }
 }

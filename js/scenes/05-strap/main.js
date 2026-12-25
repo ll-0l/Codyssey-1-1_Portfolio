@@ -18,6 +18,8 @@
   let form = '';
   let pulled = false;                       // 손으로 끝까지 내렸는지
   let drag = null;                          // { from, start }
+  let fist = null;                          // 쉬는 동안 나오는 주먹 그림자
+  let hover = null;                         // { x, y, since } 고리 위에 멈춘 커서
   let waiting = 1;                          // 기다리는 손(1)과 쥐려는 손(0) 사이
   let frame = 0;
   let last = 0;
@@ -27,6 +29,20 @@
   const aim = () => {
     if (drag) return;
     motion.pull.to = Math.max(now.out > 0 ? 1 : byScroll(), pulled ? 1 : 0);
+  };
+
+  /* ---------- 주먹 그림자가 나올 자리 ---------- */
+  const PAUSE = 600;                        // 커서가 멈췄다고 보는 시간(ms)
+  const noHover = matchMedia('(hover: none)');
+  const hint = (stamp) => {
+    const idle = !drag && motion.pull.value < 0.015 && now.in === 1 && now.out === 0;
+    if (!idle) return null;
+    const [cx, cy, , outer] = live.ring;
+    /* 손가락으로 쓰는 화면은 처음 흔들림이 잦아든 뒤 고리 아래에, 마우스는 고리 위에 멈춰 있을 때 커서 곁에 */
+    if (noHover.matches) return motion.settled ? [cx, cy + outer + 28 / 390 * live.size[0] / (form === 'phone' ? 1 : 2.4)] : null;
+    if (!hover || stamp - hover.since < PAUSE) return null;
+    const px = live.size[0] / (form === 'phone' ? 390 : 1600);
+    return [hover.x + 5 * px, hover.y + 43 * px];
   };
 
   /* ---------- 그리기 ---------- */
@@ -45,6 +61,7 @@
     const want = motion.pull.value > 0.015 || drag ? 0 : 1;
     waiting = clamp(waiting + Math.sign(want - waiting) * gap / 0.18);
     paint(stamp / 1000);
+    fist.tick(gap, hint(stamp));
     /* 이음 도중에 손잡이가 움직이면 ㅇ의 자리도 함께 옮긴다 */
     if (motion.pull.value !== motion.pull.to && (now.in < 1 || now.out > 0)) Site.stage.redraw();
     const seen = now.active && now.in > 0.05 && now.out < 1;
@@ -88,7 +105,7 @@
     motion.pitch.to = drag ? 0 : clamp((y - centre) / 12.5 * 5, -9, 9) * 0.6;
   };
   const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
-  const grab = (y) => { drag = { from: y, start: motion.pull.value }; scene.classList.add('held'); wake(); };
+  const grab = (y) => { fist.stop(); drag = { from: y, start: motion.pull.value }; scene.classList.add('held'); wake(); };
   const move = (y) => {
     const want = drag.start + (y - drag.from) / live.drop;
     /* 끝에서는 고무줄처럼 조금만 더 간다 */
@@ -107,10 +124,11 @@
     grip.addEventListener('pointermove', (event) => {
       if (event.pointerType === 'touch') return;
       if (drag) move(spot(event).y);
+      hover = { ...spot(event), since: performance.now() };
       follow(event);
       wake();
     });
-    grip.addEventListener('pointerleave', () => { if (!drag) rest(); });
+    grip.addEventListener('pointerleave', () => { hover = null; if (!drag) rest(); });
     grip.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'touch' || event.button) return;
       grip.setPointerCapture(event.pointerId);
@@ -157,6 +175,8 @@
     scene.classList.toggle('live', Boolean(live));
     ['enter', 'exit'].forEach((side) => Site.stage.setRing(scene, side, live ? place : null));
     if (!live) return;
+    fist = Site.strap.hint(want, live.size);
+    live.box.insertBefore(fist.node, live.box.lastElementChild);   // 주황 손잡이보다 뒤에
     view.append(live.box);
     listen(live);
     aim();
