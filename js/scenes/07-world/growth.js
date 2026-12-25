@@ -52,8 +52,6 @@
     const to = api.clay < 1 ? 0 : (v - raise) / (1 - raise);
     for (let k = 0; k < grown.length; k++) if (grown[k] < to) { grown[k] = Math.min(to, grown[k] + most); power[k] = Math.max(power[k], .15); }
   };
-  /* 온 자리가 함께 깨어나 스스로 다 자란다 */
-  api.wake = () => { api.touched = true; power.fill(1); };
   /* 다시 그릇으로 가라앉는다. 다 가라앉으면 true */
   api.sink = v => {
     api.touched = false; power.fill(0); let most = 0;

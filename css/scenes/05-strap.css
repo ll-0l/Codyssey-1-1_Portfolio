@@ -1,4 +1,4 @@
-/* 5번 지하철 손잡이. 문장은 손잡이를 내린 뒤에만, 아래 구름 그늘에 나온다 */
+/* 5번 지하철 손잡이. 문장은 손잡이를 내려 그림자 손이 잡은 뒤에만, 아래 구름 그늘에 나온다 */
 #scene-5 {
   --hold: 1.4;
   --ground: #9f9cb4;
@@ -18,10 +18,10 @@
   opacity: calc(min((var(--h) - .42) * 9, 1 - var(--o) * 5));
   translate: 0 calc(max(0, 1 - max(0, var(--h) - .42) * 9) * 16px);
 }
-/* 겹 그림이 준비되면 정지 그림 위에 올린다. 문장은 손잡이가 다 내려온 뒤에 나온다 */
+/* 겹 그림이 준비되면 정지 그림 위에 올린다. 이때 문장은 그림자 손이 고리를 쥐는 순간에 나온다(data-told) */
 .staged #scene-5.live .stage > .line {
-  opacity: calc(min((var(--pull, 0) - .9) * 12, 1 - var(--o) * 5));
-  translate: 0 calc((1 - min(1, max(0, var(--pull, 0) - .9) * 12)) * 16px);
+  opacity: calc(1 - var(--o) * 5);
+  translate: none;
 }
 .strap-live {
   position: absolute;

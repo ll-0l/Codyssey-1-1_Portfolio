@@ -1,5 +1,5 @@
-/* 8번 전선 정리. 네 가닥을 제자리에 꽂으면 → 빛이 전선을 타고 → 깜빡이며 켜지는 전구 → 환해지는 구름과 큰 문장, 심볼 → 요정.
-   만지지 않아도 스크롤하면 전선이 저절로 가지런해지고 불이 켜진다. 상태는 #scene-8의 data-phase(dark, current, flicker, bloom, lit, fade)와 data-count에 적고, 모양은 css가 정한다 */
+/* 8번 전선 정리. 네 가닥을 제자리에 꽂으면 → 빛이 전선을 타고 → 깜빡이며 켜지는 전구 → 켜지는 순간 나오는 문장(data-told), 환해지는 구름과 심볼 → 요정.
+   만지지 않아도 스크롤하거나 잠시 머물면 전선이 저절로 가지런해지고 불이 켜진다. 상태는 #scene-8의 data-phase(dark, current, flicker, bloom, lit, fade)와 data-count에 적고, 모양은 css가 정한다 */
 (() => {
   'use strict';
   const el = document.getElementById('scene-8');
@@ -10,7 +10,7 @@
   const cable = document.getElementById('eight-cable');
   const air = document.getElementById('eight-fairies');
   const calm = Site.isCalm();
-  const TIDY = 0.55;                 // 머무는 길이의 어디부터 저절로 정리하나
+  const TIDY = 0.45;                 // 머무는 길이의 어디부터 저절로 정리하나
   const EMBER = [0, 0, 0.06, 0.18, 0.18];                 // 꽂힌 가닥 수에 따라 전선에 닿는 전구 빛
   const BLINK = [[0, 0.18], [0.16, 0.42], [0.3, 0.2], [0.46, 0.22], [0.58, 0.55], [0.72, 0.34], [1, 0.62]];   // 켜지기 직전의 깜빡임. css의 eight-flicker와 같은 박자
   const blink = (t) => {
@@ -39,7 +39,12 @@
 
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   /* data-on은 다 이은 순간부터 true. 마법의 빛(js/magic/reply.js)이 이것을 보고 터진다 */
-  const phase = (name) => { el.dataset.phase = name; el.dataset.on = String(name === 'bloom' || name === 'lit'); };
+  const phase = (name) => {
+    const on = name === 'bloom' || name === 'lit';
+    el.dataset.phase = name;
+    el.dataset.on = String(on);
+    el.dataset.told = on ? 'yes' : 'no';     // 문장의 모양은 css/stage.css
+  };
   const count = (number) => { el.dataset.count = number; };
   const bright = () => ['current', 'flicker', 'bloom', 'lit'].includes(el.dataset.phase);
 
@@ -100,6 +105,7 @@
   const reset = () => {
     run += 1;
     wires.reset();
+    wires.touched = false;
     fairies.clear();
     count(wires.count);
     phase('dark');
@@ -149,7 +155,7 @@
     return show();
   };
   const open = async () => {
-    try { await arrange(); } catch (error) { console.warn(error); el.classList.remove('play'); return; }   // 그림을 못 받으면 켜진 그림이 남는다
+    try { await arrange(); } catch (error) { console.warn(error); el.classList.remove('play'); delete el.dataset.told; return; }   // 그림을 못 받으면 켜진 그림이 남는다
     ready = true;
     if (calm || now.out > 0) rush();
     wires.run(seen());
@@ -167,8 +173,14 @@
       if (el.dataset.phase === 'lit') fairies.release(place());
       wires.redraw();
     });
-    /* 4.2초마다 한 가닥이 제자리 쪽으로 고개를 든다 */
-    setInterval(() => { if (seen() && now.in >= 1 && el.dataset.phase === 'dark' && !document.hidden && !wires.held) wires.hint(); }, 4200);
+    /* 4.2초마다 한 가닥이 제자리 쪽으로 고개를 든다. 아무도 만지지 않은 채 세 번째가 되면 저절로 정리된다 */
+    let nods = 0;
+    setInterval(() => {
+      if (!seen() || now.in < 1 || now.out > 0) { nods = 0; return; }
+      if (el.dataset.phase !== 'dark' || document.hidden || wires.held) return;
+      nods += 1;
+      if (nods > 2 && !wires.touched) wires.finish(); else wires.hint();
+    }, 4200);
   });
 
   /* 요정은 마우스가 다가오면 비킨다 */

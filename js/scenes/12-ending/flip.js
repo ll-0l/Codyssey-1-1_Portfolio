@@ -19,7 +19,7 @@ Site.ending.FLIP = (() => {
 
   /* ---------- 놓일 것들 ---------- */
   const floor = Object.assign(make('div', ''), { id: 'end-floor' });
-  const plane = Object.assign(make('img', ''), { alt: '', decoding: 'async' });
+  const plane = make('b', '');                                              // 책상 바닥 그림
   const pool = make('i', '');                                               // 책상에 떨어진 둥근 빛
   floor.append(plane, pool);
   const flip = Object.assign(make('div', ''), { id: 'end-flip' });
@@ -133,7 +133,7 @@ Site.ending.FLIP = (() => {
     const { x, y } = start;
     const size = start.w * 0.9;
 
-    plane.src = `images/12-ending/flip-${wide / high < 0.8 ? 'tall' : 'wide'}-${dark ? 'night' : 'day'}.webp`;
+    plane.style.backgroundImage = `url("images/12-ending/flip-${wide / high < 0.8 ? 'tall' : 'wide'}-${dark ? 'night' : 'day'}.webp")`;
     floor.style.perspective = `${high * 1.3}px`;
     cam.style.perspective = `${wide * (wide < 600 ? 3.4 : 1.9)}px`;
     const spot = { x: x + start.w * 0.36, y: y - start.h / 2 + start.w * 0.13 };

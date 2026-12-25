@@ -1,18 +1,22 @@
-/* 7번 물레 위에서 자라는 세계. 문지르면 그릇이 떠올라 세계로 피고, 손이 닿은 자리부터 마을이 자란다.
-   만지지 않아도 스크롤하면 저절로 다 자란다. 손짓, 스크롤 → 자란 정도(growth) → 그림(stage) */
+/* 7번 물레 위에서 자라는 세계. 문지르면 물레가 돌고, 도는 만큼 그릇이 떠올라 세계로 핀다. 손이 닿은 자리부터 마을이 자란다.
+   세계가 다 피는 순간에 문장이 나온다(data-told). 만지지 않아도 스크롤하거나 잠시 머물면 물레가 저절로 돌아 같은 순서로 끝난다.
+   손짓, 스크롤 → 물레(wheel) → 자란 정도(growth) → 그림(stage) */
 (() => {
   'use strict';
   const el = document.getElementById('scene-7');
   const canvas = document.getElementById('seven-view');
   const again = document.getElementById('seven-again');
   if (!el || !canvas) return;
-  const { scenes, growth, ripple, stage } = Site.seven;
+  const { scenes, growth, ripple, stage, wheel } = Site.seven;
   const pane = el.querySelector('.pane');
   const view = el.querySelector('.view');
   const page = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const SCROLL = { from: 0.1, to: 0.62 };   // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 세계를 키우나
-  const RAISE = 0.3;                        // 그 가운데 그릇이 떠오르는 데 쓰는 몫
+  const SCROLL = { from: 0.32, to: 0.74 };  // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 물레를 돌리나. 그 앞은 방문자가 만질 자리
+  const RAISE = 0.3;                        // 자라는 동안 그릇이 떠오르는 데 쓰는 몫
+  const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
+  const ALONE = 8;                          // 아무도 만지지 않고 머물면 저절로 돌기 시작하는 때(초)
+  const REST = { spin: 0.14, grow: 0.3, ring: 0.12, done: 0.05, back: 0.14 };   // 손을 대지 않아도 도는 빠르기(1초에 몇 바퀴)
 
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
   const near = (value, to, k) => value + (to - value) * Math.min(1, k);
@@ -28,8 +32,7 @@
   let live = false;
   let away = false;        // 멀어져서 그림을 내려놓은 동안
   let free = false;        // 다시 하기를 누른 뒤에는 떠날 때까지 스크롤이 키우지 않는다
-  let speed = 1;
-  let whirl = 0;           // 물레 판이 도는 빠르기(1초에 몇 바퀴)
+  let alone = false;       // 오래 머물러 저절로 돌기 시작했다
   let gust = 1;
   let idle = 0;
   let wait = 0;
@@ -41,9 +44,13 @@
   const side = () => (night() ? 'N' : 'D');
 
   /* ---------- 순서 ---------- */
+  const say = (on) => { el.dataset.told = on ? 'yes' : 'no'; };      // 문장의 모양은 css/stage.css
   const reset = () => {
     state = 'spin';
     idle = wait = swell = 0;
+    alone = false;
+    wheel.reset();
+    say(false);
     stage.sweep = stage.rise = stage.glow = stage.bud = stage.clay = 0;
     again.hidden = true;
     growth.fill(0);
@@ -52,18 +59,21 @@
   const finish = () => {
     state = 'done';
     growth.fill(1);
+    wheel.fill();
+    say(true);
     stage.sweep = stage.rise = stage.glow = stage.clay = 1;
     again.hidden = false;
   };
 
-  /* 스크롤이 바라는 만큼은 늘 자라 있게 한다 */
+  /* 물레가 돈 만큼 자라게 한다. 스크롤이 바라는 만큼보다 덜 돌았으면 물레가 서둘러 돈다 */
   const follow = (dt) => {
-    if (state === 'done' || state === 'ring' || state === 'back') return;
     const t = clamp((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
-    const want = now.out > 0 ? 1 : free ? 0 : t * t * (3 - 2 * t);
-    if (want <= 0) return;
-    state = 'grow';
-    growth.lift(want, RAISE, dt * (now.out > 0 ? 4 : 1.3));
+    const want = now.out > 0 || alone ? 1 : free ? 0 : t * t * (3 - 2 * t);
+    if (state === 'spin' && want > 0) state = 'grow';
+    const growing = state === 'grow';
+    wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : alone ? 0.8 : 1.4, growing });
+    stage.spun = wheel.spun;
+    if (growing) growth.lift(wheel.grown, RAISE, dt * (now.out > 0 ? 4 : 1.3));
   };
 
   /* 하늘로 솟은 탑을 만져도 발밑의 땅이 자란다 (stage.js의 foot과 같은 셈) */
@@ -84,20 +94,14 @@
     const wet = within(u, v, scene.pond) && !hit;
     const vane = stage.sweep >= 1 && at.on && scene.sails.some(([x, y, r]) => Math.hypot((u - x) * scene.ratio, v - y) < r * scene.ratio * 1.25);
     gust = near(gust, vane ? 7 : 1, dt * (vane ? 3 : 0.8));
-    canvas.classList.toggle('touchable', hit && state !== 'done');
-    canvas.classList.toggle('alive', vane || wet);
+    const [px, py, prx, pry] = scene.pond;
+    canvas.classList.toggle('touchable', hit ? state !== 'done' : within(u, v, [px, py, prx * RIM, pry * RIM]));
+    canvas.classList.toggle('alive', vane);
     if (at.on) {
       hand[0] = near(hand[0], u, dt * 14);
       hand[1] = near(hand[1], v, dt * 14);
     }
     hand[3] = near(hand[3], at.on && hit && stage.sweep >= 1 ? 1 : 0, dt * 5);
-    /* 문지르는 만큼 물레 판이 밀려 돌고, 손을 떼면 천천히 멈춘다 */
-    const push = at.on && (hit || wet) ? at.moved : 0;
-    const roll = { spin: 0.1 * speed, grow: 0.07 }[state] ?? 0;
-    const pace = roll + 0.2 * push;
-    whirl = near(whirl, pace, dt * (pace > whirl ? 4 : 1.1));
-    stage.spun = (stage.spun + whirl * dt) % 1;
-    stage.muddy = 1;
     if (hit && !soft) at.moved = Math.max(0, at.moved - dt * 6);
     if (!at.on || !stage.loaded[side()]) return;
     if (hit && soft) {
@@ -116,11 +120,12 @@
 
   const tell = (dt) => {
     if (state === 'spin') {
-      stage.turn += dt * whirl;
+      stage.turn += dt * wheel.step;
       idle += dt;
       /* 오래 두면 그릇의 입술이 스스로 조금 피어났다 가라앉는다 */
       const s = idle % 7;
       swell = s > 4 && stage.loaded[side()] && !at.on ? 0.3 * Math.sin((s - 4) / 3 * Math.PI) ** 2 : near(swell, 0, dt * 4);
+      alone = idle > ALONE && !free && now.in === 1;
     } else {
       const left = Math.ceil(stage.turn * scene.turns) / scene.turns - stage.turn;
       stage.turn += Math.min(left, dt * 0.1);
@@ -134,7 +139,7 @@
     }
     stage.clay = Math.max(growth.clay, swell);
     stage.bud = near(stage.bud, state === 'grow' && at.on && growth.clay < 1 ? 0.06 : 0, dt * 3);
-    if (state === 'grow' && growth.whole > 0.985) { state = 'ring'; wait = 0; }
+    if (state === 'grow' && growth.whole > 0.985) { state = 'ring'; wait = 0; say(true); }
     if (state === 'ring') {
       const hurry = now.out > 0 ? 4 : 1;
       wait += dt * hurry;
@@ -166,14 +171,13 @@
     slow = near(slow, dt, 0.1);
     follow(dt);
     touch(dt);
-    speed = near(speed, state === 'spin' ? 1 : 0, dt * 2.2);
     tell(dt);
     stage.time += dt;
     stage.wind = (stage.wind + dt * 2.6 * gust) % scene.mills;
     stage.flow = (stage.flow + dt * 20) % scene.pours;
     const tilt = at.seen ? [(at.x / pane.clientWidth - 0.5) * 2, (at.y / pane.clientHeight - 0.5) * 2] : [0, 0];
     stage.look = [near(stage.look[0], tilt[0], dt * 3), near(stage.look[1], tilt[1], dt * 3)];
-    growth.step(dt, at.on);
+    growth.step(dt * clamp(wheel.speed * 1.5, 0.1, 1.6), at.on);
     ripple.step(dt);
     if (!skip() && stage.draw()) el.classList.add('live');
     frame = seen() ? requestAnimationFrame(tick) : 0;
@@ -184,14 +188,18 @@
     frame = requestAnimationFrame(tick);
   };
 
+  /* 그림이 늦게 오면 문장을 오래 숨기지 않는다 */
+  let slowly = 0;
+  const late = () => { slowly ||= setTimeout(() => { slowly = 0; if (!live) delete el.dataset.told; }, 4000); };
+
   /* ---------- 스크롤 ---------- */
   Site.stage.add(el, (next) => {
     const before = now;
     now = next;
-    if (!live) return;
+    if (!live) { if (next.active && next.in === 1) late(); return; }
     if (next.in < 1 && state !== 'spin' && next.out <= 0) {          // 앞 장면으로 돌아가면 세계가 다시 그릇으로 가라앉는다
       if (next.in <= 0) reset();
-      else state = 'back';
+      else { state = 'back'; say(false); }
     }
     if (next.in < 1) free = false;
     if (next.out >= 1 || (next.out > 0 && before.out >= 1)) { free = false; if (state !== 'done') finish(); }
@@ -237,6 +245,7 @@
     await stage.load(scene, side());
     if (kind !== want) return;
     live = true;
+    say(state === 'done');
     canvas.tabIndex = 0;
     Site.stage.setRing(el, 'enter', mouth);
     Site.stage.redraw();
@@ -244,7 +253,7 @@
   };
   const show = () => {
     if (calm.matches || away) return;
-    open().catch((error) => { console.warn(error); live = false; el.classList.remove('live'); });   // 그림을 못 받으면 정지 그림이 남는다
+    open().catch((error) => { console.warn(error); live = false; el.classList.remove('live'); delete el.dataset.told; });   // 그림을 못 받으면 정지 그림이 남는다
   };
   Site.stage.near(el, async () => {
     if (calm.matches) return;
@@ -258,6 +267,7 @@
       live = false;
       kind = '';
       el.classList.remove('live');
+      delete el.dataset.told;
       stage.rest();
     }, () => { away = false; show(); });
     document.addEventListener('site:theme', () => {
@@ -268,15 +278,34 @@
   });
 
   /* ---------- 손 ---------- */
+  /* 그림 위의 점이 물레 판의 어느 쪽(각도, 바퀴 수)인가. 판의 행렬은 places.js */
+  const angle = (u, v) => {
+    const m = scene.plate;
+    const z = m[2] * u + m[5] * v + m[8];
+    return Math.atan2((m[1] * u + m[4] * v + m[7]) / z, (m[0] * u + m[3] * v + m[6]) / z) / (2 * Math.PI);
+  };
+  /* 손이 a에서 b로 지나간 만큼 물레를 민다. 판 위에서는 판을 잡고 돌리듯, 흙과 세계 위에서는 앞면을 옆으로 밀듯 */
+  const turn = (a, b) => {
+    const [x, y, rx, ry] = scene.pond;
+    const over = within(...b, scene.world) || (growth.clay < 0.6 && within(...b, scene.clay));
+    if (!over && !within(...b, [x, y, rx * RIM, ry * RIM])) return;
+    if (state === 'spin' && stage.loaded[side()]) state = 'grow';
+    const plain = Math.hypot(b[0] - a[0], (b[1] - a[1]) / scene.ratio) / (2 * Math.PI * scene.clay[2]);
+    const way = over ? plain * Math.sign(b[0] - a[0]) * (Math.abs(b[0] - a[0]) * scene.ratio > Math.abs(b[1] - a[1]) * 0.3) : angle(...b) - angle(...a);
+    const turns = over ? way : way - Math.round(way);
+    wheel.push(Math.abs(turns) > plain * 0.3 ? turns : 0, plain * 0.6);
+  };
   const point = (event) => {
     const area = pane.getBoundingClientRect();
     const x = event.clientX - area.left;
     const y = event.clientY - area.top;
-    at.moved = Math.min(1, at.moved + Math.hypot(x - at.x, y - at.y) / 24);
+    const far = Math.hypot(x - at.x, y - at.y);
+    if (at.on && live) turn([(at.x - box.x) / box.w, (at.y - box.y) / box.h], [(x - box.x) / box.w, (y - box.y) / box.h]);
+    at.moved = Math.min(1, at.moved + far / 24);
     Object.assign(at, { x, y, seen: true });
   };
   canvas.addEventListener('pointermove', (event) => { point(event); at.on = event.pointerType === 'mouse' || event.buttons > 0; });
-  canvas.addEventListener('pointerdown', (event) => { point(event); at.on = true; at.moved = 1; });
+  canvas.addEventListener('pointerdown', (event) => { at.on = at.on && event.pointerType === 'mouse'; point(event); at.on = true; at.moved = 1; });
   ['pointerup', 'pointercancel'].forEach((name) => canvas.addEventListener(name, (event) => { if (event.pointerType !== 'mouse') at.on = false; }));
   canvas.addEventListener('pointerleave', () => { at.on = false; });
   /* 키보드: 엔터나 스페이스로 한 번 만지면 스스로 다 자란다 */
@@ -285,7 +314,7 @@
     event.preventDefault();
     if (state !== 'spin' && state !== 'grow') return;
     state = 'grow';
-    growth.wake();
+    alone = true;
   });
   again.addEventListener('click', () => { free = true; reset(); canvas.focus({ preventScroll: true }); });
 })();

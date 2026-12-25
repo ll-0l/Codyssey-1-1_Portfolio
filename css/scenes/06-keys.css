@@ -1,7 +1,7 @@
 /* 6번 프론트엔드: ㅁ, ㅅ, ㅇ 키캡과 아이맥, 휴대폰. 원본은 6-프론트엔드/웹-v05.
    모든 규칙은 #six-stage 안에서만 듣는다 */
 #scene-6 {
-  --hold: 1.5;
+  --hold: 2;
   --ground: #e9ebe4;
 }
 [data-theme="dark"] #scene-6 {

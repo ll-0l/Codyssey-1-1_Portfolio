@@ -3,11 +3,11 @@
   'use strict';
   /* 용수철 하나. speed가 크면 빨리 따라오고, damp가 1보다 작으면 살짝 넘쳤다 돌아온다 */
   const spring = (value = 0) => ({ value, pace: 0, to: value });
-  const step = (one, gap, speed, damp) => {
-    const push = (one.to - one.value) * speed * speed - one.pace * 2 * damp * speed;
+  const step = (one, gap, speed, damp, to = one.to) => {
+    const push = (to - one.value) * speed * speed - one.pace * 2 * damp * speed;
     one.pace += push * gap;
     one.value += one.pace * gap;
-    if (Math.abs(one.to - one.value) < 0.0005 && Math.abs(one.pace) < 0.004) Object.assign(one, { value: one.to, pace: 0 });
+    if (Math.abs(to - one.value) < 0.0005 && Math.abs(one.pace) < 0.004) Object.assign(one, { value: to, pace: 0 });
   };
 
   /* 처음 한 번만 흔들린다: 앞으로 약 12도, 뒤로 약 7도에서 시작해 1.5초 주기로 잦아든다 */
@@ -27,16 +27,18 @@
       get settled() { return since > SWING.fade * 3; },
       get swinging() { return since >= 0 && since < SWING.length && calmed > 0.01; },
       start() { if (since < 0) since = 0; },
-      tick(gap, held) {
+      /* held: 방문자가 끄는 중, caught(0~1): 그림자 손이 쥔 정도. 쥐고 있으면 손잡이가 옆으로 달아나지 못한다 */
+      tick(gap, held, caught = 0) {
+        const sway = 1 - 0.82 * caught;
         /* 용수철은 잘게 나눠 계산해야 화면이 느려도 튀지 않는다 */
         const parts = Math.ceil(gap / 0.008);
         for (let i = 0; i < parts; i += 1) {
           step(pull, gap / parts, held ? 30 : 11, held ? 1 : 0.72);
-          step(roll, gap / parts, 9, 0.55);
-          step(pitch, gap / parts, 9, 0.6);
+          step(roll, gap / parts, 9 + 7 * caught, 0.55 + 0.25 * caught, roll.to * sway);
+          step(pitch, gap / parts, 9 + 7 * caught, 0.6, pitch.to * sway);
         }
         if (since >= 0) since += gap;
-        if (held) calmed *= Math.exp(-gap * 9);
+        if (held || caught) calmed *= Math.exp(-gap * 9);
       },
       get moving() {
         return [pull, roll, pitch].some((one) => one.value !== one.to) || this.swinging;

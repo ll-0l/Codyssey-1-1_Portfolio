@@ -74,6 +74,7 @@
     return { day: own[0], night: own[1], ...Object.fromEntries(['map', ...extras].map((one) => [one, `images/magic/${scene.n}-${kind}-${one}.webp`])) };
   };
   const enter = async (scene) => {
+    if (!light) return;                                  // 느린 기기에서 마법을 거둔 뒤
     const turn = asked += 1;
     here = scene;
     const kind = scene ? art(scene) : 'wide';
@@ -151,7 +152,7 @@
     canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(frame); frame = 1; });
     new MutationObserver(wake).observe(main, { attributes: true, attributeFilter: ['inert'] });
     let wait = 0;
-    Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(() => { light?.resize(); enter(here); }, 160); });
+    Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(() => { if (light) { light.resize(); enter(here); } }, 160); });
     all.forEach((scene) => Site.stage.add(scene.el, (now) => { scene.now = now; if (now.active) wake(); }));
     page.classList.add('magical');
     wake();

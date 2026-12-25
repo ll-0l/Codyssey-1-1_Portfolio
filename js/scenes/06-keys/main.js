@@ -1,4 +1,4 @@
-/* 순서: 빈칸 → 글자를 누름 → 휴대폰 앞으로 떨어짐 → ㅇ이면 굴러가 스위치가 됨 → 그린 화면이 살아남 */
+/* 순서: 빈칸 → 글자를 누름 → 휴대폰 앞으로 떨어짐 → ㅇ이면 굴러가 스위치가 됨 → 그린 화면이 살아나고 그 순간 문장이 나옴(data-told) */
 (() => {
   'use strict';
   const { LETTERS, calm, View, SIZE, R, CARDS, HOLE, ease, pose, PACE, G, ROLL, Ball, Lump, Pile, Screen, Click, Keys } = Site.six;
@@ -43,14 +43,15 @@
     const b = ball(); if (!b || b.mode !== 'knob') return; b.goal = b.goal ? 0 : 1; Click.on();
     flip.setAttribute('aria-checked', String(!!b.goal)); verb.textContent = b.goal ? 'play' : 'pause'; result(!!b.goal);
   }
+  const scene = document.getElementById('scene-6'), words = on => { scene.dataset.told = on ? 'yes' : 'no'; };   /* 문장의 모양은 css/stage.css */
   let sway = 0;
   function layout() { sway = Math.min(5, innerWidth * .004); const v = View.layout(); Keys.place(v); View.solved(solved); Screen.size(); }
   function solve() {
-    solved = true; Click.on(); View.solved(true); flip.hidden = false; setTimeout(() => { again.hidden = !solved; }, 1500);
+    solved = true; words(true); Click.on(); View.solved(true); flip.hidden = false; setTimeout(() => { again.hidden = !solved; }, 1500);
     try { navigator.vibrate && navigator.vibrate([10, 40, 16]); } catch (e) { /* 진동이 없는 기기 */ }
   }
   function reset() {
-    items = []; live = 0; solved = false; hole = open = 0; timers.forEach(clearTimeout); timers = []; $('term').classList.remove('win-run'); word = ''; slot.replaceChildren(); code.classList.remove('ok', 'typed', 'hot', 'sent'); $('mac').classList.remove('win-ok'); verb.textContent = 'play'; $('bugs').classList.remove('ok'); $('mark').classList.remove('ok'); $('bugs').textContent = '1'; say('⚠', 'screen.js:4  letter is empty');
+    items = []; live = 0; solved = false; words(false); hole = open = 0; timers.forEach(clearTimeout); timers = []; $('term').classList.remove('win-run'); word = ''; slot.replaceChildren(); code.classList.remove('ok', 'typed', 'hot', 'sent'); $('mac').classList.remove('win-ok'); verb.textContent = 'play'; $('bugs').classList.remove('ok'); $('mark').classList.remove('ok'); $('bugs').textContent = '1'; say('⚠', 'screen.js:4  letter is empty');
     flip.setAttribute('aria-checked', 'true'); again.hidden = flip.hidden = true; View.solved(false);
   }
 
@@ -64,7 +65,7 @@
   function drain(H, ms) { const r = HOLE.rx * ease(hole), w = walls(H); return [w[1], w[2], Pile.rect(-r, H + 9, 100, 20, 0, { mu: .02 }), Pile.rect(100 + r, H + 9, 100, 20, 0, { mu: .02 })].concat(ms < 620 ? w.slice(5) : ms < 900 ? w.slice(5, 6) : []); }
   const thud = (o, v) => { o.knock = Math.max(o.knock || 0, v); CARDS.forEach(c => { if (Math.abs(o.x - c.x) < c.w / 2 && Math.abs(o.y - c.y + c.h) < 14) c.hit = Math.max(c.hit || 0, Math.min(1, v / 220)); }); };
 
-  let active = false, looping = false;
+  let active = false, looping = false, here = false;   /* here: 장면이 다 들어와 멈춰 있다 */
   function tick(now) {
     if (!active) { looping = false; return; }   /* 화면에 없을 때는 쉰다 */
     const dt = Math.min(.1, (now - last) / 1000), go = dt * PACE, part = Math.ceil(go / .034) || 1; last = now;   /* 느린 기기에서는 여러 번 나눠 계산해, 떨어지는 빠르기가 늘 같다 */
@@ -82,6 +83,7 @@
     if (!calm.matches) sheen.style.transform = `translate3d(${tx * 2.4}%,${ty * 1.8}%,0)`; }   /* 보는 쪽을 따라 유리의 비침이 미끄러진다 */
     Screen.draw({ hole: ease(hole), live, on: b ? b.on : 0, t: calm.matches ? .6 : t, items, near, dt });
     Keys.idle(now, !solved && !items.length && !calm.matches);
+    rest = here && !items.length ? rest + dt : 0; if (rest > HELP.alone) help();
     requestAnimationFrame(tick);
   }
   /* 커서나 손가락이 지나가면 쌓인 글자가 밀려 굴러다닌다 */
@@ -103,7 +105,7 @@
   stage.addEventListener('pointerleave', () => { px = py = 0; near = -1; });
   again.addEventListener('click', () => { reset(); $('keys').firstElementChild.focus({ preventScroll: true }); }); flip.addEventListener('click', toggle);
   const clock = () => { const d = new Date(); $('clock').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }; clock(); setInterval(clock, 20000); $('bugs').textContent = '1'; say('⚠', 'screen.js:4  letter is empty');
-  Screen.init($('phone'), $('air')); Keys.init($('keys'), type, peek);
+  words(false); Screen.init($('phone'), $('air')); Keys.init($('keys'), type, peek);
   /* 낮과 밤은 사이트의 토글을 따른다 */
   const sky = async v => { await View.night(v); layout(); };
   let ready = false;
@@ -111,13 +113,14 @@
   let wait; Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(() => { if (ready) layout(); }, 100); });
   /* 가까이 왔을 때 그림을 받고 자리를 맞춘다 */
   const wake = () => { if (active && ready && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); } };
-  Site.stage.near(document.getElementById('scene-6'), async () => { await sky(Site.theme.dark); ready = true; wake(); help(); });   /* 그림을 받기 전에 스크롤을 멈춘 사람도 ㅇ이 눌리는 것을 본다 */
+  Site.stage.near(document.getElementById('scene-6'), async () => { try { await sky(Site.theme.dark); } catch (error) { console.warn(error); delete scene.dataset.told; return; } ready = true; wake(); help(); });   /* 그림을 받기 전에 스크롤을 멈춘 사람도 ㅇ이 눌리는 것을 본다 */
 
   /* 이야기 안에서: 화면에 있을 때만 움직이고, 아무도 누르지 않은 채 지나가면 ㅇ이 저절로 눌린다 */
-  const scene = document.getElementById('scene-6'); let helped = false, way = null, held = 0;
-  const help = () => { if (active && ready && held > .62 && !ball() && !helped) { helped = true; Keys.tap('ㅇ'); } };
+  const HELP = { at: .46, alone: 9 };   /* 머무는 길이의 어디에서, 또는 아무것도 누르지 않고 몇 초 머물면 ㅇ이 저절로 눌리나 */
+  let helped = false, way = null, held = 0, rest = 0;
+  const help = () => { if (active && ready && (held > HELP.at || rest > HELP.alone) && !ball() && !helped) { helped = true; Keys.tap('ㅇ'); } };
   Site.stage.add(scene, now => {
-    active = now.active; stage.inert = !now.active; Keys.listen(now.active && now.in > .9 && now.out < .1);
+    active = now.active; here = now.in === 1 && now.out === 0; stage.inert = !now.active; Keys.listen(now.active && now.in > .9 && now.out < .1);
     wake();
     /* 나가는 문: ㅇ이 스위치에 앉았으면 스위치, 아니면 ㅇ 키캡. 나가는 도중에는 바꾸지 않는다 */
     if (now.out === 0) way = null; else way ??= ball() && ball().mode === 'knob' ? 'knob' : 2;

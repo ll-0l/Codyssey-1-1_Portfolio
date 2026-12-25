@@ -60,12 +60,13 @@
     hang.append(grip);
     box.append(canvas, hang);
 
-    /* 그늘이 바뀌는 자리만 캔버스로 덮는다 */
+    /* 그늘이 바뀌는 자리만 캔버스로 덮는다. 손잡이가 기울면 그림자도 옆으로 가니 그만큼 넉넉히 */
     const edge = 60;
+    const sway = 180;
     const areas = [data.shadow.box, data.grab.box, data.wait.box];
-    const left = Math.max(0, Math.min(...areas.map(([x]) => x)) - edge);
+    const left = Math.max(0, Math.min(...areas.map(([x]) => x)) - sway);
     const top = Math.max(0, Math.min(...areas.map(([, y]) => y)) - edge);
-    const area = [left, top, Math.min(size[0], Math.max(...areas.map(([x, , w]) => x + w)) + edge) - left, Math.min(size[1], Math.max(...areas.map(([, y, , h]) => y + h)) + edge) - top];
+    const area = [left, top, Math.min(size[0], Math.max(...areas.map(([x, , w]) => x + w)) + sway) - left, Math.min(size[1], Math.max(...areas.map(([, y, , h]) => y + h)) + edge) - top];
     seat(canvas, area, size);
     const pen = canvas.getContext('2d');
     let drawn = '';
@@ -76,13 +77,45 @@
       pen.globalAlpha = strength;
       pen.drawImage(image, at % sheet.cols * w, Math.floor(at / sheet.cols) * h, w, h, ...sheet.box);
     };
-    /* pull 0~1, roll과 tilt는 도, wait는 기다리는 손이 보이는 세기, time은 초 */
-    const draw = ({ pull, roll, tilt, wait, time, dark }) => {
+    /* 손잡이가 흔들리면 벽의 그림자도 끈이 달린 데를 축으로 함께 기울고, 벽에서 멀어진 만큼 비껴 간다 */
+    const axis = [data.shadow.box[0] + data.shadow.box[2] * 0.28, strap.box[1]];
+    const lean = (roll, tilt) => new DOMMatrix().translate(axis[0] - tilt * 3.2, axis[1] + tilt * 1.4).rotate(roll).translate(-axis[0], -axis[1]);
+    /* 기우는 것은 고리와 끈의 그림자뿐이다. 오른쪽 벽과 창틀의 그늘은 제자리에 남긴다 */
+    const [bx, by, bw, bh] = data.shadow.box;
+    const loose = new Path2D();
+    const sill = by + bh * 0.09;
+    loose.moveTo(bx - 9, by - 9);
+    [[bx + bw * data.shadow.strap, by - 9], [bx + bw * data.shadow.strap, sill], [bx + bw * data.shadow.ring, sill], [bx + bw * data.shadow.ring, by + bh + 9], [bx - 9, by + bh + 9]].forEach((at) => loose.lineTo(...at));
+    loose.closePath();
+    const fixed = new Path2D(loose);
+    fixed.rect(bx - 20, by - 20, bw + 40, bh + 40);
+    const ringShadow = (at) => {
+      const low = Math.floor(at);
+      const part = at - low;
+      cell(data.shadow, ink.shadow, low, 1 - part);
+      if (part > 0.01) cell(data.shadow, ink.shadow, low + 1, part);
+    };
+    /* 손이 쥐는 자리. 그림 속 손은 고리가 곧게 내려올 때의 자리에 있어서, 고리가 기울거나 덜 내려왔으면 팔꿈치 아래를 축으로 그쪽까지 뻗는다 */
+    const OPEN = 14;                       // 이 칸까지는 편 손
+    const FIST = 19;                       // 이 칸부터는 쥔 손
+    const [gx, gy] = data.grab.grip;
+    const root = data.grab.box[1] + data.grab.box[3];
+    const stretch = (index, at, swing, shut, reach) => {
+      const last = data.grab.count - 1;
+      const point = new DOMPoint(gx, gy - (1 - at / last) * strap.drop);
+      const moved = point.matrixTransform(swing);
+      const dx = (moved.x - point.x) * reach;
+      const dy = (moved.y - point.y) * reach + (at - index) / last * strap.drop * shut;
+      const arm = root - gy;
+      pen.transform(1, 0, -dx / arm, 1 - dy / arm, dx * root / arm, dy * root / arm);
+    };
+    /* pull 0~1, roll과 tilt는 도, wait는 기다리는 손이 보이는 세기, shut은 쥔 정도, reach는 고리를 따라 팔을 뻗은 정도, time은 초 */
+    const draw = ({ pull, roll, tilt, wait, shut, reach, time, dark }) => {
       const scale = Math.min(1, canvas.clientWidth * Math.min(2, devicePixelRatio) / area[2]);
       const [w, h] = [Math.round(area[2] * scale), Math.round(area[3] * scale)];
       const at = Math.max(0, Math.min(1, pull)) * (data.shadow.count - 1);
       const beat = Math.floor(time * data.wait.fps) % data.wait.count;
-      const key = [w, h, dark, at.toFixed(2), roll.toFixed(2), tilt.toFixed(2), wait.toFixed(2), wait > 0 ? beat : 0].join();
+      const key = [w, h, dark, at.toFixed(2), roll.toFixed(2), tilt.toFixed(2), wait.toFixed(2), wait > 0 ? beat : 0, shut.toFixed(2), reach.toFixed(2)].join();
       if (key === drawn || !w) return;
       drawn = key;
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -91,19 +124,27 @@
       pen.globalAlpha = 0;
       pen.fillRect(...area);
       pen.globalCompositeOperation = 'lighter';
-      /* 손잡이가 흔들리면 벽의 그림자도 끈이 달린 데를 축으로 함께 기울고, 벽에서 멀어진 만큼 비껴 간다 */
-      const [axisX, axisY] = [data.shadow.box[0] + data.shadow.box[2] * 0.28, strap.box[1]];
-      pen.save();
-      pen.translate(axisX - tilt * 3.2, axisY + tilt * 1.4);
-      pen.rotate(roll * Math.PI / 180);
-      pen.translate(-axisX, -axisY);
-      const low = Math.floor(at);
-      const part = at - low;
-      cell(data.shadow, ink.shadow, low, 1 - part);
-      if (part > 0.01) cell(data.shadow, ink.shadow, low + 1, part);
-      pen.restore();
+      const swing = lean(roll, tilt);
+      if (Math.abs(roll) + Math.abs(tilt) < 0.02) ringShadow(at);
+      else {
+        pen.save();
+        pen.clip(fixed, 'evenodd');
+        ringShadow(at);
+        pen.restore();
+        pen.save();
+        pen.transform(swing.a, swing.b, swing.c, swing.d, swing.e, swing.f);
+        pen.clip(loose);
+        ringShadow(at);
+        pen.restore();
+      }
       pen.globalCompositeOperation = 'source-over';
-      if (wait < 1) cell(data.grab, ink.grab, Math.round(at), 1 - wait);
+      if (wait < 1) {
+        const index = Math.round(shut < 1 ? Math.min(at, OPEN) * (1 - shut) + (OPEN + (FIST - OPEN) * shut) * shut : Math.max(FIST, at));
+        pen.save();
+        stretch(index, at, swing, shut, reach);
+        cell(data.grab, ink.grab, index, 1 - wait);
+        pen.restore();
+      }
       if (wait > 0) cell(data.wait, ink.wait, beat, wait);
       pen.globalAlpha = 1;
       pen.globalCompositeOperation = 'source-in';

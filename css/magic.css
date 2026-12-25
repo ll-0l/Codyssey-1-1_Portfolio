@@ -12,6 +12,13 @@
   z-index: 25;
   height: 100lvh;
 }
+/* 12번에서 메일 창이 열려 있는 동안에는 글을 읽는 데 걸리지 않게 빛이 쉰다 */
+.magic.over {
+  transition: opacity .3s;
+}
+body:has(#end-mail:not([hidden])) > .magic.over {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .magic {
     display: none;

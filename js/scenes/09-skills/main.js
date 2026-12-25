@@ -67,6 +67,6 @@
   });
   /* 8번에서 빠져나오는 자리: 보라 유리 ㅇ의 구멍 */
   Site.stage.setRing(scene9, 'enter', () => { const r = SCENES[key].rings[0]; return { x: b.x + r[3] * b.k, y: top + r[4] * b.k, rx: r[5] * b.k, ry: r[5] * b.k, tilt: 0 }; });
-  /* 되감기 그림(js/core/film.js)의 끝은 이 종이와 똑같은 그림이다. 47장부터는 종이만 보여서 그때 자리를 맞춘다 */
-  Site.film.place(scene9, (side, kind) => (kind === (key === 'd' ? 'wide' : 'tall') ? { x: b.x, y: top, w: b.w, h: b.h, since: 46 } : null));
+  /* 되감기 그림(js/core/film.js)의 끝은 이 종이와 똑같은 그림이다. 가로는 47장, 세로는 43장부터 종이만 보여서 그때 자리를 맞춘다 */
+  Site.film.place(scene9, (side, kind) => (kind === (key === 'd' ? 'wide' : 'tall') ? { x: b.x, y: top, w: b.w, h: b.h, since: kind === 'wide' ? 46 : 42 } : null));
 })();

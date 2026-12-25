@@ -22,13 +22,13 @@
     // 화면이 바뀌면 자리 값을 새로 받아 다시 놓는다. 꽂아 둔 전선은 그대로 둔다
     setup(place, kept = new Set(this.list.filter((w) => w.in).map((w) => w.color))) {
       this.place = place; this.held = null; this.redraw();
-      const rad = place.jdir * Math.PI / 180, base = {x: Math.cos(rad), y: -Math.sin(rad)}, side = place.side ? -1 : 1;
+      const rad = place.jdir * Math.PI / 180, base = {x: Math.cos(rad), y: -Math.sin(rad)}, side = place.side ? -1 : 1, across = {x: -base.y, y: base.x}, mouth = mouthOf(place.mouth, across), room = (mouth.half - place.thick / 2) * .84;   // room: 네 가닥의 가운데가 입구 안에서 벌어질 수 있는 폭
       this.list = place.order.map((color, i) => {
-        const hole = pt(place.holes[i]), start = place.start[color], home = {x: start[0], y: start[1]}, slot = (i - 1.5) * side, fan = slot * place.fan, dir = {x: base.x * Math.cos(fan) - base.y * Math.sin(fan), y: base.x * Math.sin(fan) + base.y * Math.cos(fan)};
-        const across = {x: -base.y, y: base.x}, from = {x: place.exit[0] + across.x * slot * place.thick * .62, y: place.exit[1] + across.y * slot * place.thick * .62};
+        const hole = pt(place.holes[i]), start = place.start[color], home = {x: start[0], y: start[1]}, slot = (i - 1.5) * side, fan = slot * place.fan * .5, dir = {x: base.x * Math.cos(fan) - base.y * Math.sin(fan), y: base.x * Math.sin(fan) + base.y * Math.cos(fan)};
+        const from = {x: mouth.x + across.x * slot / 1.5 * room, y: mouth.y + across.y * slot / 1.5 * room};
         const w = {color, i, hole, ring: pt(place.rings[i]), home, x: home.x, y: home.y, angle: 0, in: kept.size ? kept.has(color) : color === place.ready, glow: 0, grab: 0, seat: 0, length: start[2], curlFree: start[3], z: i};
         if (w.in) { w.x = hole.x; w.y = hole.y; w.seat = 1; }
-        w.rope = new Rope(from, dir, this.tail(w), this.tailDir(w), w.in ? this.neat(w, from) : w.length); w.rope.turns = start[4]; w.rope.phase = start[5]; w.rope.curl = w.in ? 0 : w.curlFree; w.rope.length = w.in ? this.neat(w, from) : w.length;
+        w.rope = new Rope(from, dir, this.tail(w), this.tailDir(w), w.in ? this.neat(w, from) : w.length, place.thick * 5, place.thick * 1.1); w.rope.turns = start[4]; w.rope.phase = start[5]; w.rope.curl = w.in ? 0 : w.curlFree; w.rope.length = w.in ? this.neat(w, from) : w.length;
         return w;
       });
       this.sync();
@@ -152,6 +152,11 @@
   }
 
   const pt = ([x, y]) => ({x, y});
+  // 깔때기 입구의 가운데와, 전선이 늘어서는 방향으로 잰 반지름
+  function mouthOf(ring, across) {
+    const x = ring.reduce((a, q) => a + q[0], 0) / ring.length, y = ring.reduce((a, q) => a + q[1], 0) / ring.length;
+    return {x, y, half: Math.max(...ring.map((q) => Math.abs((q[0] - x) * across.x + (q[1] - y) * across.y)))};
+  }
   const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
   Object.assign(Site.eight, { Wires });

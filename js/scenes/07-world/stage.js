@@ -127,7 +127,7 @@ void main(){
 }`;
   let gl, prog, loc = {}, tex = {}, canvas, now = '';
   const UNIT = Object.fromEntries(['growD', 'spinD', 'millD', 'baseD', 'fullD', 'balloonD', 'growN', 'spinN', 'millN', 'baseN', 'fullN', 'balloonN', 'field', 'wave', 'mask', 'pour'].map((n, i) => [n, i]));
-  const api = { dark: 0, turn: 0, wind: 0, time: 0, flow: 0, spun: 0, muddy: 0, sweep: 0, rise: 0, glow: 0, bud: 0, clay: 0, look: [0, 0], hand: [0, 0, .1, 0], loaded: { D: false, N: false }, ready: { D: false, N: false } };
+  const api = { dark: 0, turn: 0, wind: 0, time: 0, flow: 0, spun: 0, muddy: 1, sweep: 0, rise: 0, glow: 0, bud: 0, clay: 0, look: [0, 0], hand: [0, 0, .1, 0], loaded: { D: false, N: false }, ready: { D: false, N: false } };
 
   function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
   function make(target) {

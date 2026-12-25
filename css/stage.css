@@ -111,6 +111,20 @@
   opacity: calc(min((var(--i) - .9) * 10, 1 - var(--o) * 6));
   translate: 0 calc(max(0, 1 - max(0, var(--i) - .9) * 10) * 16px);
 }
+/* 만지는 장면(5~8번)의 문장은 만지기가 끝난 순간에 튀어나온다. 장면의 스크립트가 data-told에 적는다: no 기다림, yes 나옴.
+   적혀 있지 않으면(움직임 줄이기, 그림을 못 받은 때) 처음부터 보인다 */
+.staged [data-told] > .stage > .line > * {
+  transform-origin: 0 100%;
+  transition: opacity .22s, transform .55s cubic-bezier(.2,1.55,.4,1);
+}
+.staged [data-told] > .stage > .line > * + * {
+  transition-delay: .07s;
+}
+.staged [data-told="no"] > .stage > .line > * {
+  opacity: 0;
+  transform: translateY(22px) scale(.96);
+  transition: opacity .15s, transform 0s .15s;
+}
 /* 그려 둔 그림으로 잇는 이음(js/core/film.js). 두 장면의 이음 길이는 같아야 한다 */
 .scene[data-film] {
   --out: 1.6;
