@@ -4,6 +4,7 @@
    --air-dye   낮: 천에 배는 둘레의 색(밝기는 그대로 두고 색만)
    --air-glow  밤: 어두운 천에 더해지는 둘레의 빛. 달과 글자의 금빛은 그대로 남는다
    --air-fall  바닥에 지는 그림자의 색
+   --air-well  이름표와 토글의 홈 안쪽 색. 둘레의 색을 그대로 담되, 낮에는 남색 글자가, 밤에는 금빛 글자가 또렷이 읽히는 밝기로 맞춘다
    -l은 왼쪽의 이름표, -r은 오른쪽의 토글과 단추. 장면의 왼쪽과 오른쪽은 빛이 다르다 */
 @property --air-cast-l { syntax: "<color>"; inherits: true; initial-value: #fff; }
 @property --air-cast-r { syntax: "<color>"; inherits: true; initial-value: #fff; }
@@ -14,22 +15,26 @@
 @property --air-fall-l { syntax: "<color>"; inherits: true; initial-value: rgba(46,34,52,.4); }
 @property --air-fall-r { syntax: "<color>"; inherits: true; initial-value: rgba(46,34,52,.4); }
 
-/* 그림의 주소를 여기에 다시 적는다. 변수에 담긴 주소는 쓰는 파일에서 세어 읽혀, ui.css의 것을 그대로 쓰면 찾지 못한다 */
+@property --air-well-l { syntax: "<color>"; inherits: true; initial-value: #bfd3db; }
+@property --air-well-r { syntax: "<color>"; inherits: true; initial-value: #c1d4da; }
+
+/* 이름표와 토글은 공용 그림에서 홈 안쪽의 하늘색만 비운 것(images/top/)을 쓴다. 해, 달, 글자, 테두리는 공용 그림 그대로다.
+   그림의 주소를 여기에 다시 적는다. 변수에 담긴 주소는 쓰는 파일에서 세어 읽혀, ui.css의 것을 그대로 쓰면 찾지 못한다 */
 .site {
-  --air-name-day: url(../ui/img/name-day-r.webp);
-  --air-name-night: url(../ui/img/name-night-r.webp);
+  --air-name-day: url(../images/top/name-day-r.webp);
+  --air-name-night: url(../images/top/name-night-r.webp);
   --air-round-day: url(../ui/img/round-day-r.webp);
   --air-round-night: url(../ui/img/round-night-r.webp);
-  --air-roll: url(../ui/img/toggle-r.webp);
+  --air-roll: url(../images/top/toggle-r.webp);
   --air-lean: 1;                      /* 그림자가 지는 쪽. 빛이 오른쪽이면 왼쪽(1), 왼쪽이면 오른쪽(-1) */
-  transition: --air-cast-l .9s, --air-cast-r .9s, --air-dye-l .9s, --air-dye-r .9s, --air-glow-l .9s, --air-glow-r .9s, --air-fall-l .9s, --air-fall-r .9s;
+  transition: --air-cast-l .9s, --air-cast-r .9s, --air-dye-l .9s, --air-dye-r .9s, --air-glow-l .9s, --air-glow-r .9s, --air-fall-l .9s, --air-fall-r .9s, --air-well-l .85s cubic-bezier(.5,.02,.22,1), --air-well-r .85s cubic-bezier(.5,.02,.22,1);
 }
 .site[data-light="left"] {
-  --air-name-day: url(../ui/img/name-day-l.webp);
-  --air-name-night: url(../ui/img/name-night-l.webp);
+  --air-name-day: url(../images/top/name-day-l.webp);
+  --air-name-night: url(../images/top/name-night-l.webp);
   --air-round-day: url(../ui/img/round-day-l.webp);
   --air-round-night: url(../ui/img/round-night-l.webp);
-  --air-roll: url(../ui/img/toggle-l.webp);
+  --air-roll: url(../images/top/toggle-l.webp);
   --air-lean: -1;
 }
 .site > .ui-name {
@@ -37,12 +42,14 @@
   --air-dye: var(--air-dye-l);
   --air-glow: var(--air-glow-l);
   --air-fall: var(--air-fall-l);
+  --air-well: var(--air-well-l);
 }
 .site > :is(.ui-toggle, .ui-round) {
   --air-cast: var(--air-cast-r);
   --air-dye: var(--air-dye-r);
   --air-glow: var(--air-glow-r);
   --air-fall: var(--air-fall-r);
+  --air-well: var(--air-well-r);
 }
 /* 그림에 함께 구워진 회색 그림자는 천의 가장자리에서 오려 내고(가장자리 밑에는 천의 색을 깔아 틈이 비치지 않게 한다), 장면의 색으로 부드럽게 다시 놓는다. 가까운 것은 진하고 먼 것은 옅다 */
 .site > :is(.ui-name, .ui-toggle, .ui-round):not(:focus-visible) {
@@ -55,23 +62,25 @@
   --air-disc: calc((var(--d) + 28px) * .3295);           /* 그림 속 단추의 반지름. 상자(--d)보다 조금 크다 */
   --air-more: calc(var(--air-disc) - var(--d) / 2);      /* 그만큼 그림자도 넓힌다 */
 }
+[data-theme="dark"] .site {
+  --air-well-l: #2f316b;
+  --air-well-r: #30336b;
+}
 [data-theme="dark"] .site > .ui-toggle {
-  --air-cloth: #6b638f;
   --air-halo: rgba(255,212,150,.2);   /* 밤에는 달빛이 토글 밖으로 조금 번진다 */
 }
 .site > .ui-name::before,
 .site > .ui-name::after {
-  background: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-name-day) center/100% 100% no-repeat #ecdfc8;
+  background: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-name-day) center/100% 100% no-repeat var(--air-well);
   background-blend-mode: multiply, screen, color, normal;
   clip-path: inset(calc(var(--t) * 7.35) calc(var(--t) * 8.35) round 99px);
 }
 .site > .ui-name::after {
   background-image: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-name-night);
-  background-color: #42407f;
 }
 .site > .ui-toggle::before {
   background-image: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-roll);
-  background-color: var(--air-cloth, #ecdfc8);
+  background-color: var(--air-well);
   background-position: 0 0, 0 0, 0 0, 0 calc(var(--ui-f) / 27 * 100%);
   background-size: 100% 100%, 100% 100%, 100% 100%, 100% auto;
   background-blend-mode: multiply, screen, color, normal;
@@ -99,134 +108,126 @@
 
 /* 가로 화면에서 잰 값 */
 .site[data-air="1"]:not(.open) {
-  --air-cast-l: #fff9fc; --air-dye-l: rgba(217,199,207,.22); --air-glow-l: transparent; --air-fall-l: rgba(68,61,67,.46);
-  --air-cast-r: #fff8ee; --air-dye-r: rgba(217,193,161,.22); --air-glow-r: transparent; --air-fall-r: rgba(73,65,60,.46);
+  --air-cast-l: #fff9fc; --air-dye-l: rgba(217,199,207,.17); --air-glow-l: transparent; --air-fall-l: rgba(68,61,67,.46); --air-well-l: #dec5d0;
+  --air-cast-r: #fff8ee; --air-dye-r: rgba(217,193,161,.17); --air-glow-r: transparent; --air-fall-r: rgba(73,65,60,.46); --air-well-r: #ead8bc;
 }
 .site[data-air="2"]:not(.open) {
-  --air-cast-l: #eaeff3; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46);
-  --air-cast-r: #edf1f4; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,59,.46);
+  --air-cast-l: #f0f4f8; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46); --air-well-l: #a0bfd9;
+  --air-cast-r: #f1f6f9; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,59,.46); --air-well-r: #a0bed6;
 }
 .site[data-air="3"]:not(.open) {
-  --air-cast-l: #eaeff3; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46);
-  --air-cast-r: #edf1f5; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,60,.46);
+  --air-cast-l: #f0f4f8; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46); --air-well-l: #a0bfd9;
+  --air-cast-r: #f2f6fa; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,60,.46); --air-well-r: #a0bed5;
 }
 .site[data-air="4"]:not(.open) {
-  --air-cast-l: #eaeff3; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46);
-  --air-cast-r: #edf1f5; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,60,.46);
+  --air-cast-l: #f0f4f8; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46); --air-well-l: #a0bfd9;
+  --air-cast-r: #f2f6fa; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,60,.46); --air-well-r: #a0bed5;
 }
 .site[data-air="5"]:not(.open) {
-  --air-cast-l: #eef3f6; --air-dye-l: rgba(144,190,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(44,51,60,.46);
-  --air-cast-r: #ebf0f3; --air-dye-r: rgba(138,184,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(42,49,59,.46);
+  --air-cast-l: #f2f7fa; --air-dye-l: rgba(144,190,217,.05); --air-glow-l: transparent; --air-fall-l: rgba(44,51,60,.46); --air-well-l: #9abfd3;
+  --air-cast-r: #f0f5f9; --air-dye-r: rgba(138,184,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(42,49,59,.46); --air-well-r: #9bc0d9;
 }
 .site[data-air="6"]:not(.open) {
-  --air-cast-l: #eef3f6; --air-dye-l: rgba(146,184,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(45,50,61,.46);
-  --air-cast-r: #f2f6f9; --air-dye-r: rgba(151,188,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(47,52,62,.46);
+  --air-cast-l: #f2f7fa; --air-dye-l: rgba(146,184,217,.05); --air-glow-l: transparent; --air-fall-l: rgba(45,50,61,.46); --air-well-l: #9ebdd7;
+  --air-cast-r: #f4f9fc; --air-dye-r: rgba(151,188,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(47,52,62,.46); --air-well-r: #9dbcd3;
 }
 .site[data-air="7"]:not(.open) {
-  --air-cast-l: #ebf0f3; --air-dye-l: rgba(136,183,217,.05); --air-glow-l: transparent; --air-fall-l: rgba(42,49,60,.46);
-  --air-cast-r: #ecf1f4; --air-dye-r: rgba(137,183,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(43,49,60,.46);
+  --air-cast-l: #f0f5f9; --air-dye-l: rgba(136,183,217,.05); --air-glow-l: transparent; --air-fall-l: rgba(42,49,60,.46); --air-well-l: #9ac0da;
+  --air-cast-r: #f1f6f9; --air-dye-r: rgba(137,183,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(43,49,60,.46); --air-well-r: #99bfda;
 }
 .site[data-air="8"]:not(.open) {
-  --air-cast-l: #e6e8eb; --air-dye-l: rgba(173,194,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(42,43,51,.46);
-  --air-cast-r: #e6e8eb; --air-dye-r: rgba(173,194,217,.06); --air-glow-r: transparent; --air-fall-r: rgba(42,43,51,.46);
+  --air-cast-l: #eff2f4; --air-dye-l: rgba(173,194,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(42,43,51,.46); --air-well-l: #adbfd2;
+  --air-cast-r: #eff2f4; --air-dye-r: rgba(173,194,217,.06); --air-glow-r: transparent; --air-fall-r: rgba(42,43,51,.46); --air-well-r: #adbfd2;
 }
 .site[data-air="9"]:not(.open) {
-  --air-cast-l: #fefaff; --air-dye-l: rgba(213,200,217,.22); --air-glow-l: transparent; --air-fall-l: rgba(65,59,67,.46);
-  --air-cast-r: #fff8ec; --air-dye-r: rgba(217,193,155,.22); --air-glow-r: transparent; --air-fall-r: rgba(73,64,58,.46);
+  --air-cast-l: #fefaff; --air-dye-l: rgba(213,200,217,.17); --air-glow-l: transparent; --air-fall-l: rgba(65,59,67,.46); --air-well-l: #cebfd2;
+  --air-cast-r: #fff8ec; --air-dye-r: rgba(217,193,155,.17); --air-glow-r: transparent; --air-fall-r: rgba(73,64,58,.46); --air-well-r: #e8d6b6;
 }
 .site[data-air="10"]:not(.open) {
-  --air-cast-l: #f3d6d8; --air-dye-l: rgba(217,118,124,.30); --air-glow-l: transparent; --air-fall-l: rgba(68,42,47,.46);
-  --air-cast-r: #ecced0; --air-dye-r: rgba(217,112,118,.32); --air-glow-r: transparent; --air-fall-r: rgba(64,38,43,.46);
+  --air-cast-l: #f9dbdd; --air-dye-l: rgba(217,118,124,.22); --air-glow-l: transparent; --air-fall-l: rgba(68,42,47,.46); --air-well-l: #e5b8b9;
+  --air-cast-r: #f5d6d8; --air-dye-r: rgba(217,112,118,.23); --air-glow-r: transparent; --air-fall-r: rgba(64,38,43,.46); --air-well-r: #eabcbd;
 }
 .site[data-air="11"]:not(.open) {
-  --air-cast-l: #ffedec; --air-dye-l: rgba(217,157,154,.22); --air-glow-l: transparent; --air-fall-l: rgba(68,51,54,.46);
-  --air-cast-r: #ffedec; --air-dye-r: rgba(217,157,154,.22); --air-glow-r: transparent; --air-fall-r: rgba(68,51,54,.46);
+  --air-cast-l: #ffedec; --air-dye-l: rgba(217,157,154,.17); --air-glow-l: transparent; --air-fall-l: rgba(68,51,54,.46); --air-well-l: #daafac;
+  --air-cast-r: #ffedec; --air-dye-r: rgba(217,157,154,.17); --air-glow-r: transparent; --air-fall-r: rgba(68,51,54,.46); --air-well-r: #daafac;
 }
 .site[data-air="12"]:not(.open) {
-  --air-cast-l: #b8c2cd; --air-dye-l: rgba(82,149,217,.07); --air-glow-l: transparent; --air-fall-l: rgba(14,28,49,.46);
-  --air-cast-r: #d3dae0; --air-dye-r: rgba(96,157,217,.07); --air-glow-r: transparent; --air-fall-r: rgba(30,38,53,.46);
+  --air-cast-l: #cdd9e5; --air-dye-l: rgba(82,149,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(14,28,49,.46); --air-well-l: #acd7ff;
+  --air-cast-r: #e1e8ef; --air-dye-r: rgba(96,157,217,.06); --air-glow-r: transparent; --air-fall-r: rgba(30,38,53,.46); --air-well-r: #9ccaf4;
 }
 [data-theme="dark"] .site[data-air="1"]:not(.open) {
-  --air-cast-l: #f2f3ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #272734; --air-fall-l: rgba(13,13,26,.62);
-  --air-cast-r: #edf0ff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #121b33; --air-fall-r: rgba(8,11,26,.62);
+  --air-cast-l: #f2f3ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #272734; --air-fall-l: rgba(13,13,26,.62); --air-well-l: #0a0a3f;
+  --air-cast-r: #edf0ff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #121b33; --air-fall-r: rgba(8,11,26,.62); --air-well-r: #141848;
 }
 [data-theme="dark"] .site[data-air="2"]:not(.open) {
-  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
-  --air-cast-r: #eceeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #010203; --air-fall-r: rgba(4,4,14,.62);
+  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62); --air-well-l: #1a1d48;
+  --air-cast-r: #eceeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #010203; --air-fall-r: rgba(4,4,14,.62); --air-well-r: #181c46;
 }
 [data-theme="dark"] .site[data-air="3"]:not(.open) {
-  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
-  --air-cast-r: #eceeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000101; --air-fall-r: rgba(4,4,13,.62);
+  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62); --air-well-l: #1a1d48;
+  --air-cast-r: #eceeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000101; --air-fall-r: rgba(4,4,13,.62); --air-well-r: #191d47;
 }
 [data-theme="dark"] .site[data-air="4"]:not(.open) {
-  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
-  --air-cast-r: #ecedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000001; --air-fall-r: rgba(4,4,13,.62);
+  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62); --air-well-l: #1a1d48;
+  --air-cast-r: #ecedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000001; --air-fall-r: rgba(4,4,13,.62); --air-well-r: #1a1d48;
 }
 [data-theme="dark"] .site[data-air="5"]:not(.open) {
-  --air-cast-l: #f2f1ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #0f0c08; --air-fall-l: rgba(7,7,15,.62);
-  --air-cast-r: #ededff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #010000; --air-fall-r: rgba(4,4,13,.62);
+  --air-cast-l: #f2f1ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #0f0c08; --air-fall-l: rgba(7,7,15,.62); --air-well-l: #13143e;
+  --air-cast-r: #ededff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #010000; --air-fall-r: rgba(4,4,13,.62); --air-well-r: #1a1d47;
 }
 [data-theme="dark"] .site[data-air="6"]:not(.open) {
-  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
-  --air-cast-r: #ecedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000102; --air-fall-r: rgba(4,4,13,.62);
+  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62); --air-well-l: #1a1d48;
+  --air-cast-r: #ecedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000102; --air-fall-r: rgba(4,4,13,.62); --air-well-r: #191d47;
 }
 [data-theme="dark"] .site[data-air="7"]:not(.open) {
-  --air-cast-l: #ebecfe; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
-  --air-cast-r: #ebecfe; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000001; --air-fall-r: rgba(4,4,13,.62);
+  --air-cast-l: #ebecfe; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62); --air-well-l: #1a1d49;
+  --air-cast-r: #ebecfe; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000001; --air-fall-r: rgba(4,4,13,.62); --air-well-r: #1a1d49;
 }
 [data-theme="dark"] .site[data-air="8"]:not(.open) {
-  --air-cast-l: #ebebfc; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,12,.62);
-  --air-cast-r: #ebebfc; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000000; --air-fall-r: rgba(4,4,12,.62);
+  --air-cast-l: #ebebfc; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,12,.62); --air-well-l: #1d1e45;
+  --air-cast-r: #ebebfc; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000000; --air-fall-r: rgba(4,4,12,.62); --air-well-r: #1d1e45;
 }
 [data-theme="dark"] .site[data-air="9"]:not(.open) {
-  --air-cast-l: #f1f0ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #171321; --air-fall-l: rgba(9,9,21,.62);
-  --air-cast-r: #edeeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0a0d22; --air-fall-r: rgba(6,7,21,.62);
+  --air-cast-l: #f1f0ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #171321; --air-fall-l: rgba(9,9,21,.62); --air-well-l: #151549;
+  --air-cast-r: #edeeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0a0d22; --air-fall-r: rgba(6,7,21,.62); --air-well-r: #131645;
 }
 [data-theme="dark"] .site[data-air="10"]:not(.open) {
-  --air-cast-l: #fff0fe; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #3c0e14; --air-fall-l: rgba(18,7,18,.62);
-  --air-cast-r: #f9ecff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #1e0004; --air-fall-r: rgba(11,3,14,.62);
+  --air-cast-l: #fff0fe; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #3c0e14; --air-fall-l: rgba(18,7,18,.62); --air-well-l: #1b1241;
+  --air-cast-r: #f9ecff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #1e0004; --air-fall-r: rgba(11,3,14,.62); --air-well-r: #180e3e;
 }
 [data-theme="dark"] .site[data-air="11"]:not(.open) {
-  --air-cast-l: #f6edff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #1d040e; --air-fall-l: rgba(11,5,16,.62);
-  --air-cast-r: #f6edff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #1d030e; --air-fall-r: rgba(11,5,16,.62);
+  --air-cast-l: #f6edff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #1d040e; --air-fall-l: rgba(11,5,16,.62); --air-well-l: #171140;
+  --air-cast-r: #f6edff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #1d030e; --air-fall-r: rgba(11,5,16,.62); --air-well-r: #171141;
 }
 [data-theme="dark"] .site[data-air="12"]:not(.open) {
-  --air-cast-l: #dde1f1; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(1,2,7,.62);
-  --air-cast-r: #f7f6ff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0b0700; --air-fall-r: rgba(6,6,9,.62);
+  --air-cast-l: #dde1f1; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(1,2,7,.62); --air-well-l: #1b253d;
+  --air-cast-r: #f7f6ff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0b0700; --air-fall-r: rgba(6,6,9,.62); --air-well-r: #191836;
 }
 
 /* 세로 화면은 그림이 달라 윗줄 뒤의 색도 다르다 */
 @media (max-aspect-ratio: 1/1) {
   .site[data-air="1"]:not(.open) {
-    --air-cast-l: #fff8f1; --air-dye-l: rgba(217,195,171,.22); --air-glow-l: transparent; --air-fall-l: rgba(74,66,63,.46);
-    --air-cast-r: #fff8ee; --air-dye-r: rgba(217,192,161,.22); --air-glow-r: transparent; --air-fall-r: rgba(74,65,61,.46);
+    --air-cast-l: #fff8f1; --air-dye-l: rgba(217,195,171,.17); --air-glow-l: transparent; --air-fall-l: rgba(74,66,63,.46); --air-well-l: #e8d7c3;
+    --air-cast-r: #fff8ee; --air-dye-r: rgba(217,192,161,.17); --air-glow-r: transparent; --air-fall-r: rgba(74,65,61,.46); --air-well-r: #ebd8bc;
   }
   .site[data-air="5"]:not(.open) {
-    --air-cast-l: #f7fbfd; --air-dye-l: rgba(163,197,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(49,54,62,.46);
-    --air-cast-r: #eef2f6; --air-dye-r: rgba(151,183,217,.06); --air-glow-r: transparent; --air-fall-r: rgba(46,50,61,.46);
+    --air-cast-l: #f7fcfe; --air-dye-l: rgba(163,197,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(49,54,62,.46); --air-well-l: #9ebac9;
+    --air-cast-r: #f2f6fa; --air-dye-r: rgba(151,183,217,.06); --air-glow-r: transparent; --air-fall-r: rgba(46,50,61,.46); --air-well-r: #a3bcd7;
   }
   .site[data-air="9"]:not(.open) {
-    --air-cast-l: #fff9f2; --air-dye-l: rgba(217,196,174,.22); --air-glow-l: transparent; --air-fall-l: rgba(73,65,64,.46);
-    --air-cast-r: #fff7ee; --air-dye-r: rgba(217,192,161,.22); --air-glow-r: transparent; --air-fall-r: rgba(74,65,61,.46);
-  }
-  .site[data-air="10"]:not(.open) {
-    --air-cast-l: #d5bfc6; --air-dye-l: rgba(217,130,159,.27); --air-glow-l: transparent; --air-fall-l: rgba(42,28,36,.46);
-    --air-cast-r: #c6b3c0; --air-dye-r: rgba(217,137,192,.25); --air-glow-r: transparent; --air-fall-r: rgba(30,21,29,.46);
+    --air-cast-l: #fff9f2; --air-dye-l: rgba(217,196,174,.17); --air-glow-l: transparent; --air-fall-l: rgba(73,65,64,.46); --air-well-l: #e7d7c5;
+    --air-cast-r: #fff7ee; --air-dye-r: rgba(217,192,161,.17); --air-glow-r: transparent; --air-fall-r: rgba(74,65,61,.46); --air-well-r: #ebd8bc;
   }
   [data-theme="dark"] .site[data-air="1"]:not(.open) {
-    --air-cast-l: #eef0ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #121832; --air-fall-l: rgba(8,10,25,.62);
-    --air-cast-r: #edefff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #101832; --air-fall-r: rgba(7,10,25,.62);
+    --air-cast-l: #eef0ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #121832; --air-fall-l: rgba(8,10,25,.62); --air-well-l: #161a48;
+    --air-cast-r: #edefff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #101832; --air-fall-r: rgba(7,10,25,.62); --air-well-r: #161a48;
   }
   [data-theme="dark"] .site[data-air="5"]:not(.open) {
-    --air-cast-l: #f5f3ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #1b150e; --air-fall-l: rgba(10,9,16,.62);
-    --air-cast-r: #efedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #080308; --air-fall-r: rgba(6,5,15,.62);
+    --air-cast-l: #f5f3ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #1b150e; --air-fall-l: rgba(10,9,16,.62); --air-well-l: #161640;
+    --air-cast-r: #efedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #080308; --air-fall-r: rgba(6,5,15,.62); --air-well-r: #171845;
   }
   [data-theme="dark"] .site[data-air="9"]:not(.open) {
-    --air-cast-l: #eeeeff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #0f0e23; --air-fall-l: rgba(7,7,22,.62);
-    --air-cast-r: #edeeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0d0d22; --air-fall-r: rgba(7,7,21,.62);
-  }
-  [data-theme="dark"] .site[data-air="10"]:not(.open) {
-    --air-cast-l: #faf0ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #190400; --air-fall-l: rgba(10,5,12,.62);
-    --air-cast-r: #f3edfd; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #090000; --air-fall-r: rgba(6,3,10,.62);
+    --air-cast-l: #eeeeff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #0f0e23; --air-fall-l: rgba(7,7,22,.62); --air-well-l: #141646;
+    --air-cast-r: #edeeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0d0d22; --air-fall-r: rgba(7,7,21,.62); --air-well-r: #131645;
   }
 }
