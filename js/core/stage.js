@@ -250,18 +250,18 @@
   /* 그림 상자가 없는 장면(6, 9번)은 ㅇ의 자리를 직접 알려 준다 */
   const setRing = (el, side, read) => { if (read) find(el).rings[side] = read; else delete find(el).rings[side]; };
 
-  /* 세 화면 앞까지 왔을 때 한 번만 준비한다. 무거운 그림과 WebGL을 처음부터 받지 않게 한다 */
-  const near = (el, ready) => new IntersectionObserver((seen, watcher) => {
+  /* 세 화면(before %) 앞까지 왔을 때 한 번만 준비한다. 무거운 그림과 WebGL을 처음부터 받지 않게 한다 */
+  const near = (el, ready, before = 300) => new IntersectionObserver((seen, watcher) => {
     if (!seen.some(({ isIntersecting }) => isIntersecting)) return;
     watcher.disconnect();
     ready();
-  }, { rootMargin: '300% 0px' }).observe(el);
-  /* 준비한 것 가운데 메모리를 많이 쓰는 것은 다섯 화면 넘게 멀어지면 내려놓고, 다시 세 화면 앞까지 오면 준비한다 */
-  const far = (el, drop, ready) => {
+  }, { rootMargin: `${before}% 0px` }).observe(el);
+  /* 준비한 것 가운데 메모리를 많이 쓰는 것은 다섯 화면 넘게 멀어지면 내려놓고, 다시 세 화면(before %) 앞까지 오면 준비한다 */
+  const far = (el, drop, ready, before = 300) => {
     let kept = true;
     const watch = (margin, seen) => new IntersectionObserver((list) => seen(list.at(-1).isIntersecting), { rootMargin: `${margin}% 0px` }).observe(el);
     watch(500, (inside) => { if (inside || !kept) return; kept = false; drop(); });
-    watch(300, (inside) => { if (!inside || kept) return; kept = true; ready(); });
+    watch(before, (inside) => { if (!inside || kept) return; kept = true; ready(); });
   };
 
   addEventListener('scroll', () => { seen = scrollY; ask(); }, { passive: true });
@@ -290,8 +290,9 @@
     else stay();
   }).observe(main);
 
-  /* 캔버스에 글자를 그릴 때도 css/fonts.css의 글꼴을 쓴다 */
-  Site.font = getComputedStyle(page).getPropertyValue('--font').trim();
+  /* 캔버스에 글자를 그릴 때도 css/fonts.css의 글꼴을 쓴다. 스타일이 늦게 오면 아직 빈 값이라, 읽힐 때까지는 쓸 때마다 다시 읽는다 */
+  let font = '';
+  Object.defineProperty(Site, 'font', { get: () => font || (font = getComputedStyle(page).getPropertyValue('--font').trim()) || 'sans-serif' });
 
   Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get sizing() { return performance.now() - sized < 900; } };
   measure();

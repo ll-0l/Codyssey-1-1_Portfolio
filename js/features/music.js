@@ -1,7 +1,9 @@
 /* 소리: 배경음악과 카세트 노래.
    방문자의 첫 click이나 키 → store의 on → 배경음악이 서서히 들어온다(브라우저는 그 전의 소리를 막는다).
    소리 단추 click → on이 바뀜 → 모두 끄거나 다시 켠다. 끈 것은 다음에 와도 지킨다.
+   플레이어의 재생 단추 press(id) → 멈춘 자리부터 노래. 정지 단추 hold() → 배경음악도 없이 조용함.
    카세트 play(id) → store의 song이 바뀜 → 배경음악은 비켜서고 그 노래가 나옴. 빼면 배경음악이 멈췄던 자리부터 이어진다.
+   카세트를 플레이어에 넣을 때 ready(id) → cue가 켜져 조용해지고 소리 길(context)을 새로 연다 → 다 들어가면 back(id) → 고른 노래.
    곡마다 다 풀어 둔 소리를 그때그때 새 줄(voice)로 틀어, 빨리 바꿔도 앞 곡의 멈춤이 뒤 곡에 닿지 않는다 */
 (() => {
   'use strict';
@@ -9,21 +11,36 @@
   const BGM = 'bgm';
   const LEVEL = { bgm: 0.55, song: 0.9 };
   const RATE = 32000;                     // 풀어 둔 소리의 촘촘함. 곡에 16kHz 위가 거의 없어 자리를 3분의 1 아낀다
-  const store = Site.createStore({ on: false, song: '', hush: false, taping: false });
+  const store = Site.createStore({ on: false, song: '', hush: false, taping: false, cue: false, held: false });
   /* 지금 들려야 할 것 하나: 노래 > 배경음악 > 없음 */
-  const heard = ({ on, song, hush, taping }) => (taping ? '' : song && !hush ? song : on ? BGM : '');
+  const heard = ({ on, song, hush, taping, cue, held }) => (taping || cue || held ? '' : song && !hush ? song : on ? BGM : '');
   let context = null;
   let now = '';                           // 들려야 할 곡
   let voice = null;                       // 지금 나오는 줄
   let rest = 0;                           // 배경음악이 멈춘 자리(초)
+  let spot = null;                        // 길을 새로 열 때 이어서 틀 노래와 자리
+  let worn = false;                       // 소리 길을 믿기 어려워 다음에 누를 때 새로 연다
+  let tries = 0;                          // 멎은 노래를 스스로 다시 틀어 본 횟수
 
+  /* 소리 길을 연다. 소리 없는 1초를 계속 돌려, 노래를 조금 뒤에 틀어도 길이 닫히지 않게 한다 */
+  const open = () => {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return null;
+    const road = new Context();
+    const hum = road.createBufferSource();
+    hum.buffer = road.createBuffer(1, road.sampleRate, road.sampleRate);
+    hum.loop = true;
+    hum.connect(road.destination);
+    hum.start();
+    road.addEventListener('statechange', () => {   // 브라우저가 혼자 멈췄으면 다시 연다
+      if (road === context && !document.hidden && !['running', 'closed'].includes(road.state)) road.resume().catch(() => {});
+    });
+    return road;
+  };
   /* 누른 순간에 불러야 한다. 사파리는 다른 탭이나 전화 뒤에 멎은 채로 두기도 해서 누를 때마다 살핀다 */
   const wake = () => {
-    if (!context) {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) return false;
-      context = new Context();
-    }
+    context ??= open();
+    if (!context) return false;
     if (context.state !== 'running') context.resume().catch(() => {});
     return true;
   };
@@ -66,7 +83,8 @@
     const rise = context.createGain();
     const fall = context.createGain();
     const at = context.currentTime;
-    const from = id === BGM ? rest : 0;
+    const from = id === BGM ? rest : spot?.id === id ? spot.from : 0;
+    spot = null;
     source.buffer = buffer;
     source.loop = true;
     source.connect(rise).connect(fall).connect(context.destination);
@@ -78,6 +96,7 @@
     }
     source.start(at, from);
     voice = { id, source, fall, at, from, long: buffer.duration };
+    watch(voice);
   };
   const retire = () => {
     if (!voice) return;
@@ -94,11 +113,41 @@
     fall.gain.linearRampToValueAtTime(0, end + 0.55);
     source.stop(end + 0.6);
   };
+  /* 틀었는데 시간이 흐르지 않으면 소리가 안 나는 것이다. 길을 새로 열어 두 번까지 다시 틀고, 그래도 안 되면 다음에 누를 때 튼다 */
+  const watch = (mine) => {
+    setTimeout(() => {
+      if (voice !== mine || document.hidden) return;
+      if (context.state === 'running' && context.currentTime > mine.at + 0.2) {
+        tries = 0;
+        return;
+      }
+      worn = true;
+      if (tries >= 2) return;
+      tries += 1;
+      renew();
+    }, 900);
+  };
+  /* 소리 길을 새로 열고, 들려야 할 것을 거기서 다시 튼다. 노래는 나오던 자리(mark)부터 이어진다 */
+  const mark = () => {
+    if (voice && voice.id !== BGM) spot = { id: voice.id, from: (voice.from + context.currentTime - voice.at) % voice.long };
+  };
+  const renew = () => {
+    const old = context;
+    mark();
+    retire();
+    context = null;
+    if (!wake()) return false;
+    worn = false;
+    if (old) setTimeout(() => old.close().catch(() => {}), 700);   // 앞 소리가 사그라진 뒤에 닫는다
+    now = '';
+    render(store.state, store.state);
+    return true;
+  };
 
   /* ---------- 상태 → 소리와 단추 ---------- */
   const render = (state, before) => {
     const next = heard(state);
-    document.querySelectorAll('[data-sound-toggle]').forEach((button) => button.setAttribute('aria-pressed', String(Boolean(next || state.taping))));
+    document.querySelectorAll('[data-sound-toggle]').forEach((button) => button.setAttribute('aria-pressed', String(Boolean(next || state.taping || (state.cue && !state.hush)))));
     if (!before || !context || next === now) return;
     now = next;
     retire();
@@ -118,10 +167,10 @@
   /* 들리는 동안 누르면 모두 끄고, 조용할 때 누르면 켠다. 카세트가 돌고 있었으면 그 노래가 돌아온다 */
   const toggle = () => {
     if (!wake()) return;
-    const { on, taping } = store.state;
-    const quiet = taping ? !on : !heard(store.state);   // 영상에 담는 동안에는 다 담은 뒤의 배경음악을 켜고 끈다
+    const { on, taping, cue, hush } = store.state;
+    const quiet = taping ? !on : cue ? hush : !heard(store.state);   // 영상에 담는 동안에는 다 담은 뒤의 배경음악을, 카세트가 들어가는 동안에는 곧 나올 노래를 켜고 끈다
     Site.keep.write(KEY, quiet ? 'on' : 'off');
-    store.set({ on: quiet, hush: !quiet });
+    store.set({ on: quiet, hush: !quiet, held: false });
   };
   document.addEventListener('click', ({ target }) => {
     if (target.closest('[data-sound-toggle]')) toggle();
@@ -131,10 +180,14 @@
   let waiting = Site.keep.read(KEY) !== 'off';
   const touch = ({ target }) => {
     if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    if (target.closest?.('[data-sound-key]')) return;   // 플레이어의 단추는 스스로 소리를 켜고 끈다
     const own = target.closest?.('[data-sound-toggle]');
     if (waiting) {
       waiting = false;
       if (!own && wake()) store.set({ on: true });
+    } else if (worn && !store.state.taping) {
+      tries = 0;
+      renew();
     } else if (context && context.state !== 'running') wake();
   };
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((name) => addEventListener(name, touch, { capture: true, passive: true }));
@@ -143,24 +196,49 @@
   document.addEventListener('visibilitychange', () => {
     if (!context) return;
     if (document.hidden) context.suspend().catch(() => {});
-    else wake();
+    else {                                // 멈추는 중이라 아직 running으로 보일 수 있어 묻지 않고 연다
+      context.resume().catch(() => {});
+      worn = true;                        // 사파리는 돌아온 뒤 running인데 조용할 때가 있어, 다음에 누를 때 새로 연다
+    }
   });
+
+  /* 누른 순간에 소리 길을 새로 연다. 틀 때까지 배경음악은 비켜서 있다 */
+  const fresh = () => {
+    store.set({ song: '', cue: true, held: false, hush: false });
+    tries = 0;
+    return store.state.taping ? wake() : renew();
+  };
 
   Site.music = {
     get song() { return now === BGM ? '' : now; },
     get on() { return store.state.on; },
+    /* 카세트 노래가 정말 스피커로 나가고 있는지 */
+    get sounding() { return Boolean(now && now !== BGM && context?.state === 'running' && !(worn && tries >= 2)); },
     toggle,
     /* 노래를 미리 받아 둔다. 데이터를 아끼는 방문자에게는 하지 않는다 */
     async stock(ids) {
       if (navigator.connection?.saveData) return;
       for (const id of ids) await pull(id).catch(() => {});
     },
-    /* 조금 뒤에 틀 노래를 누른 순간에 풀어 둔다 */
-    ready(id) { if (wake()) tape(id).catch(() => {}); },
-    play(id) { if (wake()) store.set({ song: id, hush: false }); },
-    /* 떠났다 돌아왔을 때 다시 튼다. 그 사이 소리를 껐으면 조용한 채로 둔다 */
-    back(id) { if (wake()) store.set({ song: id }); },
-    stop() { store.set({ song: '' }); },
+    /* 카세트가 들어가는 동안 노래를 준비한다. 새로 넣으면 늘 처음부터 */
+    ready(id) {
+      if (!fresh()) return;
+      spot = null;
+      tape(id).catch(() => {});
+    },
+    /* 플레이어의 재생 단추와 정지 단추. 멈춘 자리부터 이어진다 */
+    press(id) { if (fresh()) store.set({ song: id, cue: false }); },
+    hold() {
+      mark();
+      store.set({ song: '', cue: false, held: true });
+    },
+    play(id) { if (wake()) store.set({ song: id, cue: false, held: false, hush: false }); },
+    /* 준비한 노래를 틀거나, 떠났다 돌아왔을 때 다시 튼다. 그 사이 소리를 껐으면 조용한 채로 둔다 */
+    back(id) { if (wake()) store.set({ song: id, cue: false, held: false }); },
+    stop() {
+      spot = null;
+      store.set({ song: '', cue: false, held: false });
+    },
     /* 영상에 담을 소리. 스피커로 나가는 것과 같은 노래를 정한 자리부터 처음과 끝을 다듬어 흘려보낸다 */
     async tap(id, from, seconds) {
       if (!wake()) throw new Error('소리를 쓸 수 없는 브라우저');
@@ -186,6 +264,7 @@
           end() {
             try { source.stop(); } catch { /* 시작하기 전에 그만둔 것 */ }
             gain.disconnect();
+            worn = true;                  // 녹음에 쓴 길은 브라우저에 따라 조용해질 수 있어 다시 쓰지 않는다
             store.set({ taping: false });
           }
         };

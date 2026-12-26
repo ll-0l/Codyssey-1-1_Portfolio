@@ -1,4 +1,5 @@
-/* 플레이어: 꾸민 카세트를 넣으면 문이 닫히고, 재생 단추가 눌리고, 릴이 돈다 */
+/* 플레이어: 꾸민 카세트를 넣으면 문이 닫히고, 재생 단추가 눌리고, 릴이 돈다.
+   재생 단추 click → .playing이 바뀜 → 릴, 숫자, 노래가 함께 멈추거나 이어진다. 정지 단추는 멈추기만 한다 */
 Site.ending.PLAYER = (() => {
   'use strict';
   const { SOUND, CASSETTE, MAIL, MAKE } = Site.ending;
@@ -7,6 +8,7 @@ Site.ending.PLAYER = (() => {
     tape = $('tape'),
     A = $('deckB'),
     B = $('deckT'),
+    keys = $('keys'),
     still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let u = 1,
     u0 = 1,
@@ -65,12 +67,12 @@ Site.ending.PLAYER = (() => {
       z = pose.at === 'seat' ? pose.up || 0 : 0;
     tape.style.transform = `translate(${x - u * 54}px,${y - u * 35.2 - z * k * 16}px) scale(${s * (1 + z * 0.1)})`;
     tape.style.setProperty('--lift', pose.at === 'seat' ? (z ? 9 * z : 0.25) : 3.4);
-    [A, B].forEach((d) => {
+    [A, B, keys].forEach((d) => {
       d.style.transform = `translate(${deck[0] - k * 70}px,${deck[1] - k * 95 + (pose.deck ? 0 : away)}px)`;
     });
   };
   const ease = (d, ms, c) => {
-    [tape, A, B].forEach((e) => {
+    [tape, A, B, keys].forEach((e) => {
       e.style.transition = still ? 'none' : `transform ${ms}ms ${c}`;
     });
     d();
@@ -91,7 +93,7 @@ Site.ending.PLAYER = (() => {
     ready();
     await ease(() => {}, 760, 'cubic-bezier(.3,1.25,.4,1)');
     if (me === run)
-      [tape, A, B].forEach((e) => {
+      [tape, A, B, keys].forEach((e) => {
         e.style.transition = '';
       });
   };
@@ -102,6 +104,27 @@ Site.ending.PLAYER = (() => {
     grow();
     $('parts').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
   });
+  /* 릴과 숫자, 재생 단추의 눌린 모습은 .playing 하나를 따른다 */
+  const reel = (on) => {
+    ROOM.classList.toggle('playing', on);
+    $('play').setAttribute('aria-pressed', on);
+    CASSETTE.play(on);
+  };
+  const halt = () => {
+    SOUND.click();
+    reel(false);
+    Site.music.hold();
+  };
+  $('play').addEventListener('click', () => {
+    if (ROOM.classList.contains('playing') && Site.music.sounding) {
+      halt();
+      return;
+    }
+    SOUND.click();                        // 멈춰 있거나, 도는데 소리가 안 나고 있었으면 노래를 튼다
+    reel(true);
+    Site.music.press(MAKE.st.song);
+  });
+  $('stop').addEventListener('click', halt);
   const insert = async () => {
     const me = ++run;
     ROOM.dataset.step = 'play';
@@ -110,7 +133,6 @@ Site.ending.PLAYER = (() => {
     ready();
     $('who').blur();
     CASSETTE.play(false);
-    Site.music.stop();
     Site.music.ready(MAKE.st.song);
     await ease(
       () => {
@@ -138,14 +160,14 @@ Site.ending.PLAYER = (() => {
     SOUND.shut();
     await wait(420);
     if (me !== run) return;
-    ROOM.classList.add('playing');
     SOUND.click();
     n = 0;
-    CASSETTE.play(true);
-    if (seen) Site.music.play(MAKE.st.song);
+    reel(true);
+    keys.inert = false;
+    if (seen) Site.music.back(MAKE.st.song);
     await wait(1000);
     if (me !== run) return;
-    MAIL.open();
+    MAIL.open(seen);
     $('after').hidden = false;
   };
   const eject = async () => {
@@ -153,9 +175,9 @@ Site.ending.PLAYER = (() => {
     MAIL.close();
     $('after').hidden = true;
     SOUND.click();
-    CASSETTE.play(false);
+    keys.inert = true;
+    reel(false);
     Site.music.stop();
-    ROOM.classList.remove('playing');
     await wait(220);
     if (me !== run) return;
     ROOM.classList.remove('shut');
@@ -181,15 +203,16 @@ Site.ending.PLAYER = (() => {
       'cubic-bezier(.55,.05,.2,1)'
     );
     if (me === run)
-      [tape, A, B].forEach((e) => {
+      [tape, A, B, keys].forEach((e) => {
         e.style.transition = '';
       });
   };
-  /* 엔딩을 떠나면 노래는 멎고 배경음악으로 돌아간다. 카세트를 꽂아 둔 채 돌아오면 고른 노래가 다시 나온다 */
+  /* 엔딩을 떠나면 노래는 멎고 배경음악으로 돌아간다. 카세트를 꽂아 둔 채 돌아오면 고른 노래가 다시 나오고, 정지해 두었으면 조용하다 */
   const here = (on) => {
     seen = on;
     if (!on) Site.music.stop();
     else if (ROOM.classList.contains('playing')) Site.music.back(MAKE.st.song);
+    else if (!keys.inert) Site.music.hold();
   };
   /* 숫자와 축은 릴을 따라 돈다 */
   const tick = (dt) => {

@@ -2,7 +2,7 @@
    유리는 .view의 그림 위에 WebGL로 그린다. WebGL이 없거나 움직임 줄이기를 켜면 처음부터 드러난 이름을 보여 준다 */
 (() => {
   'use strict';
-  const { SCENES, Glass, Shards, Camera, Hand, Cue, Light, Gleam } = Site.welcome;
+  const { SCENES, Glass, Shards, Camera, Hand, Cue, Light, Gleam, Opening } = Site.welcome;
   const scene = document.getElementById('hero');
   const main = document.querySelector('main');
   const view = scene.querySelector('.view');
@@ -16,6 +16,7 @@
   let shards = null;
   let camera = null;
   let cue = null;
+  let opening = null;                   // 로딩 화면에서 이어지는 여는 장면. 끝나면 비운다
   let active = true;                    // 화면에 보이는 동안만 그린다
   let left = 0;                         // 첫 화면에 머문 만큼(0~1). 스크롤이 카메라를 뒤로 물린다
   let frame = 0;
@@ -31,7 +32,7 @@
   const fits = (img, [w, h]) => img.complete && img.naturalWidth && Math.abs(img.naturalWidth / img.naturalHeight / (w / h) - 1) < 0.02;
   const lay = (img, dark) => {
     light.set(dark);
-    glass.scene(img, SCENES[key].size, 1);
+    glass.scene(img, SCENES[key].size);
   };
   const paint = async () => {
     const at = key;
@@ -63,12 +64,19 @@
   };
   const show = async () => {
     const next = pick();
-    if (next === key) { wake(); return; }
+    if (next === key) {
+      shards?.avoid(moon(), greeting());
+      wake();
+      return;
+    }
     key = next;
+    close();                             // 여는 도중에 화면을 돌렸다
     if (!await paint()) return;
     const cfg = SCENES[key];
     const open = Boolean(shards?.open) || calm.matches || left > 0;
     shards = Shards.create(cfg);
+    glass.shapes(shards.shapes);
+    shards.avoid(moon(), greeting());
     camera = Camera.create(cfg.near);
     cue = Cue.create(cfg);
     if (open) {
@@ -76,14 +84,58 @@
       shards.reveal(true, middle(), true);
     }
     camera.step(1, open, true);
+    await prepare(cfg, open);
+    if (next !== key) return;
     shine();
     words();
     scene.classList.add('ready');
     wake();
     waitCue();
   };
+  /* ---------- 여는 장면 ---------- */
+  /* 로딩 화면이 아직 가리고 있으면, 그 뒤에서 같은 자리에 같은 크기의 ㅇ을 그려 놓고 기다린다 */
+  const prepare = async (cfg, open) => {
+    close();
+    const cover = Site.boot?.now;
+    if (!cover || !Opening || open) return;
+    const paper = await cover.paper();
+    if (!paper || !Site.boot.now) return;
+    const unit = cfg.size[0] / view.offsetWidth;
+    const seat = place({ clientX: cover.ring().x, clientY: cover.ring().y });
+    glass.sheet(paper.ground, paper.fleck, paper.wide * unit);
+    opening = Opening.create(cfg, { ...seat, r: cover.ring().r * unit });
+    document.documentElement.classList.add('opening');
+  };
+  const close = () => {
+    if (!opening) return;
+    opening = null;
+    glass.reveal(1);
+    glass.dust = 1;
+    glass.sheet();
+    document.documentElement.classList.remove('opening');
+    waitCue();
+  };
+  document.addEventListener('site:lift', ({ detail }) => {
+    if (detail.film) opening?.play();
+    else close();
+    wake();
+  });
+  ['pointerdown', 'wheel', 'keydown'].forEach((type) => addEventListener(type, () => opening?.hurry(), { passive: true }));
+  /* 여는 장면의 한 장. 끝났으면 false */
+  const film = (now) => {
+    const { view: seen, gather, shift, from, name } = opening.step(now);
+    if (opening.over) { close(); return false; }
+    shards.gather(gather, from, shift);
+    glass.dust = Math.max(gather * 5 - 4, 0);      // 맞은 자리의 하얀 가루는 조각이 다 물린 다음에 돋는다
+    glass.reveal(name, SCENES[key].rings[0].at);
+    light.step(1, null, SCENES[key].size);
+    glass.rest(!opening.started);           // 움직이는 동안 느린 기기에서는 조금 성기게 그린다
+    glass.draw(shards.data, shards.count, seen, light, SCENES[key].rings, null);
+    return true;
+  };
+
   const act = (at) => {
-    if (!shards) return;
+    if (!shards || opening) return;
     shards.reveal(!shards.open, at, calm.matches);
     shine();
     hand.drop();
@@ -97,6 +149,10 @@
   function draw(now) {
     const dt = Math.min(Math.max((now - last) / 16.7, 0.25), 2.5) || 1;   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = now;
+    if (opening && film(now)) {
+      frame = opening.started && active && !document.hidden ? requestAnimationFrame(draw) : 0;
+      return;
+    }
     const at = hand.step(dt);
     const touch = at && (!shards.open || at.held) ? at : null;   // 이름이 드러난 뒤에는 끌 때만 남은 조각이 움직인다
     const ghost = touch || shards.open || calm.matches ? null : cue.hand(now);
@@ -107,7 +163,8 @@
     glass.draw(shards.data, shards.count, camera.view, light, SCENES[key].rings, glow);
     if (!glow) nextGleam(now);
     if (moving && left === 1) Site.stage.redraw();   // 이음은 카메라를 따라 ㅇ의 자리를 다시 잰다
-    frame = (live || moving || moved || glow) && active && !document.hidden && !main.inert ? requestAnimationFrame(draw) : 0;
+    const on = (live || moving || moved || glow) && active && !document.hidden && !main.inert, again = glass.rest(!on);
+    frame = on || again ? requestAnimationFrame(draw) : 0;
   }
   function wake() {
     if (!shards || frame || !active || main.inert) return;   // 메뉴가 펼쳐진 동안(inert)에는 쉰다
@@ -142,6 +199,26 @@
     const [w, h] = SCENES[key].size;
     return { x: (clientX - box.left) / box.width * w, y: (clientY - box.top) / box.height * h };
   };
+  /* 작업 바로보기가 앉은 자리(반달의 중심과 반지름). 남은 조각은 여기를 비켜난다 */
+  const moon = () => {
+    const link = scene.querySelector('.half-moon');
+    if (!link?.offsetHeight) return null;
+    const [area, box] = [link.offsetParent.getBoundingClientRect(), canvas.getBoundingClientRect()];
+    const k = SCENES[key].size[0] / box.width;
+    const at = [area.left + link.offsetLeft + link.offsetWidth, area.top + link.offsetTop + link.offsetHeight / 2];
+    return [(at[0] - box.left) * k, (at[1] - box.top) * k, Math.max(link.offsetWidth, link.offsetHeight / 2) * k * 1.12];
+  };
+  /* 인사말 큰 줄의 자리 [왼쪽, 위, 오른쪽], 장면의 좌표로 */
+  const greeting = () => {
+    const main = scene.querySelector('.hello .main');
+    if (!main?.offsetHeight) return null;
+    const range = document.createRange();
+    range.selectNodeContents(main);
+    const [text, box] = [range.getBoundingClientRect(), canvas.getBoundingClientRect()];
+    const k = SCENES[key].size[0] / box.width;
+    const top = main.offsetParent.getBoundingClientRect().top + main.offsetTop + main.offsetHeight * .15;      // 올라오는 움직임은 빼고 잰다
+    return [(text.left - box.left) * k, (top - box.top) * k, (text.right - box.left) * k];
+  };
   const middle = () => {
     const [w, h] = SCENES[key].size;
     return { x: w / 2, y: h * 0.45 };
@@ -153,8 +230,12 @@
   };
   const hand = Hand.create(cover, place, stirred, (at) => !shards || shards.open || !shards.over(at));
 
-  const start = () => {
-    try { glass = Glass.create(canvas); } catch (error) { console.warn(error); }
+  const start = async () => {
+    const [mold, cracks] = [canvas.dataset.mold, canvas.dataset.cracks].map((src) => Object.assign(new Image(), { src }));      // 구운 유리판과 조각의 번호. 받지 못하면 드러난 이름을 보인다
+    try {
+      await Promise.all([mold.decode(), cracks.decode()]);
+      glass = Glass.create(canvas, mold, cracks);
+    } catch (error) { console.warn(error); }
     if (!glass) {
       canvas.hidden = true;
       scene.classList.add('ready');
@@ -178,6 +259,7 @@
     const back = !active;
     active = now.active && now.out < 1;
     left = now.hold;
+    if (opening && left > 0.12) close();
     if (shards && !shards.open && left > 0.12) {
       const far = now.out > 0.3;                                  // 메뉴로 멀리 건너뛰었을 때
       act(middle());

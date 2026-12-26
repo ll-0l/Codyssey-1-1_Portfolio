@@ -72,6 +72,16 @@
     return true;
   };
 
+  /* 9번을 누르면(main.js) 다음 장면으로. 머무는 길이의 남은 자리는 화면이 바뀌지 않으니 건너뛴다. 이음이 없으면 스크롤로 간다 */
+  const go = () => {
+    if (rider.going) return;
+    if (!on()) { Site.stage.go(reel); return; }
+    Site.pause.leave();
+    const start = Math.ceil(top() - lead());
+    if (scrollY < start) scrollTo({ top: start, behavior: 'instant' });
+    ride(top());
+  };
+
   /* ---------- 시작 ---------- */
   pane.addEventListener('transitionend', ({ target }) => {
     if (target !== pane) return;
@@ -92,6 +102,8 @@
   /* 이음이 있으면 다섯 역량은 이음이 시작되기 전까지 다 지나간다 */
   Site.pull = {
     ride,
+    go,
+    get going() { return rider.going; },
     get lead() { return on() ? lead() : 0; },
     get share() { return on() ? (HOLD - ROOM) / HOLD : 1; }
   };

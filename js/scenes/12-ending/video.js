@@ -22,6 +22,13 @@ Site.ending.VIDEO = (() => {
   const make = async (step) => {
     const id = MAKE.st.song;
     const sound = await Site.music.tap(id, SONGS[id].from, LONG);
+    try {
+      return await film(sound, step);
+    } finally {
+      sound.end();                        // 어디서 그만두더라도 소리를 돌려준다. 안 그러면 그 뒤로 노래가 나오지 않는다
+    }
+  };
+  const film = async (sound, step) => {
     const board = document.createElement('canvas');
     board.width = W;
     board.height = H;
@@ -71,7 +78,6 @@ Site.ending.VIDEO = (() => {
       document.removeEventListener('visibilitychange', leave);
       if (recorder.state !== 'inactive') recorder.stop();
       stream.getTracks().forEach((track) => track.stop());
-      sound.end();
       CASSETTE.film(null);
     }
     return new Blob(parts, { type: type.split(';')[0] });

@@ -33,7 +33,7 @@
     if (!active || covered) { looping = false; return; }   // 화면에 없을 때는 쉰다
     const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = end = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
     if (gl) { Light.draw(scene, e, n / 1000); if (Light.ready && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
-    Skills.follow(e, scene, b);
+    Skills.follow(e, scene, b); if (coming) meet(false); else if (e.grow > .5) meet(true);
     if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }
     const r = scene.shadow.r * 2.3 * b.k; Object.assign(bar.style, { left: `${b.x + e.x * b.k}px`, top: `${b.y + e.y * b.k}px`, width: `${r}px`, height: `${r}px` });
     requestAnimationFrame(tick);
@@ -49,6 +49,16 @@
   stage.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || down || e.target.closest('button')) return; down = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { stage.setPointerCapture(e.pointerId); } catch (err) { /* 이미 뗀 손 */ } });
   for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { if (down && down.id === e.pointerId) { down = null; Shade.drop(); } });
   stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && Shade.at) Shade.go(turn || Shade.at); });
+  /* 그림자를 움직여 보다가 누르면 10번으로 넘어간다. 끌거나 쓸어 넘긴 것, 미끄러지던 화면을 세운 것은 누르기로 치지 않는다.
+     아직 역량이 하나도 맺히지 않았으면(met) 먼저 첫 역량을 보여 준다 */
+  const SLOP = 10, LONG = 600; let tap = null, met = false, slid = 0;
+  const leave = () => { if (Site.pull) Site.pull.go(); else Site.stage.go(document.getElementById('scene-10')); };
+  const meet = on => { if (on !== met) { met = on; stage.classList.toggle('met', on); } };   // 이때부터 마우스가 손 모양이 된다
+  addEventListener('scroll', () => { slid = performance.now(); }, { passive: true });
+  stage.addEventListener('pointerdown', e => { const glide = e.pointerType !== 'mouse' && performance.now() - slid < 120; tap = e.isPrimary && !glide ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null; });
+  stage.addEventListener('pointermove', e => { if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > SLOP) tap = null; });
+  stage.addEventListener('click', e => { const ok = tap && e.timeStamp - tap.time < LONG; tap = null; if (!ok || coming) return; if (met) leave(); else Shade.go(1); });
+  bar.addEventListener('keydown', e => { if (e.key === 'Enter') leave(); });
   bar.addEventListener('input', () => Shade.go(Math.max(1, +bar.value)));
   document.addEventListener('site:theme', () => { if (gl) fetchLight(); still().catch(() => {}); });
   let wait; Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(layout, 100); });
@@ -66,7 +76,7 @@
     document.documentElement.classList.toggle('skills-on', active && now.hold >= .05 && now.out < .4);   // 역량 글이 나와 있는 동안
     wake();
     const at = Math.min(1, now.hold / (Site.pull?.share ?? 1)), next = at < .05 ? 0 : Math.min(5, 1 + Math.floor((at - .05) / .19)); if (next === turn) return;
-    turn = next; if (Shade.held) return; if (turn) Shade.go(turn); else Shade.home();
+    turn = next; if (Shade.held || Site.pull?.going) return; if (turn) Shade.go(turn); else Shade.home();
   });
   /* 8번에서 빠져나오는 자리: 보라 유리 ㅇ의 구멍 */
   Site.stage.setRing(scene9, 'enter', () => { const r = SCENES[key].rings[0]; return { x: b.x + r[3] * b.k, y: top + r[4] * b.k, rx: r[5] * b.k, ry: r[5] * b.k, tilt: 0 }; });

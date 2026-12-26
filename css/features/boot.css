@@ -1,0 +1,164 @@
+/* 로딩 화면. 첫 화면과 같은 종이의 ㅇ 홈에 녹은 유리를 붓고, 식으면 그 자리에서 첫 화면의 카메라가 이어받는다(01-welcome/opening.js).
+   붓는 유리는 캔버스(.melt)에 js/features/boot-pour.js가 그리고, 여기서는 종이와 홈의 자리와 나타남만 정한다.
+   바탕이 바뀌면 맨 위의 --boot-로 시작하는 값만 고친다 */
+.boot {
+  /* 바탕: 첫 화면의 솜 종이를 아주 작게 흐린 그림(--boot-paper)에 솜결(cotton.webp)을 얹는다.
+     아래 다섯 색은 그림이 없을 때와 밤에 쓴다. 해가 드는 오른쪽 위에서 그늘진 왼쪽 아래로 */
+  --boot-sun: #f0ddbb;
+  --boot-near: #f2e2cf;
+  --boot-mid: #e8dbdb;
+  --boot-low: #d9d0dd;
+  --boot-far: #c5c4d7;
+  --boot-paper: url(data:image/webp;base64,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);
+  /* 고리와 그림자는 그림 한 장(--sheet)에 모여 있다. 아래는 그 안의 자리/크기 */
+  --sheet: url(../../images/boot/mold.webp);
+  --violet: 0.000% 0.000%/187.234% 119.149%;
+  --groove: 96.774% 0.000%/229.167% 145.833%;
+  --bare: 0;                      /* 유리가 식는 동안 종이와 홈이 걷히는 만큼. 밑에는 첫 화면이 같은 자리에 같은 ㅇ을 그려 놓고 있다 */
+  position: fixed;
+  z-index: 50;                    /* 머리글(40)을 덮고, 건너뛰기(60)보다는 아래 */
+  inset: 0;
+  height: 100lvh;
+  overflow: hidden;
+  overflow: clip;
+  container-type: size;
+  visibility: visible;
+  animation: boot-late .6s 15s forwards;     /* 스크립트가 멈춰도 15초 뒤에는 걷힌다 */
+}
+@media (scripting: none) {
+  .boot {
+    display: none;
+  }
+}
+@keyframes boot-late {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.boot i {
+  position: absolute;
+  display: block;
+}
+.boot .ground {
+  opacity: calc(1 - var(--bare));
+  inset: 0;
+  background:
+    url(../../images/boot/cotton.webp) 0 0/280px,
+    var(--boot-paper) var(--left) min(0px, var(--top))/var(--w) max(101cqh, var(--w) * var(--long)) no-repeat,
+    radial-gradient(162cqw 105cqh at 100% 0, var(--boot-sun), var(--boot-near) 33%, var(--boot-mid) 59%, var(--boot-low) 81%, var(--boot-far) 105%);
+  background-blend-mode: soft-light, normal, normal;
+}
+
+/* 밤을 고르고 새로고침했을 때만 보인다 */
+[data-theme="dark"] .boot {
+  --boot-paper: linear-gradient(transparent, transparent);
+  --boot-sun: #5b5479;
+  --boot-near: #514e78;
+  --boot-mid: #45476f;
+  --boot-low: #3f4169;
+  --boot-far: #343763;
+}
+
+/* ---------- 고리의 자리: 첫 화면(scenes.js)에서 덮여 있을 때 보이는 앞 ㅇ의 크기 ----------
+   그림 너비(--w)에 대한 비율. scenes.js의 near와 rings를 바꾸면 여기도 고친다: (rings - near) / 배율 / 너비 */
+.boot {
+  --w: max(100cqw, 160cqh);
+  --long: .625;                   /* 첫 화면 그림의 세로/가로. 화면이 더 길면 종이를 늘여 끝까지 덮는다 */
+  --left: calc((100cqw - var(--w)) / 2);
+  --top: calc((100cqh - var(--w) / 1.6) / 2);
+  --vr: .1378;
+  --small: .72;                   /* 로딩하는 동안의 크기. 1이 첫 화면에서의 크기이고, 카메라가 이만큼 다가간다 */
+}
+@media (min-aspect-ratio: 74/100) and (max-aspect-ratio: 6/5) {
+  .boot {
+    --w: 120cqw;
+  }
+}
+@media (max-aspect-ratio: 74/100) {
+  .boot {
+    --boot-paper: url(data:image/webp;base64,UklGRjAFAABXRUJQVlA4ICQFAAAwOgCdASqQAAABPiEQh0MhoQgSIAwBAlpAMaeLM/68PfgHnN+F/+fnT9xzA2QHkrT9gK0JI1EM3W4l8LvTG7YYennN93UFc7XWoBwq2Z8RSklwpvD2BFq6x3Q1H99w9MwHzJMoc+OQWyxnKLAa5F48pmA7RbI4vjVa6aJkhHp+di90aadLMY/YOZmQkzGqnMtbxWXo6+TVvD0wv+VmehRnOxuoUosf3quJlwPc8g9PSlgNi4jgkMdklED75YkYdMPgBK3NUSc1RsTW9mRO4EHFvdq8Ka9mnohjrxGPCFsvgAMoOKb/Jf5ZgFZkZ6syMYdL3I9qj2NKsaumJbw793te3tHytlZAziqDrCNo1qDOj4jdzKln9sZXMJ41swasxP1yek7AHnJnQVNo1r0Wbg5DpRK5Uf73bLzdTR+JNC7lj5fCjRz80pvpXjDfd0/4pduxIp3OsMbt66Q4EzKt5Uqarbq6Eh2lGLyUO5ps7bDHd4Ox7ON3b6sWg7msvDBH/krxjA9fxsPsZVXPP/S9U2pM8lPTxLUAkoKc02R7QuYq9YxtRZmyTI9wKBuyFatwNUS7W6BpQMwlCh1JgM6BF/H+G9D1rHjvBy86S24Oo7+A/y0a3OM/oilTviAA/v41ikCLI5v5ZnBFo38UPNb2DuJ0MU5TUG38zXJ178CNLXTvLtf1i097+kvXkaUlhlXuxyk+D0GKHaISXPAOITkDKODwzGVo6ZR7PBX+7kgti26CBdJVpvj9PREHpFKRrbE6praYHM/NkmYuer8nVDTiDywrxLlf30ODXGQVldynC1aba5fnDkSQVnkKPEK+c5ATe5o6q5r5zbtPqv2UaJrLyjx3BIavdR2brMMSYEthogb9HNcld66KrZES3/uYAWN4bJESsHOnRHkDHskmNhgmkG/OT2DnzqI3qTLMhOpy+k3C9YEuHlCqEP9TKmiRdfP9kyMu2huJjRm9BIr+Wg2w5JoNz14b2HRMunQ0g3EG1qpLttHZhzzuRJaUQs/3wgGgdqhfk6V7KvOd1PJINmtlkxfpFc6DFe9MIp+h5ZR6pjTtYNDdElAHkDK8YcPHZvS6l1aGF5cCzUmPtvhFdmLfLYXJdwaBDEoLmurkauflThSBRFhPPVB5WnNo3/9e2ss3NLsJCrrTmZcEBj80LuGUlJWSxh+yiy6qwBifuERXoU8gtr/g9VtYJhn0fDwvGnnlo61GHoHh6Czd4FaFViZONy+yHN4FP4jdXKOhoFOnMagF25wEVfiqgOS45FZ8Q5QYYILKOnLvgyzO4zKRTTULUp3zp2oE4/3uMdXOowIVRI0Ea0NOokOu38ngYbgTEOXidgEBhpNd31zTm6oMreGzmYB62e0WxPOSeNPq/ImpzIKtshtsNgTNKQCjypgdEo/rlqmaR3PXrddnvHYjn4AVywEP6N5j2Tkkz3eC0BDEuPNycIAMqAL6INinmaG0LW9SD3b8q3EauFHnrnh9GCHcXRlF5T2ZK5d+GJ90deZusr33jC2ZAqjlX0i0dSseefKrfHIc8ksNUb3sBrzjFLe+AdcvsgGJmzwVkzbYIuwORwStstLtoRA6fdc5iHradktufRNmayDdQc93YvAuqfjeTHXQm/ylM6TGi9RrHTzRRurxvfsKmbVC+0ravNXDk9Qo3xcw9R/46/7+zVzhdAPS/N6hE+J51KnTqpHM4dPSLBBo4JtIC2NaHcxIexzEZYdwGJSCS1HHt50ERsPpFdgXehWGO2AAAA==);
+    --long: 1.778;
+    --w: 100cqw;
+    --left: 0px;
+    --top: 0px;
+    --vr: .1674;
+    --small: .82;
+  }
+}
+@media (max-aspect-ratio: 20/39) {
+  .boot {
+    --boot-paper: url(data:image/webp;base64,UklGRmwEAABXRUJQVlA4IGAEAADQLQCdASp2AAABPiEQh0MhoQgSJAwBAlpBvjnhsd8Vn/14k/AvOV8M/8PJ37gGXNfIFCcXqMi6bm6CpokLTijXbtsKBpiV21IkHx14fpLWmLX6nS0w3PV6lArNIYo/tYjAXBAyz8l1vkMGzF3X601N7NP6iAZMORfL+01VWYaEcV6Vnm0cpz+z+FGv3u4muvJDKbzoQftQK6z0OkYW1o9gP9AAJYoCEsjbx+JuS8PifqJMbblPtM2w+nNVkZhZ3LJ70QvJPAHJPe3Akk5vvjONr3GObmHNyG7Yt8+yQXAOZOoCyYm9teufFpDUfNBKGiZqebHPVpRPBcik645/TanLwoxZnHDRuEssolaOXkrcU0ots+5N2W08hmW/3Bn/wywjZBkxl1ORi7LK+8nXnWMMHXRCFI0gE9j66ov7VZVQSB04nW3mv6BawXDJX57qp7ao0x83dOweeNOSsAojEpNwK6X6dg9fJeIySbSs4PtJimsxqOGtAAAA/v5XrkEEnZuTlGhZ+6HyZ76mQ/xQ7euwdVfY019kT1JFs9GONfNGgqHr42MbY6FOb2Q5PkiMgSPGXA8JgaU6JgJASp7skL5Q25oy+GJgx624oFBxj45x17Gh3nJ4p6p8tg5nl5Ga20N7LG3jJ2tSF+yL4D3zczadOdHgyUdfICFWD/awb7YsNjB9nritADYfGu8FNEfbxHBI0/g3wOYfmqejOFwQCkq8fi29cXNGR77kfE6gzcyjpmKyyPlt+Tlt8f+wR0xMlb1GO6pdebnk/KRL/O6Qt6ygPUL/8nSq9lQ/NuVQ5zybupwg6iTdDZmePr+5bnpsC1f/CR4CfqhqUtupumC62bFD+sBPhiyWbfWCDnsiWDnXTW5JTtBphxKyRfBJzwEt1XDcxYqqPDoIXgGsYJ3QW/3gVzdqjDB+rC9+iFv31BfWs9IVTTBXriQbYVPlkhWyZxwQOpTubBhlL4XAQdKwbylWGaA6cOA/DjLtvP4rpMshAq5xI+Tb4GVowVTKMyKSp7cp2pWYIvtTnBIO2iBssm04SVoAotjvyj+N4245whAoqO4kalPvXAyspbHV2SC0OQltkpuuLA+80ceoiyogb15rPEOw/+dG8lwkvSY+GlO/q4DuL4imrS7+O/gQnA7NvF2cQq7c/h9/cx0Yil8c/wwQ3nfQ8fJ4p+Z2fpHV9cQL0gkfh8fPeMjYAQL4EC84S0N5FzWgVHEYdokb9dW9dBxedTgjt5lRd9vwqCnwrf2OQx91ezMUhiuf7AKPoF8EquQesb/ExDKpcn2NyY6x/vw/WLo1wq//GF2OfbwjVDqIFs+zDMSi6JzB8S2HcOooS0Tz2/1kKmgDqW7GCMFj88/5iq78HPWCVyGmCtKb+o8Z99JbrkZ9uAgRHZl2nHzeHHlYstE5YdhKlVtbdnFfu+sLdZaOzJIbqLPooQnpzSv2uIvkercrVvOsumsRRO08ANqzfoAOxR8TKMRAhfsklVgA);
+    --long: 2.165;
+    --vr: .2214;
+    --small: .74;
+  }
+}
+.boot .ring {
+  --r: calc(var(--vr) * var(--w) * var(--small));
+  left: 0;
+  top: 0;
+  transform: translate(50cqw, 47cqh);
+  opacity: 0;
+}
+/* 고리 그림을 다 받으면 스크립트가 lit을 붙인다 */
+.boot.lit .ring {
+  animation: boot-in .5s ease-out forwards;
+}
+@keyframes boot-in {
+  to {
+    opacity: 1;
+  }
+}
+/* 고리 하나를 이루는 겹. 크기는 모두 고리의 반지름(--r)을 따른다 */
+.boot .glass {
+  left: calc(var(--r) * -1.041);
+  top: calc(var(--r) * -1.041);
+  width: calc(var(--r) * 2.082);
+  height: calc(var(--r) * 2.082);
+  background: var(--sheet) var(--violet);
+  opacity: 0;
+}
+
+/* ---------- 걷힐 때: 밑의 첫 화면이 똑같은 자리에 같은 ㅇ을 그려 놓고 기다리므로 그대로 옅어지기만 한다 ---------- */
+/* 첫 화면의 그림은 밑에서 이미 다 나타나 있어야 한다. 둘이 함께 옅어지면 가운데서 화면이 어두워진다 */
+:root:has(.boot) #hero .view {
+  transition: none;
+}
+.boot.done {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s;
+}
+/* 카메라가 움직이는 동안 머리글은 비켜 있다가 이름의 구도에 닿으면 돌아온다 */
+header.site,
+#hero .magic {
+  transition: opacity .6s;
+}
+.opening header.site,
+.opening #hero .magic {
+  opacity: 0;
+}
+
+/* ---------- 종이에 눌러 만든 ㅇ 홈 ---------- */
+.boot .groove {
+  opacity: calc(1 - var(--bare));
+  left: calc(var(--r) * -1.16);
+  top: calc(var(--r) * -1.16);
+  width: calc(var(--r) * 2.32);
+  height: calc(var(--r) * 2.32);
+  background: var(--sheet) var(--groove);
+}
+/* 녹은 유리를 그리는 캔버스. 화면의 위 끝에서 고리의 아래까지 */
+.boot .melt {
+  --r: calc(var(--vr) * var(--w) * var(--small));
+  position: absolute;
+  left: calc(50cqw - var(--r) * 3.6);
+  top: 0;
+  width: calc(var(--r) * 7.2);
+  height: calc(47cqh + var(--r) * 2.6);
+}
+/* 움직임 줄이기, 또는 캔버스를 못 쓰는 브라우저: 다 채워진 고리가 가만히 있다 */
+.boot.still .glass {
+  opacity: 1;
+}

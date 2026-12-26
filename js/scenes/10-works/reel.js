@@ -351,10 +351,11 @@
       document.addEventListener('visibilitychange', () => { if (visible) wake(); });
       canvas.addEventListener('webglcontextlost', () => root.classList.add('plain'));
       measure();                           // 길이부터 정해 두어야 아래 장면의 자리가 나중에 밀리지 않는다
-      await new Promise((close) => Site.stage.near(root, close));
+      const EARLY = 440;                 // 9번에 닿을 때 준비를 시작한다. 9번은 누르면 바로 넘어온다(화면 높이의 %)
+      await new Promise((close) => Site.stage.near(root, close, EARLY));
       if (!await start()) throw new Error('webgl2');
       await prepare(); wake();
-      Site.stage.far(root, release, () => prepare().catch(() => root.classList.add('plain')));
+      Site.stage.far(root, release, () => prepare().catch(() => root.classList.add('plain')), EARLY);
     } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); root.classList.add('plain'); }
   })();
 })();

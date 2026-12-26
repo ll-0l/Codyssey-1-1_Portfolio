@@ -7,6 +7,10 @@
   <meta name="description" content="만들고 싶은 게 넓어질 때마다, 만드는 법을 배워 온 신의령의 포트폴리오">
   <link rel="icon" href="images/profile-day.webp" type="image/webp">
   <link rel="preload" href="fonts/HakgyoansimMulgyeolB-a.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="images/boot/mold.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="preload" href="images/boot/melt.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="preload" href="images/01-welcome/shards.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="preload" href="images/01-welcome/cracks.webp" as="image" type="image/webp" fetchpriority="high">
 
   <!-- 공통: 글꼴 → 변수와 기본 → 공용 부품 → 장면 틀 -->
   <link rel="stylesheet" href="css/fonts.css">
@@ -43,10 +47,14 @@
   <link rel="stylesheet" href="css/features/music.css">
   <link rel="stylesheet" href="css/features/letters-sky.css">
   <link rel="stylesheet" href="css/magic.css">
+  <link rel="stylesheet" href="css/features/boot.css">
 
   <!-- 바탕 → 과제 필수 기능 → 장면 틀 → 장면 -->
-  <script src="js/features/core.js" defer></script>
-  <script src="js/features/theme.js" defer></script>
+  <script src="js/features/core.js" defer fetchpriority="high"></script>
+  <script src="js/features/theme.js" defer fetchpriority="high"></script>
+  <script src="js/features/boot-pour.js" defer fetchpriority="high"></script>
+  <script src="js/features/boot.js" defer fetchpriority="high"></script>
+  <script src="js/features/boot-watch.js" defer fetchpriority="high"></script>
   <script src="ui/js/ui.js" defer></script>
   <script src="ui/js/tag.js" defer></script>
   <script src="js/features/nav.js" defer></script>
@@ -70,12 +78,14 @@
   <script src="js/core/air.js" defer></script>
   <script src="js/scenes/01-welcome/scenes.js" defer></script>
   <script src="js/scenes/01-welcome/glass.js" defer></script>
+  <script src="js/scenes/01-welcome/pane.js" defer></script>
   <script src="js/scenes/01-welcome/shards.js" defer></script>
   <script src="js/scenes/01-welcome/camera.js" defer></script>
   <script src="js/scenes/01-welcome/hand.js" defer></script>
   <script src="js/scenes/01-welcome/cue.js" defer></script>
   <script src="js/scenes/01-welcome/light.js" defer></script>
   <script src="js/scenes/01-welcome/gleam.js" defer></script>
+  <script src="js/scenes/01-welcome/opening.js" defer></script>
   <script src="js/scenes/01-welcome/main.js" defer></script>
   <script src="js/scenes/01-welcome/press.js" defer></script>
   <script src="js/scenes/01-welcome/guide.js" defer></script>
@@ -145,6 +155,7 @@
   <script src="js/magic/main.js" defer></script>
 </head>
 <body>
+<div class="boot" data-boot role="status"><span class="sr">불러오는 중</span><i class="ground"></i><i class="ring mold"><i class="groove"></i></i><i class="ring"><i class="glass"></i></i><canvas class="melt" data-melt="images/boot/melt.webp" aria-hidden="true"></canvas></div>
 <a class="skip" href="#projects">작품으로 건너뛰기</a>
 
 <header class="site" data-nav>
@@ -176,7 +187,7 @@
         <div class="view">
           <picture class="day"><source media="(max-aspect-ratio: 20/39)" srcset="images/01-welcome/day-tall.webp"><source media="(max-aspect-ratio: 74/100)" srcset="images/01-welcome/day-short.webp"><img src="images/01-welcome/day.webp" alt="종이 위에 반달 모양 획과 보라, 주황 유리 고리로 쓴 이름 의령" width="2560" height="1600" fetchpriority="high"></picture>
           <picture class="night"><source media="(max-aspect-ratio: 20/39)" srcset="images/01-welcome/night-tall.webp"><source media="(max-aspect-ratio: 74/100)" srcset="images/01-welcome/night-short.webp"><img src="images/01-welcome/night.webp" alt="밤의 종이 위에서 유리 고리가 빛나는 이름 의령" width="2560" height="1600" loading="lazy"></picture>
-          <canvas aria-hidden="true"></canvas>
+          <canvas aria-hidden="true" data-mold="images/01-welcome/shards.webp" data-cracks="images/01-welcome/cracks.webp"></canvas>
           <button class="cover" type="button" aria-label="이름 의령을 덮은 유리 조각" aria-pressed="false" hidden></button>
           <button id="one-press" type="button" aria-label="이름의 보라 유리 ㅇ. 누르면 그 안의 세계로 들어가요."></button>
         </div>
@@ -395,6 +406,11 @@
       <div id="end-deckT" class="end-deck" aria-hidden="true">
         <img class="end-axis" id="end-axA" src="images/12-ending/axis.webp" alt="왼쪽 릴을 돌리는 축" loading="lazy"><img class="end-axis" id="end-axB" src="images/12-ending/axis.webp" alt="오른쪽 릴을 돌리는 축" loading="lazy">
         <div id="end-door"><img class="day" src="images/12-ending/door-day.webp" alt="투명한 플레이어 문" loading="lazy"><img class="night" src="images/12-ending/door-night.webp" alt="투명한 플레이어 문" loading="lazy"></div>
+      </div>
+      <!-- 플레이어의 재생 단추와 정지 단추. 그림 위에 얹은 투명한 단추라 카세트가 들어간 뒤에만 눌린다 -->
+      <div id="end-keys" class="end-deck" role="group" aria-label="카세트플레이어" inert>
+        <button id="end-play" type="button" data-sound-key aria-label="노래 재생" aria-pressed="false"></button>
+        <button id="end-stop" type="button" data-sound-key aria-label="노래 정지"></button>
       </div>
       <i id="end-glow" aria-hidden="true"></i><i id="end-film" aria-hidden="true"></i>
     </div>

@@ -6,6 +6,7 @@
   const stage = scene?.querySelector('.stage');
   const cover = scene?.querySelector('.cover');
   if (!stage || !cover || !Site.stage) return;
+  const hello = scene.querySelector('.hello');
   const page = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
@@ -38,7 +39,12 @@
 
   const goal = () => {
     const [w, h] = [stage.clientWidth, stage.clientHeight];
-    if (mode === 'scroll') return { x: w / 2, y: h - parseFloat(getComputedStyle(box).paddingBottom) - disc.offsetHeight / 2 };
+    if (mode === 'scroll') {                       // 바닥에서 조금 띄우되, 작은 창에서는 인사말에 닿지 않을 만큼 내려간다
+      const r = disc.offsetHeight * parseFloat(getComputedStyle(box).getPropertyValue('--rest')) / 2;
+      const floor = h - parseFloat(getComputedStyle(box).paddingBottom) - disc.offsetHeight / 2;
+      const under = hello.offsetTop + hello.offsetHeight + r + 26;
+      return { x: w / 2, y: Math.max(floor, Math.min(under, h - r - 4)) };
+    }
     return hand ?? { x: w * HOME.x, y: h * HOME.y };
   };
   const put = () => { seat.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`; };

@@ -78,17 +78,19 @@
   min-width: 0;
 }
 html {
-  background: var(--rail);             /* 사파리는 막대 자리에 이 색을 비춘다. 없으면 body의 분홍이 띠로 보인다 */
+  background: var(--rail);             /* 사파리는 막대 자리에 html과 body의 바탕을 겹쳐 비춘다. 그래서 body에는 바탕을 두지 않고, 분홍 책상은 main에 둔다 */
   scrollbar-color: var(--rail-grip) var(--rail);
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 body {
   scrollbar-color: auto;                /* 안쪽 창의 막대는 물려받지 않는다 */
-  background: var(--desk);
   color: var(--ink);
   font: 500 16px/1.55 var(--font);
   word-break: keep-all;
+}
+main {
+  background: var(--desk);
 }
 ul,
 ol {

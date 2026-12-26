@@ -20,6 +20,7 @@
 
   let surface = null;
   let live = false;
+  let inside = false;                     // 장면이 다 들어와 있나
   let held = '';                          // 올려 둔 그림
   let whirl = 0;
   let turn = 0;
@@ -67,14 +68,20 @@
     return true;
   };
 
+  /* 들어오는 동안(이음 23)에는 컵이 작게 멀리 있어 자리가 맞지 않는다. 그동안은 얹지 않고, 이음 그림이 걷히는 만큼만 드러낸다 */
+  const FADE = 0.025;                     // 이음 그림이 장면 그림과 겹치는 만큼(film.js의 BLEND)
+  const seat = (now) => { inside = now.in === 1; canvas.style.opacity = Math.max(0, 1 - (1 - now.in) / FADE).toFixed(3); };
+  /* 나가는 이음 그림. 아직 받는 중이면 앞 장면이 그대로 보이므로, 지난 그림이 남아 있어도 쓰지 않는다 */
+  const reel = () => { const box = el.querySelector('.film'); return box && Number(box.style.opacity) > 0 ? box.firstElementChild : null; };
+
   const draw = (now) => {
     const art = kind();
-    const film = now.out > 0 ? el.querySelector('.film canvas') : null;
-    const at = Math.min(LAST + 1, now.out * 48);
+    const film = now.out > 0 ? reel() : null;
+    const at = film ? Math.min(LAST + 1, now.out * 48) : 0;
     const [x, y, w, h] = film ? MOVED[art] : CROP[art];
     const left = whirl * (1 - ease((at - 4) / (LAST - 4)));
     const moving = drops.some(([, , age, size]) => size > 0 && age < 2);
-    const shown = at <= LAST && now.out < 1 && (left > 0.002 || moving) && lift([x, y, w, h], film);
+    const shown = now.in > 1 - FADE && at <= LAST && now.out < 1 && (left > 0.002 || moving) && lift([x, y, w, h], film);
     canvas.hidden = !shown;
     if (!shown) return;
     const box = [view.offsetLeft + x * view.offsetWidth, view.offsetTop + y * view.offsetHeight, w * view.offsetWidth, h * view.offsetHeight];
@@ -105,7 +112,7 @@
       const angle = Math.atan2(p[1] * q[0] - p[0] * q[1], p[0] * q[0] + p[1] * q[1]) / (2 * Math.PI);
       lean = near(lean, Math.sign(angle), 0.08);
       if (Math.abs(lean) > 0.35) way = Math.sign(lean);
-      if (far < 0.95 && long > 0.02 && rest > 0.09) drop(p[0], p[1], Math.min(1, long * 5) * (1 - 0.7 * whirl));
+      if (inside && far < 0.95 && long > 0.02 && rest > 0.09) drop(p[0], p[1], Math.min(1, long * 5) * (1 - 0.7 * whirl));
       return Math.max(Math.abs(angle), Math.min(0.12, long / 9));
     },
     paint(far, dt, speed, { idle, rub, told, now }) {
@@ -121,6 +128,8 @@
       draw(now);
     }
   });
+
+  Site.stage.add(el, seat);              // 스크롤과 같은 때에 바로 감춘다
 
   Site.stage.near(el, async () => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

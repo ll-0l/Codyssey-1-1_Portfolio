@@ -18,13 +18,14 @@ Site.ending.MAIL = (() => {
     box.style.left = `${Math.min(ROOM.clientWidth - box.offsetWidth - 24, x + k * 67 + 56)}px`;
     box.style.top = `${Math.max(16, (ROOM.clientHeight - box.offsetHeight) / 2)}px`;
   };
-  const open = () => {
+  /* 방문자가 다른 장면으로 떠난 뒤라면 빈칸을 잡지 않는다. 잡으면 화면이 이리로 끌려온다 */
+  const open = (near = true) => {
     /* 창 위의 세 줄은 방문자가 고른 카세트의 색 */
     [MAKE.st.tape, MAKE.st.reel, MAKE.st.label].forEach((color, i) => box.style.setProperty(`--m${i + 1}`, PALETTE.hex(color)));
     box.hidden = false;
     $('write').hidden = true;
     place();
-    if (matchMedia('(hover: hover)').matches) form.elements.namedItem('name').focus({ preventScroll: true });
+    if (near && matchMedia('(hover: hover)').matches) form.elements.namedItem('name').focus({ preventScroll: true });
   };
   const close = () => {
     box.hidden = true;

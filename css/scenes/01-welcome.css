@@ -232,6 +232,12 @@
     --hello: 153.8;
   }
 }
+/* 폭이 넓은 세로 화면(태블릿): 인사 아래에 scroll 동그라미가 앉을 자리를 남긴다 */
+@media (min-width: 768px) and (max-aspect-ratio: 74/100) {
+  .hello {
+    top: min(120cqw, 100cqh - 9.72cqw - 132px);
+  }
+}
 /* 세로로 선 태블릿: 그림을 가운데 두고 위아래를 종이색으로 푼다 */
 @media (min-aspect-ratio: 74/100) and (max-aspect-ratio: 6/5) {
   #hero .view {
@@ -284,18 +290,30 @@
   mix-blend-mode: normal;
   background: linear-gradient(200deg, rgba(74, 56, 130, .26), rgba(110, 92, 165, .13) 60%, rgba(150, 132, 190, .08));
   box-shadow: inset 0 9px 12px -3px rgba(62, 45, 115, .42), inset 4px 3px 9px -2px rgba(62, 45, 115, .26), inset 3px -5px 6px -2px rgba(255, 250, 238, .75), -2px 3px 3px rgba(255, 251, 242, .8);
-  text-shadow: -.5px 1px .5px rgba(255, 252, 244, .7);
-  font-weight: 700;
+  color: #4b447e;                                   /* 인사말보다 한 걸음 물러난 색과 굵기 */
+  text-shadow: -.5px 1px .5px rgba(255, 252, 244, .5);
+  font-weight: 600;
+}
+/* 밤: 등불이 왼쪽 아래에 있어서 아래쪽 턱이 그늘지고 위쪽 벽에 금빛이 닿는다 */
+[data-theme="dark"] .half-moon {
+  isolation: isolate;
+  mix-blend-mode: normal;
+  background: linear-gradient(20deg, rgba(9, 6, 48, .50), rgba(16, 12, 66, .34) 55%, rgba(52, 40, 110, .22));
+  box-shadow: inset 0 -9px 13px -3px rgba(4, 2, 32, .72), inset 5px -3px 9px -2px rgba(4, 2, 32, .48), inset 1.5px 2px 2px -.5px rgba(255, 190, 112, .72), inset 5px 7px 10px -4px rgba(255, 176, 98, .34), -1px -1.5px 2px rgba(255, 204, 140, .34);
+  color: #d9bf9f;
+  text-shadow: .5px -1px .5px rgba(6, 3, 38, .75);
+  font-weight: 600;
 }
 
-/* ---------- 길잡이(js/scenes/01-welcome/guide.js): 유리 테를 두른 솜 동그라미. click이었다가 아래로 내려가 scroll이 된다 ---------- */
+/* ---------- 길잡이(js/scenes/01-welcome/guide.js): 솜으로 뜬 둥근 종이에 보라 유리 고리가 눌려 앉은 동그라미(ㅇ). click이었다가 아래로 내려가 scroll이 된다 ---------- */
 #hero .guide {
-  --d: clamp(68px, 5.4vw, 88px);
-  --puff: radial-gradient(circle at 70% 24%, #fffaf0 0, #f6ebe4 38%, #ded2e6 100%);
-  --edge: conic-gradient(from 35deg, #fffdf6, #cfc3f3 12%, #8f7fd8 24%, #efe6ff 36%, #ffd9c4 47%, #b9a5ee 58%, #7c6bcd 70%, #dfe9ff 82%, #fffdf6);
-  --fall: -5px 9px 14px -2px rgba(66, 42, 128, .42), -1px 3px 4px rgba(66, 42, 128, .30);
+  --d: clamp(80px, 6vw, 100px);
+  --rest: .84;                                     /* scroll일 때의 크기 */
+  --face: url("../../images/01-welcome/guide-day.webp");
+  --fall: drop-shadow(-3px 5px 5px rgba(66, 42, 128, .30)) drop-shadow(-1px 1px 1.5px rgba(66, 42, 128, .32));
   --ink: #2a2263;
-  --lip: rgba(255, 252, 244, .9);
+  --lip: rgba(255, 255, 252, .95);
+  --dip: rgba(20, 10, 70, .35);
   position: absolute;
   z-index: 3;
   inset: 0;
@@ -303,11 +321,10 @@
   pointer-events: none;
 }
 [data-theme="dark"] #hero .guide {
-  --puff: radial-gradient(circle at 26% 78%, #ffdba8 0, #e9b27c 34%, #a878a6 100%);
-  --edge: conic-gradient(from 215deg, #fff0cf, #c89ae0 14%, #6a57c4 28%, #ffd7a0 42%, #ff9f78 52%, #8f6fe0 66%, #4b3fa6 80%, #fff0cf);
-  --fall: 0 0 26px 2px rgba(255, 190, 120, .34), 5px -5px 12px rgba(10, 8, 50, .5);
+  --face: url("../../images/01-welcome/guide-night.webp");
+  --fall: drop-shadow(5px -4px 5px rgba(8, 6, 46, .42)) drop-shadow(0 0 12px rgba(255, 190, 120, .26));
   --ink: #221a56;
-  --lip: rgba(255, 238, 205, .55);
+  --lip: rgba(255, 244, 220, .75);
 }
 .guide-seat {
   position: absolute;
@@ -327,32 +344,21 @@
   border-radius: 50%;
   background: none;
   color: var(--ink);
-  font: 600 calc(var(--d) * .22)/1 var(--font);
+  font: 700 calc(var(--d) * .195)/1 var(--font);
   letter-spacing: .01em;
-  text-shadow: -.5px 1px 0 var(--lip);
+  text-shadow: -.4px .9px .8px var(--lip), .2px -.4px .6px var(--dip);
   opacity: 0;
   scale: .5;
   transition: opacity .35s, scale .6s cubic-bezier(.2, 1.5, .4, 1);
 }
-/* 솜 몸통 */
+/* 3D로 구운 솜 종이와 유리 고리 */
 .guide-disc::before {
-  content: "";
-  position: absolute;
-  z-index: -2;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--puff);
-  box-shadow: var(--fall), inset -3px 5px 7px -2px rgba(255, 255, 255, .8), inset 4px -7px 11px -3px rgba(96, 70, 160, .34);
-}
-/* 유리 테 */
-.guide-disc::after {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, transparent 88%, rgba(60, 40, 130, .45) 90%, rgba(255, 255, 255, .5) 93%, transparent 97%, rgba(70, 48, 140, .45) 100%), var(--edge);
-  mask: radial-gradient(closest-side, transparent 85%, #000 87%);
+  background: var(--face) center / contain no-repeat;
+  filter: var(--fall);
 }
 .guide-disc > span {
   grid-area: 1/1;
@@ -394,7 +400,10 @@
 .guide.on .guide-disc[data-word="scroll"] {
   pointer-events: auto;
   cursor: pointer;
-  scale: .88;
+  scale: var(--rest);
+}
+@media (max-height: 640px) {
+  #hero .guide { --rest: .66; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .guide:not(.held) .guide-disc {

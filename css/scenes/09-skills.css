@@ -19,6 +19,10 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* 역량이 맺힌 뒤에는 누르면 다음 장면으로 넘어간다 */
+#nine-stage.met {
+  cursor: pointer;
+}
 #nine-paper {
   position: absolute;
   inset: 0;

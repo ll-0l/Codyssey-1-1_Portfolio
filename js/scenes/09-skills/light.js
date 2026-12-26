@@ -139,15 +139,20 @@
       quad = mesh(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); net = grid(small ? 180 : 240);
       tex = { shapes: shapes(), words: words() }; thick = target(HN); cast = target(CN, true);
     }
-    /* "Ryeong's Skills"를 흑백 그림으로 한 번 그려 두고, 흐린 단계까지 만들어 그림자처럼 쓴다 */
+    /* "Ryeong's Skills"를 흑백 그림으로 한 번 그려 두고, 흐린 단계까지 만들어 그림자처럼 쓴다.
+       글꼴 이름을 못 읽으면 캔버스가 말없이 10px로 그려 글씨가 콩알만 해진다. 그래서 늘 128px 글꼴을 먼저 정해 두고, 잰 너비가 모자라면 그만큼 키운다 */
     function words() {
-      const t = g.createTexture(), c = document.createElement('canvas'), x = c.getContext('2d'), F = 128, font = `700 ${F}px ${Site.font}`;
+      const t = g.createTexture(), F = 128;
       const paint = () => {
-        x.font = font; if ('letterSpacing' in x) x.letterSpacing = '-1px'; c.width = Math.ceil(x.measureText(WORD).width) + 96; c.height = 224; x.font = font; if ('letterSpacing' in x) x.letterSpacing = '-1px';
-        x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.fillText(WORD, 48, 112 + F * .30); wide = c.width / F; tall = c.height / F;
+        const font = `700 ${F}px ${getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'sans-serif'}`;
+        const pen = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.font = `700 ${F}px sans-serif`; x.font = font; return x; };
+        const drawn = pen(1, 1).measureText(WORD).width, grow = drawn > F * 5 ? 1 : F * 7.3 / drawn, x = pen(Math.ceil(drawn * grow) + 96, 224), c = x.canvas;
+        x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.translate(48, 112 + F * .30); x.scale(grow, grow); x.fillText(WORD, 0, 0); wide = c.width / F; tall = c.height / F;
         g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c); clampTex(g.TEXTURE_2D); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+        return font;
       };
-      paint(); document.fonts.load(font, WORD).then(paint).catch(() => {}); return t;
+      const again = () => document.fonts.load(paint(), WORD).then(paint).catch(() => {});
+      again(); if (document.readyState !== 'complete') addEventListener('load', again, { once: true }); return t;
     }
     async function picture(src) {
       const i = await Site.picture(src); await Site.turn(); const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
