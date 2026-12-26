@@ -199,7 +199,7 @@ Site.ending.FLIP = (() => {
   const on = () => page.classList.contains('flips');
   const step = (now) => {
     if (!on()) return;
-    t = now.in > 0.997 ? 1 : clamp(now.in);   // 화면 높이가 소수라 끝에 닿아도 1에 조금 못 미칠 때가 있다
+    t = now.in > 0.997 ? 1 : now.in < 0.003 ? 0 : now.in;   // 화면 높이가 소수라 양쪽 끝에 서도 0과 1에서 조금 어긋날 때가 있다
     const turning = t > 0 && t < 1;
     room.classList.toggle('later', t <= 0);
     room.classList.toggle('turning', turning);
