@@ -25,7 +25,7 @@ Site.ending.MAIL = (() => {
     box.hidden = false;
     $('write').hidden = true;
     place();
-    if (near && matchMedia('(hover: hover)').matches) form.elements.namedItem('name').focus({ preventScroll: true });
+    if (near && matchMedia('(hover: hover) and (pointer: fine)').matches) form.elements.namedItem('name').focus({ preventScroll: true });
   };
   const close = () => {
     box.hidden = true;

@@ -207,6 +207,7 @@
     if (!drag.on) {
       if (Math.max(Math.abs(moved), Math.abs(x - drag.x)) < 3) return;
       const away = moved > 0 && from > seats.at(-1) - 3;   // 11번에서 아래로 가는 것은 12번의 일이라 브라우저에 맡긴다
+      if (Site.pause.on) return;           // 옆 장면에서 막 와서 붙잡혀 있다(js/core/pause.js)
       if (away || Math.abs(x - drag.x) > Math.abs(moved) || e.touches.length > 1 || !e.cancelable) { drag = null; return; }
       drag.on = true; page.classList.add('swiping');
     }

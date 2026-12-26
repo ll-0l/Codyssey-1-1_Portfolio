@@ -315,6 +315,9 @@
   z-index: 1;
   filter: drop-shadow(0 calc(var(--k) * 2.4) calc(var(--k) * 2.6) var(--sh));
 }
+#end-axes {
+  z-index: 1;
+}
 #end-deckT {
   z-index: 3;
 }
@@ -368,7 +371,7 @@
 #end-keys[inert] button {
   pointer-events: none;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   #end-keys button:hover {
     background-color: rgba(255, 252, 240, 0.28);
   }
@@ -591,7 +594,7 @@
   outline-color: var(--ui-focus);
   outline-offset: -3px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   #end-kinds button:hover {
     background: var(--chk);
   }

@@ -105,6 +105,7 @@
         idle = now.in === 1 && !mine ? idle + dt : 0;
         if (idle > ALONE && !done && !back) alone = true;
         el.classList.toggle('touched', far > 0.01);
+        el.classList.toggle('handled', at.down || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다
         paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, at, told: done ? told : 0, now });
         if (done && told > READ && extra > more) go();
         if (far !== before) Site.stage.redraw();

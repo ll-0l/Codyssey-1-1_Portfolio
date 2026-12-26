@@ -119,6 +119,7 @@
       const area = show && canvas.getBoundingClientRect();
       light.lead(area?.width ? [(show[0] - area.left) / area.width, (show[1] - area.top) / area.height] : null, 1, 24);
       light.plain(scene.reply?.busy?.(scene.now) ?? false);
+      light.loose(scene.reply?.loose?.() ?? false);
       light.halo(scene.reply?.halo?.(canvas.getBoundingClientRect()) ?? []);
       scene.reply?.play?.(light, dt, canvas.getBoundingClientRect());
     }

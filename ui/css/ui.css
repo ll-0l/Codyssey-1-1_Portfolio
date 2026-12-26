@@ -72,7 +72,7 @@
 .ui-name::after{background-image:var(--ui-n-name);opacity:var(--ui-night)}
 .ui-name>span{position:absolute;inset:min(0px,calc((var(--t)*42 - 48px)/2)) 0;border-radius:99px;overflow:hidden;color:transparent;font:400 10px/48px sans-serif;text-align:center;white-space:nowrap}
 .ui-name:active::before,.ui-name:active::after{transform:scale(.98)}
-@media(hover:hover){.ui-name:hover::before,.ui-name:hover::after{filter:brightness(1.05)}}
+@media(hover:hover) and (pointer:fine){.ui-name:hover::before,.ui-name:hover::after{filter:brightness(1.05)}}
 
 /* ---------- 첫째, 둘째 버튼 ----------
    <button class="ui-btn first" type="button"><i class="ui-icon i-download" aria-hidden="true"></i>Download</button> */
@@ -83,7 +83,7 @@
 .ui-btn.small{--h:44px;--pd:var(--ui-d-small);--pn:var(--ui-n-small);--cd:var(--ui-dc-small);--cn:var(--ui-nc-small);--cut:107 150;--cap:35.67px 50px;font:800 15px/24px var(--font,"NanumSquareRound",system-ui,sans-serif);letter-spacing:0;min-width:0;gap:7px;padding:0 20px;--icon:19px}
 .ui-btn.small.first{--pd:var(--ui-d-small1);--pn:var(--ui-n-small1);--cd:var(--ui-dc-small1);--cn:var(--ui-nc-small1)}
 .ui-btn.wide{display:flex;width:100%}
-@media(hover:hover){.ui-btn:hover{transform:translateY(-1px)}:is(.ui-btn,.ui-round,.ui-chip):hover::before,:is(.ui-btn,.ui-round,.ui-chip):hover::after{filter:brightness(1.05)}}
+@media(hover:hover) and (pointer:fine){.ui-btn:hover{transform:translateY(-1px)}:is(.ui-btn,.ui-round,.ui-chip):hover::before,:is(.ui-btn,.ui-round,.ui-chip):hover::after{filter:brightness(1.05)}}
 .ui-btn:active{transform:translateY(1px) scale(.985);transition-duration:.12s}
 :is(.ui-btn,.ui-round,.ui-chip):active::before,:is(.ui-btn,.ui-round,.ui-chip):active::after{filter:brightness(.95)}
 
@@ -91,7 +91,7 @@
    <button class="ui-round" type="button" aria-label="다음"><i class="ui-icon i-right" aria-hidden="true"></i></button> */
 .ui-round{--d:56px;--icon:calc(var(--d)*.43);--pd:var(--ui-d-round);--pn:var(--ui-n-round);--cd:var(--ui-dc-round);--cn:var(--ui-nc-round);--cut:125;--cap:41.67px;--pad:14px;display:inline-grid;place-items:center;flex:none;width:var(--d);height:var(--d);border-radius:50%;color:var(--ui-ink);transition:transform .25s var(--ui-ease)}
 .ui-round.small{--d:44px;--pd:var(--ui-d-rounds);--pn:var(--ui-n-rounds);--cd:var(--ui-dc-rounds);--cn:var(--ui-nc-rounds);--cut:107;--cap:35.67px}.ui-round.large{--d:64px;--pd:var(--ui-d-roundl);--pn:var(--ui-n-roundl);--cd:var(--ui-dc-roundl);--cn:var(--ui-nc-roundl);--cut:137;--cap:45.67px}
-@media(hover:hover){.ui-round:hover{transform:translateY(-1px)}}
+@media(hover:hover) and (pointer:fine){.ui-round:hover{transform:translateY(-1px)}}
 .ui-round:active{transform:scale(.96)}
 
 /* 메뉴를 열고 닫는 단추: 반달 두 개가 돌아 X가 된다
@@ -121,7 +121,7 @@
 .ui-pills.soft{--seg:36px;padding:4px;--pd:var(--ui-d-small);--pn:var(--ui-n-small);--cd:var(--ui-dc-small);--cn:var(--ui-nc-small);--cut:107 150;--cap:35.67px 50px}
 .ui-pills.soft button{font-size:14px}.ui-pills.soft .ui-sun{top:4px}
 .ui-pills.soft button::after{content:"";position:absolute;inset:-4px 0}
-@media(hover:hover){.ui-pills :is(button,a):not([aria-pressed="true"],[aria-current]):hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}}
+@media(hover:hover) and (pointer:fine){.ui-pills :is(button,a):not([aria-pressed="true"],[aria-current]):hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}}
 
 /* 하나씩 떨어진 작은 알약: <button class="ui-chip" type="button" aria-pressed="false">믹스</button> */
 .ui-chip{--h:40px;--pd:var(--ui-d-small);--pn:var(--ui-n-small);--cd:var(--ui-dc-small);--cn:var(--ui-nc-small);--cut:107 113;--cap:32.42px 34.24px;--pad:12.73px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:56px;min-height:var(--h);padding:0 14px;border-radius:99px;font-weight:600;font-size:15px;line-height:20px;color:var(--ui-ink);text-shadow:var(--ui-lip);transition:transform .2s var(--ui-ease),color .4s}
@@ -140,11 +140,11 @@
 .ui-bead::before{content:"";position:absolute;inset:calc(var(--b)*-.318);background:var(--ui-bead) center/100%;mix-blend-mode:multiply;pointer-events:none}
 .ui-bead::after{content:"";position:absolute;inset:-5px;border-radius:50%;box-shadow:inset 0 0 0 2.5px transparent;transition:box-shadow .2s}
 .ui-bead[aria-pressed="true"]::after{box-shadow:inset 0 0 0 2.5px var(--ui-text)}
-@media(hover:hover){.ui-bead:hover{transform:scale(1.08)}}
+@media(hover:hover) and (pointer:fine){.ui-bead:hover{transform:scale(1.08)}}
 
 /* 셋째: 글자만. <button class="ui-link" type="button">주소 복사</button> */
 .ui-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-weight:600;font-size:15px;line-height:20px;--icon:17px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px;border-radius:6px}
-@media(hover:hover){.ui-link:hover{text-decoration-thickness:3px}}
+@media(hover:hover) and (pointer:fine){.ui-link:hover{text-decoration-thickness:3px}}
 
 /* 넓은 천: <div class="ui-print">…</div> 안의 글자와 아이콘은 버튼처럼 천에 눌러 찍힌다. 메뉴판이나 카드의 바탕으로 쓴다 */
 .ui-print{position:relative;isolation:isolate;color:var(--ui-ink);text-shadow:var(--ui-lip)}

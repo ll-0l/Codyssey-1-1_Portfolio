@@ -42,7 +42,7 @@
     const blank = tools.skin(gl, new ImageData(1, 1));
 
     /* plain: 그림 없이 빛만, spec: 장면의 값, kit: 올려 둔 그림, box: 그림 상자가 화면의 어디에 있는지(0~1) */
-    const me = { spec: PLAIN, kit: null, plain: true, box: [0, 0, 1, 1], at: [0, 0, -6.8], pull: [0, 0, 0], hand: null, told: -9, way: null, quick: 9, t: 0, wake: 0, bloom: 0, open: 0, tap: 0, near: 0, dark: false, halo: [], stir: [0, 0], size: 1, show: 0, fine: 1, slow: 0.016 };
+    const me = { spec: PLAIN, kit: null, plain: true, box: [0, 0, 1, 1], at: [0, 0, -6.8], pull: [0, 0, 0], hand: null, told: -9, way: null, quick: 9, t: 0, wake: 0, bloom: 0, open: 0, tap: 0, near: 0, dark: false, halo: [], stir: [0, 0], size: 1, show: 0, loose: 0, fine: 1, slow: 0.016 };
 
     /* ---------- 화면(0~1) ↔ 그림(0~1) ↔ 공간 ---------- */
     const fit = () => { const [x, y, w, h] = me.box; return [1 / w, 1 / h, (0.5 - x) / w, (0.5 - y) / h]; };
@@ -150,6 +150,7 @@
       gl.uniform3fv(at.C, ring.at);
       gl.uniform3fv(at.axis, ring.axis);
       Object.entries({ R: ring.r, wake: me.wake, bloom: me.bloom, open: Math.max(0.0001, me.open), t: me.t, size: spec.size * me.size, reach: spec.reach }).forEach(([name, value]) => gl.uniform1f(at[name], value));
+      gl.uniform1f(at.loose, me.loose);
       gl.uniform1i(at.kind, spec.kind);
       const halo = new Float32Array(8);
       me.halo.slice(0, 2).forEach((one, i) => halo.set(one, i * 4));
@@ -209,6 +210,7 @@
       fit(box) { me.box = box; },
       halo(list) { me.halo = list; },
       plain(on) { me.plain = on || !me.kit; },
+      loose(on) { me.loose = on ? 1 : 0; },   // 물건이 그림과 달라졌으면 ㅇ 안의 다른 시간만 남긴다
       dark(on) { me.dark = on; },
       hand(x, y) { me.hand = [x, y]; me.told = me.t; },
       free() { me.hand = null; },            // 손을 놓고 스스로 도는 길로 돌아간다

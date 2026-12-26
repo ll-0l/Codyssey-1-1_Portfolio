@@ -5,7 +5,8 @@
   --plastic: #cdbba8;
   --plastic-line: #8d7a72;
   /* 11번 그림과 같은 빛: 낮에는 왼쪽 위의 해가 오른쪽 아래로, 밤에는 왼쪽 앞의 등불이 오른쪽 위로 그림자를 떨어뜨린다 */
-  --rest: translate(4.4cqi,4.6cqi);
+  --cast-x: 4.4cqi;
+  --cast-y: 4.6cqi;
   --fall-x: 18px;
   --fall-y: 20px;
   --cast: rgba(92,34,74,.54);
@@ -23,7 +24,8 @@
   --tape-picture: url(../../images/features/tape-night.webp);
   --plastic: #8d7468;
   --plastic-line: #4b3740;
-  --rest: translate(4.2cqi,-2.8cqi);
+  --cast-x: 4.2cqi;
+  --cast-y: -2.8cqi;
   --fall-y: -12px;
   --cast: rgba(28,4,44,.72);
   --cast-soft: rgba(28,4,44,.42);
@@ -148,7 +150,14 @@
   --ui-lo: rgba(70,34,40,.34);
   color: var(--ui-first-ink);
 }
-@media (hover:hover) {
+.repo-home a:active .ui-round {
+  transform: translateY(-2px);
+}
+.repo-home a:active .ui-round::before,
+.repo-home a:active .ui-round::after {
+  filter: brightness(1.05);
+}
+@media (hover: hover) and (pointer: fine) {
   .repo-home a:hover .ui-round {
     transform: translateY(-2px);
   }
@@ -289,21 +298,28 @@
 .edge.low {
   transform: rotateX(-90deg) translateZ(31.5cqi);
 }
+/* 카세트의 그림자. filter: blur로 번지게 하면 뒤집히는 동안 매 장면 다시 번져 휴대폰에서 깜빡인다.
+   그래서 box-shadow로 한 번만 칠해 둔 층을 움직인다. 그림자만 남도록 네모는 왼쪽 바깥(--off)에 두고, 넘친 것은 상자가 자른다 */
 .cast {
+  --soft-edge: 56px;
+  --off: 150cqi;
   position: absolute;
-  inset: 1.5% 1% -1%;
-  border-radius: 4%/6%;
-  background: var(--cast);
-  filter: blur(6px);
-  transform: var(--rest);
+  inset: calc(1.5% - var(--soft-edge)) calc(1% - var(--soft-edge)) calc(-1% - var(--soft-edge));
+  overflow: hidden;
+  transform: translate(var(--cast-x),var(--cast-y));
+  will-change: transform, opacity;
 }
+.cast::before,
 .cast::after {
   content: "";
   position: absolute;
-  inset: 12px 0 -8px;
-  border-radius: inherit;
-  background: var(--cast);
-  filter: blur(16px);
+  inset: var(--soft-edge) calc(var(--soft-edge) + var(--off)) var(--soft-edge) calc(var(--soft-edge) - var(--off));
+  border-radius: 4%/6%;
+  box-shadow: var(--off) 0 12px var(--cast);
+}
+.cast::after {
+  margin: 12px 0 -8px;
+  box-shadow: var(--off) 0 34px var(--cast);
 }
 .turn {
   --d: 48px;
@@ -402,9 +418,15 @@
   background: var(--film);
   pointer-events: none;
 }
-.tape a.shell:hover {
+.tape a.shell:active {
   transform: translate(-4px,-9px);
   box-shadow: 0 1px 1px transparent, calc(var(--fall-x)*1.7) calc(var(--fall-y)*1.8) 26px var(--cast);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tape a.shell:hover {
+    transform: translate(-4px,-9px);
+    box-shadow: 0 1px 1px transparent, calc(var(--fall-x)*1.7) calc(var(--fall-y)*1.8) 26px var(--cast);
+  }
 }
 .hub {
   position: absolute;
@@ -449,10 +471,15 @@
 .hub.r img {
   top: -100%;
 }
-a.shell:hover .hub i:last-child,
+a.shell:active .hub i:last-child,
 a.shell:focus-visible .hub i:last-child,
 [data-state="loading"] .hub i:last-child {
   animation-play-state: running;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.shell:hover .hub i:last-child {
+    animation-play-state: running;
+  }
 }
 [data-state="loading"] .hub i:last-child {
   animation-duration: 1.7s;

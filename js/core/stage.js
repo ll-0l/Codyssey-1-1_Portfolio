@@ -72,6 +72,7 @@
       scene.art = null;
     });
     lines = marks();
+    if (calm.matches) Site.pause.none(); else Site.pause.map(scenes, rest);
     ask();
   };
 
@@ -194,9 +195,9 @@
     last = time;
     const far = scrollY - shown;
     shown = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? scrollY : shown + far * (1 - Math.exp(-gap * 13));
-    if (!calm.matches) shown = Site.pause.at(shown, scenes);          // 만질 틈과 문장이 나올 때까지 한 번씩 머문다
+    if (!calm.matches) shown = Site.pause.at(shown, scenes);          // 멈춰 있는 자리의 너머는 보여 주지 않는다
     update(shown);
-    frame = shown === scrollY && !Site.pause.on ? 0 : requestAnimationFrame(tick);
+    frame = shown === scrollY ? 0 : requestAnimationFrame(tick);
   };
   const ask = () => {
     if (frame) return;

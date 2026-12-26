@@ -72,6 +72,7 @@
   <script src="js/core/portal.js" defer></script>
   <script src="js/core/film.js" defer></script>
   <script src="js/core/ride.js" defer></script>
+  <script src="js/core/push.js" defer></script>
   <script src="js/core/pause.js" defer></script>
   <script src="js/core/place.js" defer></script>
   <script src="js/core/stage.js" defer></script>
@@ -330,14 +331,14 @@
             <canvas id="eight-cords" aria-hidden="true"></canvas>
             <div id="eight-plugs" role="group" aria-label="조명 전선"></div>
           </div>
+          <div class="about-me">
+            <span class="rings day" role="img" aria-label="구름 위에 나란히 놓인 보라 유리 ㅇ과 주황 유리 ㅇ"></span>
+            <span class="rings night" role="img" aria-label="밤의 구름 위, 전구 빛을 받는 보라 유리 ㅇ과 주황 유리 ㅇ"></span>
+            <p><b>신의령</b> <span lang="en">Shin Euiryeong</span></p>
+          </div>
           <canvas id="eight-fairies" aria-hidden="true"></canvas>
         </div>
         <h3 class="line"><span class="sub">있었으면 좋겠다 싶으면,</span> <span class="main">방법을 찾아서 만들어요.</span></h3>
-        <div class="words about-me">
-          <span class="rings day" role="img" aria-label="구름 위에 나란히 놓인 보라 유리 ㅇ과 주황 유리 ㅇ"></span>
-          <span class="rings night" role="img" aria-label="밤의 구름 위, 전구 빛을 받는 보라 유리 ㅇ과 주황 유리 ㅇ"></span>
-          <p><b>신의령</b> <span lang="en">Shin Euiryeong</span></p>
-        </div>
       </div>
     </article>
   </section>
@@ -388,11 +389,11 @@
     </article>
 
     <!-- 장면 11 카세트: GitHub 링크와, GitHub API로 불러오는 저장소 목록 -->
-    <article class="repo-desk" id="scene-11" data-scene="11" aria-label="GitHub 저장소"><div class="repos-area" data-reveal><div data-repos></div></div></article>
+    <article class="repo-desk" id="scene-11" data-scene="11" data-stay aria-label="GitHub 저장소"><div class="repos-area" data-reveal><div data-repos></div></div></article>
   </section>
 
   <!-- 5. Contact: 연락 (장면 12). 카세트를 꾸며 그림으로 가져가고, 플레이어에 넣으면 메일 창이 열린다 -->
-  <section id="contact" data-scene="12" data-step="make" data-nav-bare aria-labelledby="end-gift">
+  <section id="contact" data-scene="12" data-stay data-step="make" data-nav-bare aria-labelledby="end-gift">
     <div id="end-sky" aria-hidden="true">
       <img class="day" id="end-sun" src="images/12-ending/sun.webp" alt="구름 뒤에서 번지는 햇빛" loading="lazy">
       <img class="night" id="end-moon" src="images/12-ending/moon.webp" alt="구름 뒤에 뜬 금빛 달" loading="lazy">
@@ -407,9 +408,10 @@
         <div id="end-down"><img class="day" src="images/12-ending/down-day.webp" alt="눌린 재생 단추" loading="lazy"><img class="night" src="images/12-ending/down-night.webp" alt="눌린 재생 단추" loading="lazy"></div>
         <span id="end-count">000</span>
       </div>
+      <!-- 릴을 돌리는 축: 카세트의 투명한 덮개 아래로 비쳐 보인다 -->
+      <div id="end-axes" class="end-deck" aria-hidden="true"><img class="end-axis" id="end-axA" src="images/12-ending/axis.webp" alt="왼쪽 릴을 돌리는 축" loading="lazy"><img class="end-axis" id="end-axB" src="images/12-ending/axis.webp" alt="오른쪽 릴을 돌리는 축" loading="lazy"></div>
       <div id="end-tape"><div id="end-tilt"><div id="end-cv"></div><input id="end-who" type="text" maxlength="16" value="겨울밤 믹스" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="라벨에 쓸 문구"></div></div>
       <div id="end-deckT" class="end-deck" aria-hidden="true">
-        <img class="end-axis" id="end-axA" src="images/12-ending/axis.webp" alt="왼쪽 릴을 돌리는 축" loading="lazy"><img class="end-axis" id="end-axB" src="images/12-ending/axis.webp" alt="오른쪽 릴을 돌리는 축" loading="lazy">
         <div id="end-door"><img class="day" src="images/12-ending/door-day.webp" alt="투명한 플레이어 문" loading="lazy"><img class="night" src="images/12-ending/door-night.webp" alt="투명한 플레이어 문" loading="lazy"></div>
       </div>
       <!-- 플레이어의 재생 단추와 정지 단추. 그림 위에 얹은 투명한 단추라 카세트가 들어간 뒤에만 눌린다 -->

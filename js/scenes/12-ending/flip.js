@@ -228,7 +228,7 @@ Site.ending.FLIP = (() => {
     Site.stage.near(room, () => ['day', 'night'].forEach((time) => { new Image().src = `images/12-ending/flip-${innerWidth / innerHeight < 0.8 ? 'tall' : 'wide'}-${time}.webp`; }));
     Site.stage.add(room, step);
     /* 11번을 보는 동안 미리 한 장 찍어 두면 이음이 끊기지 않고 시작한다 */
-    const early = () => { if (on() && t <= 0 && !shot) snap(); };
+    const early = () => { if (on() && t < 1 && !shot) snap(); };   // 넘어가는 도중에 준비되면 그때라도 채운다
     new IntersectionObserver((seen) => { if (seen.at(-1).isIntersecting) Site.turn().then(early); }).observe(room);
     room.addEventListener('site:cassette', early);
     /* 키보드로 아직 오지 않은 12번의 단추에 닿으면 12번으로 간다 */

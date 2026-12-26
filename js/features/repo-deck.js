@@ -9,6 +9,16 @@
       <div class="face front"></div><div class="face back"></div>
     </div>`;
 
+  /* 뒤집히는 동안의 그림자. 카세트가 돈 각도만큼 좁아지고, 떠오른 만큼 빛의 반대쪽으로 멀어지며 조금 옅어진다.
+     가운데에서도 끊기지 않게 여러 장면으로 나눈다 */
+  const SHADOW = Array.from({ length: 13 }, (_, index) => {
+    const part = index / 12;
+    const lift = Math.sin(part * Math.PI);
+    const far = 1 + 0.7 * lift;
+    const wide = 0.34 + 0.66 * Math.abs(Math.cos(part * Math.PI));
+    return { transform: `translate(calc(var(--cast-x)*${far.toFixed(3)}),calc(var(--cast-y)*${far.toFixed(3)})) scaleX(${wide.toFixed(3)})`, opacity: 1 - 0.22 * lift };
+  });
+
   const mount = (root, liner) => {
     const { shell, words } = Site.repoCard;
     root.innerHTML = BODY;
@@ -47,7 +57,7 @@
       const wind = { duration: 1900, easing: 'cubic-bezier(.2,.5,.15,1)' };
       moving = [
         box.animate([pose(from, 0, 0), pose((from + to) / 2, 9, -9), pose(to, 0, 0)], time),
-        cast.animate([{ transform: 'var(--rest)' }, { transform: 'translate(4cqi,8cqi) scaleX(.24)', opacity: 0.5 }, { transform: 'var(--rest)' }], time),
+        cast.animate(SHADOW, time),
         ...[...root.querySelectorAll('.hub i:last-child')].map((reel) => reel.animate([{ '--spin': '0deg' }, { '--spin': `${way * -900}deg` }], wind))
       ];
     };

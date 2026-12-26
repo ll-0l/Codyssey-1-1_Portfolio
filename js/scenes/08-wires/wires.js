@@ -4,7 +4,7 @@
   const { Rope } = Site.eight;
   const NAMES = {o: '주황', y: '노랑', p: '분홍', v: '보라'};
   const ease = (t) => 1 - (1 - t) ** 3, mixTo = (a, b, k) => a + (b - a) * k, part = (k, f) => 1 - (1 - k) ** f;   // part: 60분의 1초에 k만큼 가던 것을 지난 시간 f에 맞춘 값
-  const FIRST = 'first', ALL = 'all';
+  const FIRST = 'first', ALL = 'all', HANG = .1;   // HANG: 꽂힌 전선이 처지는 힘. 8에서 9로 넘어가는 그림의 전선과 맞춘 값
   const calm = Site.isCalm();
 
   class Wires extends EventTarget {
@@ -34,6 +34,7 @@
         const w = {color, i, hole, ring: pt(place.rings[i]), home, x: home.x, y: home.y, angle: old?.at ? 0 : start[6] ?? 0, rest: old?.at ? undefined : start[6], moved: Boolean(old?.at), in: how === ALL || (old ? old.in : color === place.ready), glow: 0, grab: 0, seat: 0, length: start[2], curlFree: start[3], z: i};
         if (w.in) { w.x = hole.x; w.y = hole.y; w.seat = 1; w.angle = 0; }
         w.rope = new Rope(from, dir, this.tail(w), this.tailDir(w), w.in ? this.neat(w, from) : this.free(w, from), place.thick * 5, place.thick * 1.1, w.in ? this.bow(w, from, place.thick * 3) : start[7]); w.rope.turns = start[4]; w.rope.phase = start[5]; w.rope.curl = w.in ? 0 : w.curlFree; w.rope.length = w.in ? this.neat(w, from) : this.free(w, from);
+        if (w.in) w.rope.calm(HANG);
         return w;
       });
       this.sync();
@@ -156,11 +157,13 @@
       const neat = w.in || (w.fly && now - w.fly.t0 > w.fly.ms * .4);
       w.rope.length += ((neat ? this.neat(w, w.rope.from) : this.free(w)) - w.rope.length) * part(neat ? .10 : .06, f); w.rope.curl += ((neat ? 0 : held || led ? w.curlFree * .55 : w.curlFree) - w.rope.curl) * part(.07, f);
       if (w.knock) { w.knock *= .86 ** f; if (w.knock < .02) w.knock = 0; }
-      if (w.in) w.rope.lean(this.bow(w, w.rope.from), f);
-      w.rope.step(this.tail(w), this.tailDir(w), w.in ? .10 : .06, f);
+      if (w.in) this.hang(w, f); else w.rope.step(this.tail(w), this.tailDir(w), .06, f);
       const g = w.in ? 1 : held || w.over ? .75 : w.pulse ? w.pulse * .7 : 0; w.glow += (g - w.glow) * part(.14, f); w.flash = (w.flash || 0) * .94 ** f;
       w.grab += ((held || w.over ? 1 : 0) - w.grab) * part(.2, f);
     }
+
+    // 꽂힌 전선은 60분의 1초씩 끊어 움직인다. 처지는 만큼이 한 번에 가는 시간에 따라 달라서, 그러지 않으면 화면이 1초에 그리는 장 수마다 다른 모양으로 멈춘다
+    hang(w, f) { for (w.due = (w.due ?? 0) + f; w.due >= 1; w.due -= 1) { w.rope.lean(this.bow(w, w.rope.from), 1); w.rope.step(this.tail(w), this.tailDir(w), HANG); } }
 
     draw(now) {
       const c = this.cords, {place} = this, step = place.tile / 21, lit = this.drawn = this.lit, beam = this.beam; c.clear();

@@ -32,9 +32,10 @@
       if (now - stay.moved > QUIET || now - stay.start > LONG) stop();
     };
     const arrive = () => {
-      const { to } = trip;
+      const { to, from } = trip;
       const now = performance.now();
       stop();
+      Site.pause.arrive(to, Math.sign(to - from));
       if (!touched) return;
       page.classList.add('riding');
       stay = { to, start: now, moved: now };

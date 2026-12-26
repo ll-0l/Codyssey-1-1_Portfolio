@@ -18,6 +18,7 @@ in vec2 v; out vec4 o;
 uniform sampler2D here, other, fine, trace;     // 지금 시간의 그림, ㅇ 안의 다른 시간의 그림, 촘촘한 거리, 깨어나는 자리(빨강: 어디, 초록: 언제)
 uniform vec4 fit; uniform vec2 px;
 uniform vec3 L, C, axis; uniform float R, wake, bloom, open, t, size, reach, dark, show;
+uniform float loose;                               // 1이면 물건이 그림과 달라진 때(만져서 자란 뒤). ㅇ 안의 다른 시간만 남기고, 바깥에는 그림을 덮지 않는다
 uniform int kind; uniform vec4 eyes[2]; uniform vec2 stir;   // eyes: 그림 없는 장면의 ㅇ(x, y, 반지름, 방식) stir: 깨어난 만큼
 ${space}
 /* 촘촘한 거리: 두 칸에 나눠 담은 값을 둘레 네 점에서 읽어 고르게 잇는다 */
@@ -44,16 +45,15 @@ void main(){
   /* ㅇ: 안에서는 다른 시간이 흐른다 */
   float edge = open * (1. + .035 * sin(a * 3. + t * .9) + .022 * sin(a * 5. - t * 1.3));
   float grain = (noise(v * px / 2.2) - .5) * .006;
-  float noon = kind == 0 ? 1. - dark : 0.;             // 첫 화면의 낮: 밝은 종이 위라 가장자리는 알갱이 없이 무르게, 속은 해 질 녘 빛으로
-  float inside = 1. - smoothstep(edge * mix(.90, .74, noon), edge * 1.02 + .002, far + grain * (1. - noon));
+  float noon = kind == 0 ? 1. - dark : 0.;             // 첫 화면의 낮: 밝은 종이 위라 가장자리만 알갱이 없이 무르게. 속은 다른 장면처럼 밤 그대로
+  float inside = 1. - smoothstep(edge * mix(.90, .82, noon), edge * 1.02 + .002, far + grain * (1. - noon));
   float rim = exp(-pow((far - edge * .97) / (.010 + .035 * open), 2.)) * step(.004, open);
   vec2 lens = q - to / px * min(px.x, px.y) * fit.xy * .10 * smoothstep(edge * .55, edge, far) * inside;
   vec3 then = texture(other, lens).rgb;
-  then = mix(then, texture(here, lens).rgb * vec3(.60, .60, .92) + vec3(.05, .02, .06), .58 * noon);
   vec3 D = mix(base, then, inside);
 
   /* 겉면에 내려앉는 빛 */
-  float land = step(.02, d) * show;
+  float land = step(.02, d) * show * mix(1., inside, loose);
   vec3 warm = vec3(1., .66, .30), violet = vec3(.52, .30, 1.), pink = vec3(1., .38, .50);
   vec3 light = vec3(0.), drawn = vec3(0.);
   if (land > 0.) {
@@ -101,7 +101,7 @@ void main(){
       else drawn = mix(vec3(1., .62, .20), vec3(1., .80, .42), k.g) * k.r * (on * .72 * wake + 1.3 * exp(-pow((bloom * 1.06 - k.g) / .05, 2.))) * smoothstep(0., .06, bloom);   // 파란 선은 곱해서는 밝아지지 않아 금빛으로 물들인다
     }
   }
-  float gain = mix(mix(.34, .75, dark), mix(1.05, .42, dark), inside);   // 낮에는 여리게, 밤에는 또렷하게
+  float gain = mix(mix(.34, .75, dark), mix(mix(1.05, .62, noon), .42, dark), inside);   // 낮에는 여리게, 밤에는 또렷하게
   vec3 b2 = lin(D); float lit = max(b2.r, max(b2.g, b2.b)), most = max(light.r, max(light.g, light.b)) * gain;
   light *= gain * mix(1., .34, smoothstep(.35, .80, lit)) / (1. + most * .30);   // 이미 밝은 곳은 조금만 밝혀 하얗게 뭉개지지 않게
   vec3 sum = lin(D) * (1. + light) + light * light * .008;
@@ -121,7 +121,7 @@ void main(){
   vec3 prism = exp(-pow((k - vec3(.985, .965, .945)) / vec3(.030, .030, .034), vec3(2.))) * vec3(1., .82, .95);
   D = mix(D, 1. - (1. - D) * (1. - prism * .50), lip);
   D *= 1. - mix(.16, .06, noon) * exp(-pow((k - 1.035) / .035, 2.)) * lip;
-  float cover = max(max(inside, smoothstep(1.13, 1.05, k) * step(.004, open)), min(1., dot(light + drawn, vec3(1.)) * 4.) * land);
+  float cover = max(max(inside, smoothstep(1.13, 1.05, k) * step(.004, open) * (1. - loose)), min(1., dot(light + drawn, vec3(1.)) * 4.) * land);
   /* 그림 없이 빛만 얹는 장면: 렌즈는 속이 환해지고, 릴에는 빛이 감긴다 */
   for (int i = 0; i < 2; i++) if (eyes[i].z > 0. && stir[i] > .002) {
     vec2 z = (v - eyes[i].xy) * px / min(px.x, px.y) / eyes[i].z; float r = length(z), turn = atan(z.y, z.x) / 6.2832;

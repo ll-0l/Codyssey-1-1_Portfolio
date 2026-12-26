@@ -128,7 +128,8 @@
 .half-moon:is(:focus-visible, :active)::before {
   opacity: 1;
 }
-@media (hover: hover) {
+/* 삼성 휴대폰은 hover가 된다고 답해, 손을 뗀 뒤에도 이 모습이 남는다. pointer까지 물어 마우스에만 준다 */
+@media (hover: hover) and (pointer: fine) {
   #hero .half-moon:hover {
     isolation: isolate;
     mix-blend-mode: normal;

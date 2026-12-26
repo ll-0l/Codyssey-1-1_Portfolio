@@ -8,6 +8,7 @@ Site.ending.PLAYER = (() => {
     tape = $('tape'),
     A = $('deckB'),
     B = $('deckT'),
+    axes = $('axes'),
     keys = $('keys'),
     still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let u = 1,
@@ -67,12 +68,12 @@ Site.ending.PLAYER = (() => {
       z = pose.at === 'seat' ? pose.up || 0 : 0;
     tape.style.transform = `translate(${x - u * 54}px,${y - u * 35.2 - z * k * 16}px) scale(${s * (1 + z * 0.1)})`;
     tape.style.setProperty('--lift', pose.at === 'seat' ? (z ? 9 * z : 0.25) : 3.4);
-    [A, B, keys].forEach((d) => {
+    [A, axes, B, keys].forEach((d) => {
       d.style.transform = `translate(${deck[0] - k * 70}px,${deck[1] - k * 95 + (pose.deck ? 0 : away)}px)`;
     });
   };
   const ease = (d, ms, c) => {
-    [tape, A, B, keys].forEach((e) => {
+    [tape, A, axes, B, keys].forEach((e) => {
       e.style.transition = still ? 'none' : `transform ${ms}ms ${c}`;
     });
     d();
@@ -93,7 +94,7 @@ Site.ending.PLAYER = (() => {
     ready();
     await ease(() => {}, 760, 'cubic-bezier(.3,1.25,.4,1)');
     if (me === run)
-      [tape, A, B, keys].forEach((e) => {
+      [tape, A, axes, B, keys].forEach((e) => {
         e.style.transition = '';
       });
   };
@@ -206,7 +207,7 @@ Site.ending.PLAYER = (() => {
       'cubic-bezier(.55,.05,.2,1)'
     );
     if (me === run)
-      [tape, A, B, keys].forEach((e) => {
+      [tape, A, axes, B, keys].forEach((e) => {
         e.style.transition = '';
       });
   };

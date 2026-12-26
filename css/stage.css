@@ -9,6 +9,10 @@
 :root {
   --pass: 1.15;   /* 이음 하나의 길이: 화면 높이의 배수 */
 }
+/* 멈추는 자리에 온 순간, 손을 뗀 뒤의 미끄러짐을 끊는다(js/core/pause.js) */
+:root.halt {
+  overflow: hidden;
+}
 .scene {
   position: relative;
   /* 스크롤 진행률 0~1. 스크립트가 바꾼다 */

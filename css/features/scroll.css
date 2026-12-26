@@ -35,9 +35,10 @@ main > section:focus,
   outline: none;
 }
 
-/* 맨 위로(평가용): 300px을 넘으면 화면 아래에서 스르륵 올라온다 */
+/* 맨 위로(평가용): 300px을 넘으면 화면 아래에서 스르륵 올라온다. --seat는 마지막 화면의 제자리에서 꼬리글 안의 자리까지 내려가는 거리 */
 .up {
   --d: 44px;
+  --seat: 176px;
   position: fixed;
   z-index: 30;
   right: var(--side);
@@ -45,7 +46,7 @@ main > section:focus,
   opacity: 0;
   visibility: hidden;
   transform: translateY(44px);
-  transition: transform .9s cubic-bezier(.2,.7,.2,1), opacity .6s, visibility .6s;
+  transition: transform .9s cubic-bezier(.2,.7,.2,1), translate .9s cubic-bezier(.2,.7,.2,1), opacity .6s, visibility .6s;
 }
 .up.on {
   opacity: 1;
@@ -55,6 +56,7 @@ main > section:focus,
 @media (min-width:768px) {
   .up {
     --d: 48px;
+    --seat: 94px;
     bottom: 32px;
   }
 }
@@ -72,17 +74,24 @@ main > section:focus,
     bottom: calc(108px + var(--lift,0px));
   }
 }
-/* 메뉴를 펼쳤을 때는 물러난다. 넓지 않은 화면에서는 카세트를 꾸미거나 메일을 쓰는 동안에도 자리를 비운다 */
+/* 넓지 않은 화면에서 카세트를 꾸미거나 메일을 쓰는 동안에는 장면 안에 빈자리가 없다. 꼬리글의 오른쪽 끝으로 내려가 앉고, 꼬리글의 링크는 왼쪽으로 비켜 선다 */
+footer.foot {
+  transition: padding-right .9s cubic-bezier(.2,.7,.2,1);
+}
+@media (max-width:1199px) {
+  :root:has(#contact.made) [data-section="contact"] .site~.up,
+  :root:has(#end-mail:not([hidden])) [data-section="contact"] .site~.up {
+    translate: 0 var(--seat);
+  }
+  :root:has(#contact.made) footer.foot:has(~.up),
+  :root:has(#end-mail:not([hidden])) footer.foot:has(~.up) {
+    padding-right: calc(var(--side) + 60px);
+  }
+}
+/* 메뉴를 펼쳤을 때는 물러난다 */
 .site.open~.up {
   opacity: 0;
   visibility: hidden;
-}
-@media (max-width:1199px) {
-  :root:has(#contact.made) .up,
-  :root:has(#end-mail:not([hidden])) .up {
-    opacity: 0;
-    visibility: hidden;
-  }
 }
 @media (prefers-reduced-motion:reduce) {
   .js [data-reveal] {
@@ -91,7 +100,8 @@ main > section:focus,
     transition-duration: .01ms;
     transition-delay: 0s;
   }
-  .up {
+  .up,
+  footer.foot {
     transition-duration: .01ms;
   }
 }

@@ -28,12 +28,22 @@
   const turning = () => $('#contact').matches('.later, .turning');
   let lit = false;
 
+  /* 만지면 바뀌는 장면(2, 3, 4번). 물건이 달라진 동안에도 ㅇ 안에는 만지기 전의 다른 시간이 비친다.
+     방문자가 문지르는 동안에만 ㅇ을 거두어 손 밑의 물건이 보이게 한다 */
+  const made = (n) => {
+    const has = (name) => $(`#scene-${n}`).classList.contains(name);
+    return { busy: () => has('handled'), loose: () => has('touched') };
+  };
+
   Site.magic.reply = {
     /* 처음 만나기 전에는 첫 화면의 연출에 자리를 내준다 */
     1: { busy: (now) => !$('#hero').classList.contains('met') || now.hold > 0.02 },   // 스크롤로 물러나기 시작하면 빛만 남긴다
+    2: made(2),
+    4: made(4),
+    3: made(3),
     2: { busy: () => $('#scene-2').classList.contains('touched') },
-    4: { busy: () => $('#scene-4').classList.contains('touched') },
     3: { busy: () => $('#scene-3').classList.contains('touched') },
+    4: { busy: () => $('#scene-4').classList.contains('touched') },
     5: { play: tell(5) },
     6: { play: tell(6) },
     /* 마을이 다 자란 뒤에 창문에 불이 켜진다 */

@@ -12,6 +12,13 @@
       for (let i = 0; i < 160; i++) this.step(to, toDir, .3);
     }
 
+    // 다 꽂힌 채로 한 번에 놓일 때 가라앉은 모양까지 미리 간다. 놓인 뒤에 움직이면 다음 장면으로 넘어가는 그림과 두 줄로 겹친다
+    calm(gravity) {
+      const {to, toDir} = this;
+      for (let i = 0; i < 100; i++) this.step(to, toDir, gravity);
+      for (let i = 0; i < 14; i++) { this.past = 6; this.curve(this.lead, 0); }
+    }
+
     // to: 플러그 꼬리 자리, toDir: 꼬리가 뻗는 쪽, f: 지난 시간(1이 60분의 1초). 화면이 1초에 몇 장을 그리든, 한두 장을 건너뛰든 같은 빠르기로 움직인다
     step(to, toDir, gravity, f = 1) {
       this.to = to; this.toDir = toDir; this.past += f; const go = f / (this.f ?? f) * .93 ** f, fall = gravity * f * f; this.f = f;

@@ -14,16 +14,19 @@ Site.ending.CASSETTE = (() => {
   vec3 part(float i,vec2 q){return texture2D(C,vec2(q.x,(q.y+2.-i)/3.)).rgb;}
   void main(){vec2 m=(v-.5)*vec2(${FW}.,${FH}),u=v;
     for(int i=0;i<2;i++){vec2 c=vec2(i==0?-21.25:21.25,-1.2),q=m-c;float r=length(q);if(r<10.35){float a=sp*(i==0?1.:rt),s=sin(a),k=cos(a);q=vec2(k*q.x+s*q.y,-s*q.x+k*q.y);u=(c+q)/vec2(${FW}.,${FH})+.5;}}
-    vec3 b=dec(texture2D(B,u).rgb),q=vec3(dec(part(0.,u)).r,dec(part(1.,u)).r,dec(part(2.,v)).r);/* 릴 한가운데 구멍은 여섯 톱니까지 함께 돈다. 껍질의 두께와 비침은 제자리 */ vec2 h=min(length(m-vec2(-21.25,-1.2)),length(m-vec2(21.25,-1.2)))<6.2?u:v;float d=texture2D(E,vec2(h.x,h.y*.5+.5)).r*4.6,see=pow(texture2D(E,vec2(h.x,h.y*.5)).r,2.2);
+    vec3 b=dec(texture2D(B,u).rgb),q=vec3(dec(part(0.,u)).r,dec(part(1.,u)).r,dec(part(2.,v)).r);/* 릴 한가운데 구멍은 여섯 톱니까지 함께 돈다. 껍질의 두께와 비침은 제자리 */ vec2 hub=vec2(abs(m.x)-21.25,m.y+1.2);hub.x*=sign(m.x);float hr=length(hub);vec2 h=hr<6.2?u:v;float d=texture2D(E,vec2(h.x,h.y*.5+.5)).r*4.6,see=pow(texture2D(E,vec2(h.x,h.y*.5)).r,2.2);
     vec2 e=abs(m)-vec2(50.35,32.05)+4.4;float sd=length(max(e,0.))+min(max(e.x,e.y),0.)-4.4;
     /* 뚫린 구멍에는 아무것도 얹지 않고, 껍질의 바깥 테두리는 끝까지 플라스틱으로 채운다 */ float edge=smoothstep(-1.2,-.5,sd),open=smoothstep(.93,.995,see)*(1.-edge);see=min(see,1.-.2*edge);
+    /* 릴 한가운데도 몸통과 같은 투명 플라스틱이 덮는다. 톱니는 그 아래에서 돌고, 덮개와 거기 맺힌 빛은 제자리 */ float cap=1.-smoothstep(6.9,7.15,hr),cx=1.-2.*up;vec2 cn=hub/7.;float face=dot(cn,vec2(.707*cx,.707)),slide=dot(cn,vec2(.8*cx,-.6))+dot(tl,vec2(.5,.35));
+    open*=1.-cap;d=max(d,cap*(.72+.5*smoothstep(4.6,6.9,hr)));see*=1.-cap*.30;
+    b+=cap*(vec3(.040,.032,.046)+vec3(.30,.27,.30)*exp(-pow((hr-6.35)/.30,2.))*pow(max(face,0.),1.6)+vec3(.10,.09,.11)*exp(-pow((hr-6.35)/.34,2.))*max(-face,0.)+vec3(.115,.105,.12)*(smoothstep(-.42,-.36,slide)-smoothstep(.06,.12,slide)+.6*smoothstep(.22,.27,slide)-.6*smoothstep(.36,.41,slide))*(1.-smoothstep(5.5,6.1,hr)));
     vec2 a=(m-vec2(-40.8,10.7))/vec2(81.6,16.6);vec3 art=lin(texture2D(A,clamp(a,0.,1.)).rgb);float il=step(-41.2,m.x)*step(m.x,41.2)*step(10.3,m.y)*step(m.y,27.7);
-    /* 투명한 껍질의 반사광에 도는 오로라빛: 기울이면 흘러간다 */ vec3 ir=.5+.5*cos(6.2832*(vec3(.02,.36,.68)+dot(v,vec2(1.25,.8))+.12*sin(v.y*7.+tl.x*3.)+dot(tl,vec2(.9,.6))));ir*=1./max(.25,dot(ir,vec3(.3,.5,.2)));float cl=1.-smoothstep(.05,.30,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));b=mix(b,b*ir,.42*cl);
+    /* 투명한 껍질의 반사광에 도는 오로라빛: 기울이면 흘러간다 */ vec3 ir=.5+.5*cos(6.2832*(vec3(.02,.36,.68)+dot(v,vec2(1.25,.8))+.12*sin(v.y*7.+tl.x*3.)+dot(tl,vec2(.9,.6))));ir*=1./max(.25,dot(ir,vec3(.3,.5,.2)));float cl=1.-smoothstep(.05,.30,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));/* 나사 다섯 개는 껍질 위로 드러난 쇠붙이다. 껍질의 오로라빛과 비침, 햇살의 번짐이 얹히지 않는다 */ vec2 bp=abs(m.x)<9.?m-vec2(0.,-21.6):vec2(abs(m.x)-45.2,abs(m.y)-27.15);float bolt=1.-smoothstep(1.98,2.12,length(bp));cl*=1.-bolt;see*=1.-bolt;b=mix(b,b*vec3(1.02,1.05,1.08),bolt);b=mix(b,b*ir,.42*cl);
     vec3 td=pow(cs,vec3(d)),o=(b*.92+q.x*ct*.80+q.y*cr*.74)*td;float mn=dot(td,vec3(.3333));/* 색 플라스틱: 뒤의 하늘을 물들이고, 머금은 빛을 제 색으로 내놓는다 */ o+=see*max(td-mn,0.)*bg*1.4+see*(1.-mn)*cs*.8;see*=mn;o+=q.z*il*art*.58;
     /* 마법의 빛이 깃든 자리: 두 릴 사이의 작은 ㅇ. 저장한 그림에도 남는다 */ float lr=length(m-vec2(0.,-1.2));o+=lg*vec3(1.,.62,.24)*(1.5*exp(-pow((lr-1.7)/.42,2.))+.34*exp(-lr/3.4))*(1.-il);
     float w=texture2D(P,v).a*(1.-il);o=mix(o,vec3(.80,.78,.84),w*.72);
-    /* 하늘의 해(밤에는 달)가 오른쪽 위에서 껍질을 타고 들어오고, 아래에는 책상 빛이 되비친다 */ float sx=1.-2.*up;/* up=1: 세워서 저장할 때도 빛은 그림의 오른쪽 위에서 */ float hi=smoothstep(-.55,1.,dot(m/vec2(50.,32.),vec2(.62*sx,.62)));o*=.92+.18*hi;o=tone(o*lt);
-    o+=rim*(exp(sd*1.25)*hi*.80+exp(-length(m-vec2(58.*sx,38.))/22.)*.20)*(1.-il*.85);o+=bed*exp(-mix(m.y+33.,52.-m.x,up)/6.)*.24;
+    /* 하늘의 해(밤에는 달)가 오른쪽 위에서 껍질을 타고 들어오고, 아래에는 책상 빛이 되비친다 */ float sx=1.-2.*up;/* up=1: 세워서 저장할 때도 빛은 그림의 오른쪽 위에서 */ float hi=smoothstep(-.55,1.,dot(m/vec2(50.,32.),vec2(.62*sx,.62)));hi=mix(hi,.6,bolt);o*=.92+.18*hi;o=tone(o*lt);
+    o+=rim*(exp(sd*1.25)*hi*.80+exp(-length(m-vec2(58.*sx,38.))/22.)*.20)*(1.-il*.85)*(1.-bolt);o+=bed*exp(-mix(m.y+33.,52.-m.x,up)/6.)*.24*(1.-bolt);
     /* 배경과 같은 필름: 옅은 S자, 떠오른 검정, 크림빛 흰색, 밝은 곳의 옅은 채도 */ o=enc(o);o=mix(o,o*o*(3.-2.*o),.16);vec3 lo=mix(vec3(.040,.032,.060),vec3(.022,.024,.045),nt);o=lo+o*(vec3(1.,.982,.940)-lo);float g=dot(o,vec3(.3,.59,.11));o=vec3(g)+(o-g)*(1.-.20*clamp((g-.55)/.45,0.,1.));
     o+=(rnd(floor(gl_FragCoord.xy)+.5)-.5)*gr;
     float al=1.-smoothstep(-.06,.08,sd);
