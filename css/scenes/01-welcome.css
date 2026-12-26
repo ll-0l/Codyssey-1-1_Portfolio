@@ -2,20 +2,37 @@
    원본은 이응-비주얼시안-2차/유리조각-효과-v10. 유리와 빛은 js/scenes/01-welcome/ */
 #hero {
   --hold: .8;
-  --ground: #d3e3ec;
-  --soft: #3f3c77;
-  --moon: rgba(74, 62, 190, .13);
-  --moon-on: rgba(74, 62, 190, .24);
+  --ground: #d4c9d7;
+  --ground-top: #ecd9c8;
+  --weave: none;
+  --soft: #2f2a63;
+  --moon: rgba(108, 74, 190, .16);
+  --moon-on: rgba(108, 74, 190, .28);
+  --moon-ink: linear-gradient(205deg, #1d1450, #2f2378 70%);
+  --moon-text: #fff3dc;
   --print: multiply;
   --type: multiply;
 }
 [data-theme="dark"] #hero {
   --ground: #3f4169;
+  --ground-top: #3f4169;
   --soft: #f3d9b6;
   --moon: rgba(255, 214, 160, .15);
   --moon-on: rgba(255, 214, 160, .27);
+  --moon-ink: linear-gradient(205deg, #ffe9c6, #f3cb94 75%);
+  --moon-text: #241c58;
   --print: screen;
   --type: normal;
+}
+/* 그림보다 긴 창에서 위와 아래에 남는 자리. 낮에는 같은 솜결을 옅게 얹는다 */
+@media (max-aspect-ratio: 6/5) {
+  [data-theme="light"] #hero {
+    --weave: url("../../images/01-welcome/day-weave.webp");
+  }
+}
+#hero .stage {
+  background: var(--weave) 0 0 / 40vw, linear-gradient(var(--ground-top) 30%, var(--ground) 70%);
+  background-blend-mode: soft-light, normal;
 }
 #hero .view canvas,
 #hero .cover {
@@ -83,13 +100,45 @@
   font-weight: 500;
   line-height: 1.5;
   text-align: center;
+  transform-origin: 100% 50%;
 }
-.half-moon:hover {
-  background: var(--moon-on);
+/* 고르는 순간 바탕과 글자 색이 뒤집힌다. 뒤집힌 바탕은 비치지 않아서 뒤로 지나가는 빛이 글자를 덮지 않는다 */
+.half-moon::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--moon-ink);
+  box-shadow: inset 0 9px 12px -4px rgba(10, 4, 50, .45), inset 2px -4px 6px -3px rgba(255, 246, 228, .35);
+  opacity: 0;
+  transition: opacity .28s;
 }
 .half-moon:focus-visible {
   outline: 2px solid;
   outline-offset: -6px;
+}
+#hero .half-moon:is(:focus-visible, :active) {
+  isolation: isolate;
+  mix-blend-mode: normal;
+  color: var(--moon-text);
+  text-shadow: none;
+  scale: 1.07;
+}
+.half-moon:is(:focus-visible, :active)::before {
+  opacity: 1;
+}
+@media (hover: hover) {
+  #hero .half-moon:hover {
+    isolation: isolate;
+    mix-blend-mode: normal;
+    color: var(--moon-text);
+    text-shadow: none;
+    scale: 1.07;
+  }
+  .half-moon:hover::before {
+    opacity: 1;
+  }
 }
 
 /* 덮여 있는 동안. 스크립트가 없으면 처음부터 드러난 화면을 보인다 */
@@ -106,14 +155,14 @@
   }
   .half-moon {
     transform: translateX(101%);
-    transition: transform .3s;
+    transition: transform .3s, scale .4s cubic-bezier(.2, .9, .3, 1.2), color .2s;
   }
   .half-moon:focus-visible {
     transform: none;
   }
   .met .half-moon {
     transform: none;
-    transition: transform .9s .6s cubic-bezier(.2, .7, .2, 1);
+    transition: transform .9s .6s cubic-bezier(.2, .7, .2, 1), scale .4s cubic-bezier(.2, .9, .3, 1.2), color .2s;
   }
   /* 유리가 덮이기 전의 이름이 스치지 않게 종이색으로 기다린다. 4초가 지나도 준비되지 않으면 그냥 보인다 */
   #hero .view {
@@ -131,7 +180,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hello > *,
-  .half-moon {
+  .half-moon,
+  .half-moon::before {
     transition: none;
   }
 }
@@ -142,17 +192,24 @@
     content: "";
     position: absolute;
     inset: 88% 0 -1px;
-    background: linear-gradient(transparent, var(--ground));
+    background: var(--weave) 0 0 / 40vw var(--ground);
+    background-blend-mode: soft-light;
+    mask: linear-gradient(transparent, #000);
     pointer-events: none;
   }
 }
 @media (min-aspect-ratio: 74/100) and (max-aspect-ratio: 6/5) {
+  .half-moon {
+    z-index: 2;
+  }
   #hero .view::before {
     content: "";
     position: absolute;
     z-index: 1;
     inset: -1px 0 88%;
-    background: linear-gradient(var(--ground), transparent);
+    background: var(--weave) 0 0 / 40vw var(--ground-top);
+    background-blend-mode: soft-light;
+    mask: linear-gradient(#000, transparent);
     pointer-events: none;
   }
 }
@@ -218,4 +275,145 @@
     padding-left: calc(16 * var(--u));
     font-size: max(12px, 15 * var(--u));
   }
+}
+
+/* 낮: 글자와 단추를 바탕에 눌러 찍는다. 해는 오른쪽 위에 있어서 위쪽 턱이 그늘지고 아래쪽 턱이 밝다 */
+[data-theme="light"] .hello .sub { text-shadow: -.5px 1px .5px rgba(255, 252, 244, .8); }
+[data-theme="light"] .half-moon {
+  isolation: isolate;
+  mix-blend-mode: normal;
+  background: linear-gradient(200deg, rgba(74, 56, 130, .26), rgba(110, 92, 165, .13) 60%, rgba(150, 132, 190, .08));
+  box-shadow: inset 0 9px 12px -3px rgba(62, 45, 115, .42), inset 4px 3px 9px -2px rgba(62, 45, 115, .26), inset 3px -5px 6px -2px rgba(255, 250, 238, .75), -2px 3px 3px rgba(255, 251, 242, .8);
+  text-shadow: -.5px 1px .5px rgba(255, 252, 244, .7);
+  font-weight: 700;
+}
+
+/* ---------- 길잡이(js/scenes/01-welcome/guide.js): 유리 테를 두른 솜 동그라미. click이었다가 아래로 내려가 scroll이 된다 ---------- */
+#hero .guide {
+  --d: clamp(68px, 5.4vw, 88px);
+  --puff: radial-gradient(circle at 70% 24%, #fffaf0 0, #f6ebe4 38%, #ded2e6 100%);
+  --edge: conic-gradient(from 35deg, #fffdf6, #cfc3f3 12%, #8f7fd8 24%, #efe6ff 36%, #ffd9c4 47%, #b9a5ee 58%, #7c6bcd 70%, #dfe9ff 82%, #fffdf6);
+  --fall: -5px 9px 14px -2px rgba(66, 42, 128, .42), -1px 3px 4px rgba(66, 42, 128, .30);
+  --ink: #2a2263;
+  --lip: rgba(255, 252, 244, .9);
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bar) + clamp(6px, 4svh - 20px, 26px));
+  pointer-events: none;
+}
+[data-theme="dark"] #hero .guide {
+  --puff: radial-gradient(circle at 26% 78%, #ffdba8 0, #e9b27c 34%, #a878a6 100%);
+  --edge: conic-gradient(from 215deg, #fff0cf, #c89ae0 14%, #6a57c4 28%, #ffd7a0 42%, #ff9f78 52%, #8f6fe0 66%, #4b3fa6 80%, #fff0cf);
+  --fall: 0 0 26px 2px rgba(255, 190, 120, .34), 5px -5px 12px rgba(10, 8, 50, .5);
+  --ink: #221a56;
+  --lip: rgba(255, 238, 205, .55);
+}
+.guide-seat {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.guide-disc {
+  position: absolute;
+  top: calc(var(--d) / -2);
+  left: calc(var(--d) / -2);
+  display: grid;
+  place-items: center;
+  width: var(--d);
+  height: var(--d);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  font: 600 calc(var(--d) * .22)/1 var(--font);
+  letter-spacing: .01em;
+  text-shadow: -.5px 1px 0 var(--lip);
+  opacity: 0;
+  scale: .5;
+  transition: opacity .35s, scale .6s cubic-bezier(.2, 1.5, .4, 1);
+}
+/* 솜 몸통 */
+.guide-disc::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--puff);
+  box-shadow: var(--fall), inset -3px 5px 7px -2px rgba(255, 255, 255, .8), inset 4px -7px 11px -3px rgba(96, 70, 160, .34);
+}
+/* 유리 테 */
+.guide-disc::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 88%, rgba(60, 40, 130, .45) 90%, rgba(255, 255, 255, .5) 93%, transparent 97%, rgba(70, 48, 140, .45) 100%), var(--edge);
+  mask: radial-gradient(closest-side, transparent 85%, #000 87%);
+}
+.guide-disc > span {
+  grid-area: 1/1;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.guide-disc[data-word="press"] > .guide-press,
+.guide-disc[data-word="scroll"] > .guide-scroll {
+  opacity: 1;
+  transition-delay: .18s;
+}
+/* scroll 아래에서 유리알 하나가 천천히 떨어진다 */
+.guide-scroll {
+  position: relative;
+  translate: 0 -22%;
+}
+.guide-scroll::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 3px);
+  left: calc(50% - 2.5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 65% 30%, #fff, #8a6fe0 45%, #4b34a8);
+}
+#hero.pointing .cover {
+  cursor: none;
+}
+/* 자리는 guide-seat가 맡고, 뜨고 눌리는 움직임은 여기서 준다 */
+.guide.on .guide-disc {
+  opacity: 1;
+  scale: 1;
+}
+.guide.on.down .guide-disc {
+  scale: .84;
+  transition-duration: .35s, .16s;
+}
+.guide.on .guide-disc[data-word="scroll"] {
+  pointer-events: auto;
+  cursor: pointer;
+  scale: .88;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide:not(.held) .guide-disc {
+    animation: guide-float 3.2s ease-in-out infinite alternate;
+  }
+  .guide-disc[data-word="scroll"] > .guide-scroll::after {
+    animation: guide-bead 1.9s cubic-bezier(.5, 0, .3, 1) infinite;
+  }
+}
+@keyframes guide-float {
+  from { translate: 0 4px; }
+  to { translate: 0 -6px; }
+}
+@keyframes guide-bead {
+  0% { transform: translateY(-2px); opacity: 0; }
+  30% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translateY(11px); opacity: 0; }
+}
+@media (scripting: none) {
+  .guide { display: none; }
 }

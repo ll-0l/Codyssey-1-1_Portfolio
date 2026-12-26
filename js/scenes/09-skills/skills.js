@@ -31,8 +31,8 @@
       }
     }
     const next = () => W < 1024 ? 40 : 56, safe = () => parseFloat(getComputedStyle(box).paddingBottom) || 0;
-    /* 한 줄의 가운데를 그림자의 끝에 맞추되 화면 여백 안에 둔다 */
-    const under = (x, w) => clamp(x, side + w / 2, Math.max(side + w / 2, W - side - w / 2)) - w / 2;
+    /* 한 줄의 가운데를 그림자의 끝에 맞추되 화면 여백 안에 둔다. 세로로 든 태블릿에서는 오른쪽 아래의 맨 위로 단추를 비켜 선다 */
+    const under = (x, w) => clamp(x, side + w / 2, Math.max(side + w / 2, W - side - (W < 768 ? 0 : 64) - w / 2)) - w / 2;
     function follow(e, scene, b) {
       const X = b.x + e.x * b.k, lift = (e.y - scene.shadow.y) * b.k + b.y - base, out = ease(.35, 1, e.grow), lean = clamp((e.x - scene.shadow.x) / scene.shadow.half / 2 + .5, 0, 1);   // 왼쪽 끝에서는 왼쪽 맞춤, 오른쪽 끝에서는 오른쪽 맞춤
       let melting = false, deep = 0;

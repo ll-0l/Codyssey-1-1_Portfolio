@@ -138,6 +138,7 @@
   /* ---------- 손 ---------- */
   const follow = (event) => {
     if (!light || !here) return;
+    if (event.target.closest?.('.half-moon')) { light.free(); return; }   // 단추를 고르는 동안에는 비켜서 글자에 눈이 가게 한다
     const { clientX, clientY } = event.touches?.[0] ?? event;
     const area = canvas.getBoundingClientRect();
     if (area.width) light.hand((clientX - area.left) / area.width, (clientY - area.top) / area.height);

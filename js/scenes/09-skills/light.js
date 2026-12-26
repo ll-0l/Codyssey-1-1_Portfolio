@@ -46,32 +46,46 @@
         float q=length(z),rim=smoothstep(.93,1.,q)*exp(-pow(max(q-1.,0.)/(.10+.10*min(L,1.6)),2.))*pow(max(dot(z/max(q,.01),d),0.),2.2)*(1.-.35*fade);
         return mix(vec3(1),C,in_*keep*smoothstep(-1.15,-.6,a))+halo*keep*step(0.,a)+warm*rim*in_;}
       /* 조각마다 스스로 고르는 흐림 단계는 네모의 경계에서 기기마다 달라 가는 줄이 생긴다. 단계를 직접 정한다 */
-      vec3 blur(vec2 u,float r){vec3 c=textureLod(rays,u,lod).rgb*.28;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=textureLod(rays,u+vec2(cos(a),sin(a))*r*(i%2==0?1.:.55),lod).rgb*.09;}return c;}
+      vec3 blur(vec2 u,float r){vec3 c=textureLod(rays,u,lod+.7).rgb*.28;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=textureLod(rays,u+vec2(cos(a),sin(a))*r*(i%2==0?1.:.55),lod+.7).rgb*.09;}return c;}
       vec4 ring(vec2 p,vec3 c,float i){vec2 u=(p-c.xy)/c.z;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec4(0);vec2 k=vec2((u.x*.996+.002+i)*.5,u.y);return mix(texture(rings,k),texture(ringsN,k),night);}
       vec3 glass(vec3 c,vec2 p,vec3 R,vec2 e){vec2 z=(p-R.xy)/R.z,d=normalize(e-R.xy);float k=dot(normalize(z+1e-4),d);return c*(1.+.20*pow(max(k,0.),3.)*smoothstep(.45,.95,length(z))-.07*pow(max(-k,0.),2.));}
       float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
-      void main(){vec2 s=vec2(v.x,1.-v.y)*screen,p=(s-box.xy)/box.z;vec2 uv=fold(p/size);vec3 base=mix(texture(paper,uv).rgb,texture(paperN,uv).rgb,night);
+      vec3 leaf(vec2 u){return mix(textureLod(paper,u,0.).rgb,textureLod(paperN,u,0.).rgb,night);}
+      vec3 tone(vec2 u){return mix(textureLod(paper,u,6.5).rgb,textureLod(paperN,u,6.5).rgb,night);}
+      vec3 graft(vec2 u,vec2 q){q=fold(q);return leaf(q)*tone(u)/max(tone(q),.02);}
+      vec3 beside(vec2 u,float dy){vec2 q=fold(u+vec2(0,dy));float x=u.x<.5?.07:.93;return leaf(q)*tone(vec2(x,u.y))/max(tone(vec2(x,q.y)),.02);}
+      void main(){vec2 s=vec2(v.x,1.-v.y)*screen,p=(s-box.xy)/box.z;vec2 uv=fold(p/size);vec3 base=leaf(uv);
+        /* 종이가 모자란 가장자리: 거울처럼 접힌 결이 무늬로 보이지 않게, 다른 자리의 결을 겹쳐 바른다 */
+        vec2 e=p/size;float past=smoothstep(.97,1.01,e.y),out1=max(-e.x,e.x-1.);if(past>0.)base=mix(base,graft(uv,e-vec2(.05,.13)),past);
+        if(out1>0.){base=mix(base,beside(uv,uv.y<.5?.17:-.17),smoothstep(0.,.05,out1));base=mix(base,beside(uv,uv.y<.5?.31:-.31),smoothstep(.12,.18,out1));}
         vec3 A=trail(glowV,p,R1,H1,tip,grow,vec3(1.25,.95,1.35)),B=trail(glowO,p,R2,H2,tip2,0.,vec3(1.5,.95,.85));
-        vec2 g=(p-tip)/shape;float rim=smoothstep(1.36,1.2,max(abs(g.x),abs(g.y)));vec3 G=vec3(1);if(rim>0.)G=mix(G,blur(vec2(g.x,-g.y)/2.8+.5,.007+.02*(1.-grow)),rim);
+        vec2 g=(p-tip)/shape;float rim=smoothstep(1.36,1.2,max(abs(g.x),abs(g.y)));vec3 G=vec3(1);if(rim>0.)G=mix(G,blur(vec2(g.x,-g.y)/2.8+.5,.010+.02*(1.-grow)),rim);
+        /* 필름처럼: 밝은 줄은 둘레로 붉게 번지고(hz), 빛이 닿은 자리에도 종이의 결과 필름 알갱이가 남는다(tooth) */
+        vec3 hz=vec3(0);float tooth=1.;if(rim>0.){vec2 u=vec2(g.x,-g.y)/2.8+.5;hz=max((textureLod(rays,u,lod+3.).rgb+textureLod(rays,u,lod+4.2).rgb)*.5-1.02,0.)*rim*smoothstep(.3,1.,grow);
+          vec2 r=vec2(3.2)/size;vec3 L=vec3(.3,.5,.2);float m=dot(leaf(uv+r*vec2(1,.3))+leaf(uv+r*vec2(-.3,1))+leaf(uv-r*vec2(1,.3))+leaf(uv-r*vec2(-.3,1)),L)*.25;tooth=clamp(dot(base,L)/max(m,.02),.6,1.5);}
       
         /* 길게 누운 그림자라서 모양은 고리 쪽으로 옅게 끌린다 */
         vec2 d=normalize(tip-R1.xy);float gap=max(length(tip-R1.xy)/shape-1.0,0.);vec3 T=vec3(0);float ws=0.;
         vec2 k0=p-R1.xy;float off=abs(k0.x*d.y-k0.y*d.x)/shape;if(grow>.02&&off<1.4)for(int i=0;i<14;i++){float t=(float(i)+rnd(gl_FragCoord.xy)*.7)/14.,w=pow(1.-t,1.3);vec2 k=g+d*t*gap;vec3 c=vec3(1);float e=smoothstep(1.34,1.16,max(abs(k.x),abs(k.y)));if(e>0.)c=mix(c,textureLod(rays,vec2(k.x,-k.y)/2.8+.5,2.2+t*1.6).rgb,e);T+=c*w;ws+=w;}
         G=min(G,9.)*mix(vec3(1),T/max(ws,.001),off<1.4&&grow>.02?.85:0.);G=mix(vec3(1),G,smoothstep(.02,.55,grow));vec3 sun=min(A*G*B,vec3(3.4));
         /* 그늘에도 하늘빛은 남아서 종이 결이 비쳐 보인다 */
-        vec3 sky=vec3(.60,.52,.76),lit=sky+(1.-sky)*sun;lit=mix(lit,pow(lit,vec3(.85)),step(1.,lit));
-        vec3 c=base*lit;c=1.-(1.-c)*mix(vec3(1),vec3(.86,.93,.90),clamp(sun-1.,0.,1.));
+        /* 낮: 그늘은 2~8번 구름의 그늘처럼 푸른 회보라 한 가지, 모인 빛은 크림색 햇빛. 유리의 색은 고리 가까이와 맺힌 모양(body)에만 옅게 남는다 */
+        float on1=smoothstep(.3,1.,grow),bare=dot(sun,vec3(.34,.33,.33)),leafy=smoothstep(2.6,.9,length(g))*on1,body=rim>0.?smoothstep(0.,.22,textureLod(thick,vec2(g.x,-g.y)/2.8+.5,0.).g)*rim*on1:0.;
+        float tint=max(.62*leafy,.85*max(exp(-max(length(p-R1.xy)/R1.z-1.,0.)*1.6),exp(-max(length(p-R2.xy)/R2.z-1.,0.)*1.6)));
+        float a1=max(1.-dot(A,vec3(.3333)),0.),b1=max(1.-dot(B,vec3(.3333)),0.),coral=b1/(a1+b1+.02);vec3 sky=mix(mix(vec3(.60,.55,.77),vec3(.69,.545,.655),coral),vec3(.62,.53,.76),leafy),day=mix(vec3(bare),sun,tint),lit=sky+(1.-sky)*pow(min(day,1.),vec3(mix(2.6,1.35,smoothstep(.1,.9,far)))),over=max(day-1.+.12*body,0.);
+        vec3 c=base*lit;c=mix(c,vec3(.66,.55,.86)*(.55+.45*min(bare,1.)),body*.42);c=1.-(1.-c)*exp(-over*mix(vec3(1.1,.78,.42),vec3(3.2,2.4,1.5),body));c=min(c,vec3(1.,.972,.905));
+        c=1.-(1.-c)*exp(-hz*vec3(1.25,.66,.36));c*=pow(tooth,1.6*clamp(bare-1.,0.,1.)*rim);
         /* 모양 바로 아래에 비치는 글자. 유리 글자의 그림자처럼 속은 비치고, 빛이 빠져나가는 쪽 가장자리만 밝다 */
         float ink=0.,lip=0.;if(word.z>0.&&grow>.3){vec2 w=p-word.xy;w.x-=w.y*word.w;vec2 u=w/wordT.xy*.5+.5;if(all(greaterThan(u,vec2(.01)))&&all(lessThan(u,vec2(.99)))){
           vec2 o1=d*word.z*vec2(.5)/wordT.xy;float m=textureLod(words,u,wordT.z).r,far1=textureLod(words,u+o1*.09,wordT.z+.8).r,wide=textureLod(words,u+o1*.05,wordT.z+1.9).r,on=smoothstep(.35,1.,grow);
           lip=m*(1.-far1)*on;ink=max(m*.92-lip*.22,wide*.42)*on;}}
-        c*=mix(vec3(1),vec3(.44,.30,.74),ink);c+=(1.-c)*lip*vec3(.26,.10,.24);
+        c=mix(c,vec3(.22,.14,.46),ink*.94);c+=(1.-c)*lip*vec3(.30,.22,.14);
         if(night>0.){vec3 V=vec3(.52,.30,.98),O=vec3(1.,.42,.26);
-          float t=0.;vec3 K=vec3(0);if(rim>0.){vec2 u=vec2(g.x,-g.y)/2.8+.5;t=textureLod(thick,u,0.).g*rim;K=blur(u,.010)*rim;}
+          float t=0.;vec3 K=vec3(0);if(rim>0.){vec2 u=vec2(g.x,-g.y)/2.8+.5;t=textureLod(thick,u,0.).g*rim;K=blur(u,.014)*rim;}
           float on=smoothstep(.02,.55,grow);vec3 spill=max(sun-1.,0.);
           /* 밤에는 그늘을 짙게 깔지 않고, 유리를 지난 빛이 종이를 물들인다 */
           vec3 n=base*mix(vec3(1),min(sun,1.),.42),lum=lamp(p,R1,H1,tip,V,.55)+lamp(p,R2,H2,tip2,O,.5)+V*min(spill,2.)*.30;
-          lum+=on*(V*t*.60+vec3(.80,.62,1.)*clamp(K-.70,0.,3.)*smoothstep(0.,.2,t)*.72);lum+=vec3(.80,.62,1.)*(ink*.62+lip*.55);n=1.-(1.-n)*exp(-lum*1.15);c=mix(c,n,night);}
+          lum+=on*(V*t*.60+vec3(.80,.62,1.)*clamp(K-.70,0.,3.)*smoothstep(0.,.2,t)*.72);lum+=vec3(.80,.62,1.)*(ink*.62+lip*.55);lum=(lum+hz*vec3(.95,.46,.85))*mix(1.,pow(tooth,1.8),rim*.85);n=1.-(1.-n)*exp(-lum*1.15);c=mix(c,n,night);}
         vec4 a=ring(p,C1,0.),b=ring(p,C2,1.);c=mix(c,glass(a.rgb,p,R1,tip),a.a);c=mix(c,glass(b.rgb,p,R2,tip2),b.a);
         o=vec4(c+(rnd(gl_FragCoord.xy)-.5)/200.,1);}`;
     let cv, g, P = {}, quad, net, count, tex = {}, thick, cast, scene, b, W, H, ready = false, small = false, sharp = 2, wide = 0, tall = 0, sets = {}, dusk = 0, goal = 0, slow = .016, seen = 0, then = 0;
@@ -137,7 +151,7 @@
     }
     async function picture(src) {
       const i = await Site.picture(src); await Site.turn(); const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i); clampTex(g.TEXTURE_2D); i.close(); return t;
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i); clampTex(g.TEXTURE_2D); if (/paper/.test(src)) { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); } i.close(); return t;
     }
     /* 낮과 밤은 같은 자리에서 찍은 두 그림. 밤 그림은 처음 필요할 때 받는다 */
     async function load(k, dark) {

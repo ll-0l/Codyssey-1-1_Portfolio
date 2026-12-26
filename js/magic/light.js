@@ -210,6 +210,7 @@
       plain(on) { me.plain = on || !me.kit; },
       dark(on) { me.dark = on; },
       hand(x, y) { me.hand = [x, y]; me.told = me.t; },
+      free() { me.hand = null; },            // 손을 놓고 스스로 도는 길로 돌아간다
       tap() { me.tap = 1; me.bloom = Math.max(me.bloom, 0.3); grains.burst({ from: me.at, pull: me.pull, reach: me.spec.reach, size: me.spec.size, ring: -1 }); },
       /* 이음 동안 화면의 한 자리로 빛을 이끈다. 끝나면 lead(null) */
       lead(way, size = 1) { me.way = way; me.size = way ? size : 1; },

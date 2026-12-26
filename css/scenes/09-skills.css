@@ -2,8 +2,8 @@
    빛은 WebGL 2로 직접 그린다(js/scenes/09-skills/light.js) */
 #skills {
   --hold: 3.6;                   /* 끝의 .6은 10번으로 넘어가는 이음(09-pull.css)이 쓴다 */
-  --melt: #8150cf;
-  --ground: #d3e2ec;
+  --melt: #6f52a8;
+  --ground: #e2d3d0;
 }
 [data-theme="dark"] #skills {
   --melt: #b98aff;
@@ -149,4 +149,12 @@
 #nine-skill .en {
   font-weight: inherit;
   letter-spacing: 0;
+}
+/* 종이가 화면 맨 위까지 이어지므로, 이 장면의 낮에는 머리글 뒤의 띠를 걷는다 */
+:root:not([data-theme="dark"]) [data-section="skills"] .site.stuck::before {
+  opacity: 0;
+}
+/* 띠를 걷은 자리로, 스크롤 자리가 반 픽셀일 때 비치는 바닥색 한 줄을 종이색으로 막는다 */
+#skills>.stage {
+  box-shadow: 0 -2px var(--ground);
 }

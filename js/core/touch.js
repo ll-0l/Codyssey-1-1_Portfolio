@@ -9,6 +9,8 @@
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
   const SCROLL = { from: 0.28, to: 0.86 };   // 머무는 길이의 어디에서 어디까지 스크롤이 대신 키우나. 그 앞은 방문자가 만질 자리
   const ALONE = 9;                           // 아무도 만지지 않고 머물면 저절로 자라기 시작하는 때(초)
+  const SLOP = 8;                            // 손가락이 이만큼 움직이면 문지르기인지 스크롤인지 정한다(px)
+  const FLICK = 140;                         // 그때까지 걸린 시간이 이보다 짧고 위아래 방향이면 스크롤이다(ms)
   const READ = 1.6;                          // 문장이 나온 뒤 다음 장면으로 데려가기까지 적어도 기다리는 때(초)
 
   /* pad: 손이 닿는 자리(요소). ready(): 그릴 준비가 되었나. paint(far, dt, speed): 그리기. speed는 1초에 자라는 만큼
@@ -116,6 +118,16 @@
     pad.addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse' || at.down) point(event); wake(); });
     pad.addEventListener('pointerdown', (event) => { at.down = true; at.seen = false; point(event); wake(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((name) => pad.addEventListener(name, () => { at.down = at.seen = false; }));
+    /* 손가락: 위아래로 빠르게 쓸면 화면이 움직이고, 천천히 문지르거나 옆으로 시작하면 만지는 것이다. 다 자란 뒤에는 위아래로 쓸면 늘 화면이 움직인다 */
+    let from = null;
+    let mode = '';
+    pad.addEventListener('touchstart', (event) => { const [t] = event.touches; from = { x: t.clientX, y: t.clientY, time: event.timeStamp }; mode = event.touches.length > 1 ? 'page' : ''; }, { passive: true });
+    pad.addEventListener('touchmove', (event) => {
+      const [t] = event.touches;
+      const [dx, dy] = [Math.abs(t.clientX - from.x), Math.abs(t.clientY - from.y)];
+      if (!mode && Math.hypot(dx, dy) > SLOP) mode = dy > dx * 1.6 && (far >= 1 || event.timeStamp - from.time < FLICK) ? 'page' : 'rub';
+      if (mode === 'rub' && event.cancelable) event.preventDefault();
+    }, { passive: false });
     pad.addEventListener('click', () => { if (far >= 1 && told > 0.6 && press?.(at)) go(); });
     /* 키보드: 엔터나 스페이스 한 번이면 스스로 다 자라고, 한 번 더 누르면 다음 장면으로 간다 */
     pad.addEventListener('keydown', (event) => {

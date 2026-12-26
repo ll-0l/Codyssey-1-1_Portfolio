@@ -44,10 +44,13 @@ void main(){
   /* ㅇ: 안에서는 다른 시간이 흐른다 */
   float edge = open * (1. + .035 * sin(a * 3. + t * .9) + .022 * sin(a * 5. - t * 1.3));
   float grain = (noise(v * px / 2.2) - .5) * .006;
-  float inside = 1. - smoothstep(edge * .90, edge * 1.02 + .002, far + grain);
+  float noon = kind == 0 ? 1. - dark : 0.;             // 첫 화면의 낮: 밝은 종이 위라 가장자리는 알갱이 없이 무르게, 속은 해 질 녘 빛으로
+  float inside = 1. - smoothstep(edge * mix(.90, .74, noon), edge * 1.02 + .002, far + grain * (1. - noon));
   float rim = exp(-pow((far - edge * .97) / (.010 + .035 * open), 2.)) * step(.004, open);
   vec2 lens = q - to / px * min(px.x, px.y) * fit.xy * .10 * smoothstep(edge * .55, edge, far) * inside;
-  vec3 D = mix(base, texture(other, lens).rgb, inside);
+  vec3 then = texture(other, lens).rgb;
+  then = mix(then, texture(here, lens).rgb * vec3(.60, .60, .92) + vec3(.05, .02, .06), .58 * noon);
+  vec3 D = mix(base, then, inside);
 
   /* 겉면에 내려앉는 빛 */
   float land = step(.02, d) * show;
@@ -117,7 +120,7 @@ void main(){
   float k = far / max(edge, .001), lip = (.45 + .55 * pow(.5 + .5 * sin(a - .9 + t * .15), 2.)) * smoothstep(.02, .06, open);
   vec3 prism = exp(-pow((k - vec3(.985, .965, .945)) / vec3(.030, .030, .034), vec3(2.))) * vec3(1., .82, .95);
   D = mix(D, 1. - (1. - D) * (1. - prism * .50), lip);
-  D *= 1. - .16 * exp(-pow((k - 1.035) / .035, 2.)) * lip;
+  D *= 1. - mix(.16, .06, noon) * exp(-pow((k - 1.035) / .035, 2.)) * lip;
   float cover = max(max(inside, smoothstep(1.13, 1.05, k) * step(.004, open)), min(1., dot(light + drawn, vec3(1.)) * 4.) * land);
   /* 그림 없이 빛만 얹는 장면: 렌즈는 속이 환해지고, 릴에는 빛이 감긴다 */
   for (int i = 0; i < 2; i++) if (eyes[i].z > 0. && stir[i] > .002) {

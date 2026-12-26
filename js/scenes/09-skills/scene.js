@@ -24,7 +24,9 @@
   function room(s, b, W, H, safe = 0) {
     const wide = s.w > s.h, sill = wide ? (H < 700 ? 44 : Math.max(88, W * .062)) : H - safe < 680 ? 40 : 72, down = (H - safe - b.y - (wide ? 24 : W < 768 ? 14 + 100 + 24 : 40 + 90 + 32)) / b.k - band(s);   // sill: 이름 위에 남길 자리(px)
     const pan = clamp(s.foot + 2 * s.shadow.r - down, 0, Math.max(0, s.top + (b.y - sill) / b.k)), low = down + pan, r = clamp((low - s.foot) / 2, wide ? 76 : 42, s.shadow.r);
-    return { ...s, pan, shadow: { ...s.shadow, y: Math.min(s.shadow.y, low - r), r } };
+    /* 옆이 잘리는 화면(가로로 든 태블릿)에서는 첫 모양이 왼쪽 밖으로 나가지 않게 안쪽으로 들인다 */
+    const right = s.shadow.x + s.shadow.half, left = Math.max(s.shadow.x - s.shadow.half, r + (16 - b.x) / b.k * (b.x < 0));
+    return { ...s, pan, shadow: { ...s.shadow, x: (left + right) / 2, half: (right - left) / 2, y: Math.min(s.shadow.y, low - r), r } };
   }
 
   Object.assign(Site.nine, { SCENES, WORD, still, clamp, ease, fit, band, room });

@@ -3,7 +3,7 @@
   'use strict';
   const Light = (() => {
     // 빛이 머무는 자리(화면 너비와 높이에 대한 비율), 빛이 오는 쪽, 빛의 색
-    const DAY = { home: [.86, -.12], sun: [.55, -.83], tint: [1, .985, .95] };     // 오른쪽 위의 해
+    const DAY = { home: [.86, -.12], sun: [.786, -.619], tint: [1, .955, .85] };     // 오른쪽 위의 해
     const NIGHT_LAMP = { home: [.04, 1.08], sun: [-.68, .73], tint: [1, .86, .64] };  // 왼쪽 앞의 등불
     function create() {
       let x = null, y = null, lamp = DAY;
