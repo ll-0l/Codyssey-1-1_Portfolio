@@ -10,7 +10,7 @@
   const pane = el.querySelector('.pane');
   const view = el.querySelector('.view');
   const page = document.documentElement;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const SCROLL = { from: 0.32, to: 0.74 };  // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 물레를 돌리나. 그 앞은 방문자가 만질 자리
   const RAISE = 0.3;                        // 자라는 동안 그릇이 떠오르는 데 쓰는 몫
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지

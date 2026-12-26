@@ -46,6 +46,7 @@
   backdrop-filter: blur(18px) saturate(1.2);
   opacity: 0;
   transition: opacity .45s;
+  pointer-events: none;   /* 보기만 하는 띠라 아래에 있는 것을 누르는 손을 가로막지 않는다 */
 }
 .site.stuck::before {
   opacity: 1;

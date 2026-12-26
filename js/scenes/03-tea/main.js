@@ -132,7 +132,7 @@
   Site.stage.add(el, seat);              // 스크롤과 같은 때에 바로 감춘다
 
   Site.stage.near(el, async () => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (Site.calm.matches) return;
     try {
       surface = water.make(canvas);
       await surface?.ready;

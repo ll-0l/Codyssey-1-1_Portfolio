@@ -10,7 +10,7 @@
   const reel = document.getElementById('scene-10');
   const desk = document.getElementById('scene-11');
   const stage = reel.querySelector('.reel-stage');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const upright = matchMedia('(max-aspect-ratio: 1/1)');
   const TIME = 2100;                    // 한 번 넘기는 데 걸리는 시간(ms)
   const LEAVE = 0.3;                    // 여기까지는 10번 화면을 그림 밑에 붙잡아 둔다

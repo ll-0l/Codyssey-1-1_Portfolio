@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const page = document.documentElement;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 
   new Image().src = new URL('../../images/depth.png', document.currentScript.src).href;   // 첫 이음에서 그늘이 늦지 않게 미리 받아 둔다

@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const { scenes, reply = {} } = Site.magic;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const page = document.documentElement;
   const main = document.querySelector('main');
   if (!main || calm.matches || !Site.stage || navigator.connection?.saveData) return;

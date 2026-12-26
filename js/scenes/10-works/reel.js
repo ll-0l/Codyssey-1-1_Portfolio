@@ -8,7 +8,7 @@
   if (!root) return;
   const stage = root.querySelector('.reel-stage'), canvas = root.querySelector('.reel-canvas'), head = root.querySelector('.reel-title'), text = root.querySelector('.reel-text');
   const list = root.querySelector('.reel-list'), words = root.querySelectorAll('.reel-words'), filter = root.querySelector('.reel-filter');
-  const page = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const page = document.documentElement, calm = Site.calm;
   const upright = () => innerWidth <= innerHeight;   // 세로 화면인가. matchMedia는 창 크기가 바뀐 것을 사파리에서 한 박자 늦게 알아, 길이를 잘못 잰다
   const HOME = new URL('../../../images/10-works/', document.currentScript.src).href;
   const mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.min(Math.max(v, a), b), ease = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;

@@ -6,7 +6,7 @@
   if (!scene) return;
   const view = scene.querySelector('.view');
   const page = document.documentElement;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
   const smooth = (t) => t * t * (3 - 2 * t);
   const SCROLL = { from: 0.12, to: 0.5 };   // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 손잡이를 내리나

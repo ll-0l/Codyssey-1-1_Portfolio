@@ -46,11 +46,15 @@
   <link rel="stylesheet" href="css/features/letters.css">
   <link rel="stylesheet" href="css/features/music.css">
   <link rel="stylesheet" href="css/features/letters-sky.css">
+  <link rel="stylesheet" href="css/features/motion.css">
   <link rel="stylesheet" href="css/magic.css">
   <link rel="stylesheet" href="css/features/boot.css">
 
   <!-- 바탕 → 과제 필수 기능 → 장면 틀 → 장면 -->
+  <script src="js/features/check.js" defer></script>
+  <script src="js/features/older.js" defer></script>
   <script src="js/features/core.js" defer fetchpriority="high"></script>
+  <script src="js/features/motion.js" defer></script>
   <script src="js/scenes/12-ending/carry.js" defer></script>
   <script src="js/features/theme.js" defer fetchpriority="high"></script>
   <script src="js/features/boot-pour.js" defer fetchpriority="high"></script>
@@ -205,6 +209,7 @@
         <h1 class="main">안녕하세요, 의령이에요.</h1>
         <p class="sub">제 머릿속 세계에 놀러 오신 걸 환영해요!</p>
       </div>
+      <button class="ui-btn small motion" type="button" data-motion hidden><i class="ui-icon i-play" aria-hidden="true"></i><span>움직임 켜기</span></button>
       <a class="words half-moon" href="#projects">작업<br>바로보기</a>
     </div>
   </section>

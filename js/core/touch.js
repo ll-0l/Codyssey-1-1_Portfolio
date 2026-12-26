@@ -4,7 +4,7 @@
    장면은 얼마나 자랐는지(far)만 받아 그린다. 쓰는 법: Site.touch(장면, { pad, ready, paint, ... }) */
 (() => {
   'use strict';
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
   const near = (value, to, k) => value + (to - value) * Math.min(1, k);
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };

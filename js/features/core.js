@@ -53,9 +53,10 @@ const Site = {
     return Site.stage?.top?.(node) ?? node.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(node).scrollMarginTop) || 0);
   },
 
-  /* 움직임 줄이기를 켠 기기인지 */
+  /* 움직임을 줄여 보여 줄지. js/features/motion.js가 방문자의 뜻까지 셈한 것으로 바꿔 놓는다 */
+  calm: matchMedia('(prefers-reduced-motion: reduce)'),
   isCalm() {
-    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return Site.calm.matches;
   },
 
   /* 목록이 바뀔 때, 남는 것은 옛 자리에서 새 자리로 미끄러지고 새로 온 것은 떠오른다 */

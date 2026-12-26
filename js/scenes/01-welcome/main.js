@@ -8,7 +8,7 @@
   const view = scene.querySelector('.view');
   const canvas = view.querySelector('canvas');
   const cover = view.querySelector('.cover');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const light = Light.create();
   const gleam = Gleam.create();
   let glass = null;

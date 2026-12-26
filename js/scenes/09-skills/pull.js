@@ -9,7 +9,7 @@
   const skills = document.getElementById('skills');
   const reel = document.getElementById('scene-10');
   const stage = skills.querySelector('.stage');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const upright = matchMedia('(max-aspect-ratio: 1/1)');
   const ROOM = 0.6;                     // 9번이 붙어 있는 동안의 길이(화면 높이의 배수). css/scenes/09-pull.css의 높이와 맞춘다
   const HOLD = 3.6;                     // css/scenes/09-skills.css의 --hold

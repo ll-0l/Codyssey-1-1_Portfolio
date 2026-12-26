@@ -1,0 +1,18 @@
+/* 첫 화면의 "움직임 켜기" 버튼. 기기에서 애니메이션 줄이기를 켠 사람에게만 보인다(js/features/motion.js).
+   세로 화면에서는 윗줄 바로 아래, 가로 화면에서는 왼쪽 아래. 두 곳은 어떤 크기에서도 이름, 인사말, scroll 표시와 겹치지 않는다 */
+#hero .motion {
+  position: absolute;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top, 0px) + 66px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+@media (min-aspect-ratio: 1/1) {
+  #hero .motion {
+    top: auto;
+    bottom: 28px;
+    left: 28px;
+    transform: none;
+  }
+}

@@ -10,7 +10,7 @@ Site.ending.PLAYER = (() => {
     B = $('deckT'),
     axes = $('axes'),
     keys = $('keys'),
-    still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    still = Site.calm.matches;
   let u = 1,
     u0 = 1,
     k = 1,

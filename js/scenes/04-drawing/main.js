@@ -202,5 +202,5 @@
       light(a, ink, dt);
     }
   });
-  Site.stage.near(el, () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) both(); });
+  Site.stage.near(el, () => { if (!Site.calm.matches) both(); });
 })();

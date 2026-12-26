@@ -8,7 +8,7 @@
   if (!stage || !cover || !Site.stage) return;
   const hello = scene.querySelector('.hello');
   const page = document.documentElement;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
   const HOME = { x: 0.5, y: 0.5 };                 // 덮여 있을 때 기다리는 자리(화면의 비율). 세로 화면은 두 글자 사이
   const near = (value, to, k) => value + (to - value) * k;

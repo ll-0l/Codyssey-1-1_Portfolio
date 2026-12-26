@@ -14,7 +14,7 @@
       press: { size: 374, full: 412, at: [0, 21, 38], band: [[0, 137], [124, 254], [245, 374]], join: [0, 129, 250] }, hover: { size: 374, full: 374, at: [0, 0, 0], band: [[0, 127], [127, 250], [250, 374]], join: [0, 127, 250] } }
   };
   const LETTERS = ['ㅁ', 'ㅅ', 'ㅇ'];
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const SWELL = 1.016;   // 그림판이 커져 있는 배율. 커서를 따라 움직여도 가장자리가 드러나지 않게 한다
   const View = (() => {
     const $ = id => document.getElementById(`six-${id}`);

@@ -10,7 +10,7 @@
     p: { w: 390, h: 844, rest: [-.41, .33], word: { size: 23, gap: 16, side: 23 }, shadow: { x: 195, y: 678, half: 90, r: 82 }, top: 164, foot: 570, rings: [[144.95, 223.02, 56.41, 153.76, 214.28, 31.42, 85.22, 163.22, 119.17], [217.96, 483.41, 48.1, 224.89, 476.15, 26.38, 166.83, 432.25, 101.83]] }
   };
   const WORD = "Ryeong's Skills";
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = Site.calm;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   /* 화면을 채우되 가장자리를 조금만 자른다. 모자라는 곳은 종이의 끝을 거울처럼 이어 채운다 */

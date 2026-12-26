@@ -205,7 +205,7 @@ Site.ending.MAKE = (() => {
     });
     SOUND.click();
     /* 주사위가 폴짝 뛰어 한 바퀴 구른다 */
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (!Site.calm.matches)
       $('mix').firstElementChild.animate(
         [
           { transform: 'none' },

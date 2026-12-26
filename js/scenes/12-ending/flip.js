@@ -8,7 +8,7 @@ Site.ending.FLIP = (() => {
   const room = document.getElementById('contact');
   const desk = document.getElementById('scene-11');
   const area = desk.querySelector('.repos-area');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = Site.calm;
   const BODY = { left: 0.0361, top: 0.0474, wide: 0.9279, high: 0.9051 };   // 투명 카세트 그림에서 몸통이 차지하는 자리
   const DEEP = 0.105;                                                       // 두께: 너비의 배수
 
