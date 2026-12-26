@@ -14,8 +14,10 @@
   const SCROLL = { from: 0.32, to: 0.74 };  // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 물레를 돌리나. 그 앞은 방문자가 만질 자리
   const RAISE = 0.3;                        // 자라는 동안 그릇이 떠오르는 데 쓰는 몫
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
-  const ALONE = 9;                          // 아무도 만지지 않고 머물면 저절로 돌기 시작하는 때(초)
+  const ALONE = 24;                         // 아무도 만지지 않고 머물면 저절로 자라기 시작하는 때(초). js/core/touch.js와 같다. 시범을 몇 번은 보고 만져 볼 틈을 준다
   const MEANT = 1.1;                        // 누르지 않은 마우스는 이만큼(바퀴 수) 이어서 문질러야 만진 것으로 본다. 그냥 지나가는 마우스에는 물레만 조금 돈다
+  const SIDE = 40;                          // 막 들어왔을 때 댄 손가락이 물레를 돌리는 것으로 보일 만큼 옆으로 움직인 길이(px)
+  const LONG = 700;                         // 또는 이만큼 대고 있으면(ms)
   const READ = 1.4;                         // 다 자라 문장이 나온 뒤 이만큼은(초) 물레를 돌리던 손을 스크롤로 보지 않는다. js/core/pause.js의 READ와 같다
   const REST = { spin: 0.14, grow: 0.3, ring: 0.12, done: 0.05, back: 0.14 };   // 손을 대지 않아도 도는 빠르기(1초에 몇 바퀴)
 
@@ -23,7 +25,7 @@
   const near = (value, to, k) => value + (to - value) * Math.min(1, k);
   const within = (u, v, [x, y, rx, ry]) => ((u - x) / rx) ** 2 + ((v - y) / ry) ** 2 < 1;
 
-  const at = { x: 0, y: 0, on: false, down: false, moved: 0, seen: false };   // 손의 자리
+  const at = { x: 0, y: 0, on: false, down: false, moved: 0, seen: false, early: false, since: 0, side: 0, rise: 0 };   // 손의 자리. early: 막 들어왔을 때 댄 손가락, since: 댄 때, side와 rise: 그 뒤로 옆과 위아래로 움직인 길이(px)
   const { hand } = stage;
   let now = { in: 0, hold: 0, out: 0, active: false };
   let state = 'spin';      // spin 도는 그릇 → grow 자라는 중 → ring 고리가 그려짐 → done, back은 앞 장면으로 돌아가는 중
@@ -49,7 +51,9 @@
   const side = () => (night() ? 'N' : 'D');
 
   const here = () => now.in === 1 && now.out === 0;
-  const meant = () => at.down || rubbed > MEANT;
+  /* 막 들어와 화면이 붙잡혀 있는 동안 댄 손가락은 앞 장면에서 이어 쓸던 중일 수 있다. 옆으로도 움직이거나 오래 대고 있어야 물레를 만진 것으로 본다 */
+  const rubs = () => !at.early || (at.side > SIDE && at.side * 2 > at.rise) || performance.now() - at.since > LONG;
+  const meant = () => (at.down && rubs()) || rubbed > MEANT;
   const hold = () => grip.open(live && here() && (state === 'spin' || state === 'grow' || (state === 'ring' && wait < READ)));   // 이때만 손가락을 붙잡는다. 문장을 읽은 뒤에는 물레 위를 쓸어도 스크롤된다
 
   /* ---------- 순서 ---------- */
@@ -131,11 +135,11 @@
   const tell = (dt) => {
     if (state === 'spin') {
       stage.turn += dt * wheel.step;
-      idle += dt;
+      idle = here() ? idle + dt : 0;                                 // 다 들어와 멈춘 뒤부터 센다. 다른 장면에 다녀오면 처음부터
       /* 빛이 물레를 돌려 보이는 동안 그릇의 입술도 조금 피어났다 가라앉는다 */
       const t = light.turn(idle);
       swell = near(swell, here() && t > 0.25 && stage.loaded[side()] ? 0.32 : 0, dt * (t > 0.25 ? 2.4 : 1.6));
-      alone = idle > ALONE && now.in === 1;
+      alone = idle > ALONE && !t;                                    // 시범 도중에 자라기 시작하면 시범이 완성한 것처럼 보인다
     } else {
       const left = Math.ceil(stage.turn * scene.turns) / scene.turns - stage.turn;
       stage.turn += Math.min(left, dt * 0.1);
@@ -338,20 +342,24 @@
     const far = Math.hypot(x - at.x, y - at.y);
     if (at.on && live) turn([(at.x - box.x) / box.w, (at.y - box.y) / box.h], [(x - box.x) / box.w, (y - box.y) / box.h]);
     at.moved = Math.min(1, at.moved + far / 24);
+    at.side += Math.abs(x - at.x);
+    at.rise += Math.abs(y - at.y);
     Object.assign(at, { x, y, seen: true });
   };
   const spots = [canvas, grip.pad];
   const hear = (name, act) => spots.forEach((spot) => spot.addEventListener(name, act));
   hear('pointermove', (event) => { point(event); at.on = event.pointerType === 'mouse' || event.buttons > 0; });
-  hear('pointerdown', (event) => { at.down = true; at.on = at.on && event.pointerType === 'mouse'; point(event); at.on = true; at.moved = 1; });
+  hear('pointerdown', (event) => { at.down = true; at.on = at.on && event.pointerType === 'mouse'; point(event); at.on = true; at.moved = 1; Object.assign(at, { early: event.pointerType !== 'mouse' && Site.pause.early, since: performance.now(), side: 0, rise: 0 }); });
   ['pointerup', 'pointercancel'].forEach((name) => hear(name, (event) => { at.down = false; if (event.pointerType !== 'mouse') at.on = false; }));
   hear('pointerleave', ({ relatedTarget }) => { if (!spots.some((spot) => spot.contains(relatedTarget))) at.on = at.down = false; });   // 캔버스와 잡는 자리 사이를 오가는 것은 떠난 것이 아니다
   /* 물레 위에서도 다른 장면으로 가려고 쓸면 보내 준다. 아래로 가려는 것이면 세계가 스스로 마저 자라고, 그다음부터는 그냥 스크롤된다 */
   grip.listen((way) => {
-    if (!here() || state === 'done') return;
-    if (way < 0) { Site.pause.turn(-1); return; }
+    if (!here() || state === 'done') return true;
+    if (way < 0) { Site.pause.turn(-1); return true; }
+    if (at.early) return false;
     if (state === 'spin') state = 'grow';
     alone = hurry = true;
+    return true;
   });
   /* 키보드: 엔터나 스페이스로 한 번 만지면 스스로 다 자란다 */
   canvas.addEventListener('keydown', (event) => {

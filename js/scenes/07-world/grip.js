@@ -23,7 +23,7 @@
       });
     },
     open(on) { pad.classList.toggle('open', on); },
-    /* flick(쪽): 가려는 손짓이면 부른다. 아래 장면 쪽이면 1, 위 장면 쪽이면 -1 */
+    /* flick(쪽): 가려는 손짓이면 부른다. 아래 장면 쪽이면 1, 위 장면 쪽이면 -1. 받아들이지 않으면 false를 돌려받아, 그 손짓은 만지작거린 것으로 치지 않는다 */
     listen(flick) {
       let from = null;
       let left = -1e4;                                          // 손을 뗀 때
@@ -40,7 +40,7 @@
         const [t] = event.changedTouches;
         const [dx, dy] = [t.clientX - from.x, t.clientY - from.y];
         if (Math.abs(dy) < FLICK.long || Math.abs(dy) < Math.abs(dx) * 2) return;
-        sent = setTimeout(() => flick(dy < 0 ? 1 : -1), FLICK.wait);
+        sent = setTimeout(() => { if (!flick(dy < 0 ? 1 : -1)) left = -1e4; }, FLICK.wait);
       });
     }
   };

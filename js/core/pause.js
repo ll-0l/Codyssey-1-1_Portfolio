@@ -277,6 +277,8 @@
 
   Site.pause = {
     get on() { return Boolean(held); },
+    /* 막 멈춰서 새로 밀어도 아직 놓아주지 않는 동안인가 */
+    get early() { return Boolean(held) && early(); },
     /* 보여 줄 자리. 스크롤이 미끄러져 어긋나도 이 자리를 보여 준다. 스크롤을 그대로 따라가면 null */
     get y() { return glide?.y ?? held?.stop.y() ?? null; },
     /* 장면의 길이를 잴 때마다. rest: 장면이 제자리에 서는 스크롤 값을 주는 함수 */
