@@ -144,7 +144,8 @@ Site.ending.CASSETTE = (() => {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
-  let vel = 0,
+  let filming = false,
+    vel = 0,
     want = 0,
     clock = 0;
   const tilt = [0, 0],
@@ -158,7 +159,7 @@ Site.ending.CASSETTE = (() => {
     if (at.width && Math.hypot(detail.x - at.left - at.width / 2, detail.y - at.top - at.height / 2) < at.width * 0.16) lit = 1;
   });
   const tick = (dt) => {
-    if (!ready || !now) return;
+    if (!ready || !now || filming) return;
     vel += (want - vel) * Math.min(1, dt * (want ? 2.2 : 1.6));
     if (Math.abs(vel) > 0.01) {
       spin += vel * dt;
@@ -206,6 +207,20 @@ Site.ending.CASSETTE = (() => {
     draw();
     return all;
   };
+  /* 영상용: 바라는 각도로 한 장 그려 넘겨주고, 화면의 카세트도 같은 각도로 돌려 둔다 */
+  const film = (at, give) => {
+    filming = at !== null;
+    if (!filming) {
+      vel = -2.4;                         // 담기를 마치면 서서히 멎는다
+      dirty = true;
+      return;
+    }
+    now = goal.map((x) => [...x]);
+    spin = at;
+    draw(0.03, at, 1, 1);
+    give(cv);
+    draw();
+  };
   const shot = (up) => stills(1620, [spin], 0.03, up ? 1 : 0)[0];
   return {
     canvas: cv,
@@ -218,6 +233,7 @@ Site.ending.CASSETTE = (() => {
     tick,
     shot,
     stills,
+    film,
     turn: (a) => {
       spin += a;
       dirty = true;

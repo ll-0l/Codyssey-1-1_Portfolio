@@ -32,6 +32,8 @@
   Site.magic.reply = {
     /* 처음 만나기 전에는 첫 화면의 연출에 자리를 내준다 */
     1: { busy: (now) => !$('#hero').classList.contains('met') || now.hold > 0.02 },   // 스크롤로 물러나기 시작하면 빛만 남긴다
+    2: { busy: () => $('#scene-2').classList.contains('touched') },
+    4: { busy: () => $('#scene-4').classList.contains('touched') },
     3: { busy: () => $('#scene-3').classList.contains('touched') },
     5: { play: tell(5) },
     6: { play: tell(6) },

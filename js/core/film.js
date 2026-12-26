@@ -10,7 +10,7 @@
 (() => {
   'use strict';
   const clamp = (value) => Math.min(1, Math.max(0, value));
-  const half = ({ frames }) => frames.length / 2;   // 이 장까지는 앞 장면, 그다음 장부터는 다음 장면
+  const half = ({ name, frames }) => motion[name]?.cut ?? frames.length / 2;   // 이 장까지는 앞 장면, 그다음 장부터는 다음 장면
   const AHEAD = 6;                      // 지금 장의 앞뒤로 풀어 둘 장 수. 모두 풀어 두면 메모리를 너무 쓴다
   const NONE = -2 * AHEAD;              // 이 자리를 주면 모두 내려놓는다
   const REST = 140;                     // 스크롤이 멈췄다고 보는 시간(ms)
@@ -20,6 +20,7 @@
   const reels = new Map();              // 이름 → { frames, size }
   const joins = new Map();              // 앞 장면 → { reel } 지금 이어지는 중인 것
   const places = new Map();             // 그림 상자가 없는 장면 → 자리를 알려 주는 함수
+  const leads = new Map();              // 앞 장면 → 손이 넘긴 만큼(0~1)을 알려 주는 함수
   const hidden = new Set();             // 이음 그림이 한쪽 장면 위에 있는 동안 가려 둘 다른 쪽 장면
 
   /* ---------- 받기 ---------- */
@@ -32,7 +33,8 @@
       return frame;
     });
   };
-  /* 묶음마다 { at: 장이 놓인 때(0~1), move: 다음 장까지 [배율의 로그, 도는 각도, 옮김 x, 옮김 y] } */
+  /* 묶음마다 { at: 장이 놓인 때(0~1), move: 다음 장까지 [배율의 로그, 도는 각도, 옮김 x, 옮김 y] }.
+     grown이 있으면 그 장까지는 스크롤 대신 손이 넘긴다(Site.film.lead). cut은 앞 장면의 마지막 장. 없으면 한가운데 */
   let motion = {};
   fetch('images/joins/motion.json').then((answer) => (answer.ok ? answer.json() : {})).then((list) => { motion = list; }).catch(() => {});
   const load = async (name) => {
@@ -242,12 +244,12 @@
     return true;
   };
   /* t에 놓일 장(소수까지). 장들이 고른 사이로 뽑힌 것이 아니면 motion.json의 at으로 고르게 맞춘다 */
-  const when = ({ name, frames }, t) => {
+  const when = ({ name, frames }, t, lead) => {
     const last = frames.length - 1;
-    const at = motion[name]?.at;
+    const { at, grown = 0 } = motion[name] ?? {};
     if (!at || t >= 1) return t * last;
     const i = Math.max(0, at.findIndex((one) => one > t) - 1);
-    return i + (t - at[i]) / (at[i + 1] - at[i]);
+    return i + (t - at[i]) / (at[i + 1] - at[i]) - (1 - lead) * grown * clamp(1 - t * 4);
   };
   /* 스크롤이 멈추면 가장 가까운 장으로 부드럽게 가라앉고, 다시 움직이면 제자리로 돌아온다 */
   const settle = (join, at) => {
@@ -260,8 +262,8 @@
     else requestAnimationFrame(Site.stage.redraw);
     return Math.min(join.reel.frames.length - 1, Math.max(0, at + join.shift));
   };
-  /* t: 0이면 앞 장면, 1이면 다음 장면. 이을 수 있으면 true */
-  const draw = (outer, inner, t) => {
+  /* t: 0이면 앞 장면, 1이면 다음 장면. lead: 스크롤보다 먼저 손이 넘긴 만큼. 이을 수 있으면 true */
+  const draw = (outer, inner, t, lead = 0) => {
     const name = pick(outer, inner);
     if (!name && !joins.get(outer)?.reel) return false;
     const reel = reels.get(name);
@@ -274,17 +276,17 @@
     join.place ??= seats(outer, inner, art(outer) || art(inner), join.reel);
     if (!join.place) { clear(outer, inner); return false; }
     if (ready && ready !== join.reel) { open(join.reel, NONE); join.reel = ready; }
-    if (join.t !== t) {
-      join.t = t;
+    if (join.t !== t || join.lead !== lead) {
+      Object.assign(join, { t, lead });
       join.still = false;
       clearTimeout(join.timer);
       join.timer = setTimeout(() => { join.still = true; Site.stage.redraw(); }, REST);
     }
-    const at = when(join.reel, t);
+    const at = when(join.reel, t, lead);
     const cut = half(join.reel);
     const passed = at > cut + 0.5;
     open(join.reel, Math.floor(at));
-    show(passed ? inner : outer, join, settle(join, at), Math.min(1, passed ? (1 - t) / BLEND : t / BLEND));
+    show(passed ? inner : outer, join, settle(join, at), Math.min(1, passed ? (1 - t) / BLEND : t / BLEND + (lead && at)));
     hide(passed ? outer : inner);
     hidden.delete(passed ? inner : outer);
     if (!passed) hidden.add(inner);
@@ -323,7 +325,15 @@
     Site.stage.size(() => { joins.forEach((join) => { join.place = null; }); turn(); });   // 자리도 다시 잰다
   });
 
-  Site.film = { draw, clear, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
+  /* 손이 넘기는 장(grown)이 있는 묶음을 지금 화면에서 쓸 수 있나 */
+  const grows = (el) => {
+    const all = [...document.querySelectorAll('.scene')];
+    const [outer, inner] = [el, all[all.indexOf(el) + 1]].map((one) => ({ el: one, view: one.querySelector('.view') }));
+    const name = pick(outer, inner);
+    return Boolean(reels.get(name)?.frames && motion[name]?.grown);
+  };
+
+  Site.film = { draw, clear, grows, lead: (el, far) => leads.set(el, far), led: ({ el }) => leads.get(el)?.() ?? 0, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
   /* 붙어 있지 않은 장면을 잇는 9→10(js/scenes/09-skills/pull.js)과 10→11(js/scenes/10-works/wind.js)도 같은 묶음을 같은 방법으로 받고 풀어 쓴다 */
   Site.film.strip = { load, open, keep, nearest, spread, get: (name) => reels.get(name) };
 })();

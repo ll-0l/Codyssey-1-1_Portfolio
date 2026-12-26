@@ -68,6 +68,8 @@
 
   Site.pause = {
     get on() { return Boolean(held); },
+    /* 메뉴나 링크로 다른 장면에 갈 때. 붙잡고 있던 것을 놓고, 가는 길의 스크롤은 손으로 한 것으로 치지 않는다 */
+    leave() { hand = -1e4; if (held) free(); },
     /* y: 보여 주려는 자리. 멈춰야 하면 멈출 자리를 돌려준다 */
     at(y, scenes) {
       stops ??= find(scenes);

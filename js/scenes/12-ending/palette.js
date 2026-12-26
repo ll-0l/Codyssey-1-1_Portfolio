@@ -49,7 +49,7 @@ Site.ending.PALETTE = (() => {
     neat: ['"Gaegu"', 0.84, '또박또박']
   };
   const ART = { ring: '고리', stripe: '줄', block: '조각' };
-  const PART = { text: '글씨', tape: '테이프', reel: '릴', label: '라벨', shell: '몸통' };
+  const PART = { song: '노래', text: '글씨', tape: '테이프', reel: '릴', label: '라벨', shell: '몸통' };
   /* [테이프, 릴, 라벨, 몸통, 무늬, 글씨체, 글씨색] */
   const MIX = [
     ['candy', 'lime', 'cream', 'clear', 'ring', 'pen', 'night'],

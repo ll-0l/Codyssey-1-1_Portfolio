@@ -1,0 +1,43 @@
+/* 소리 단추: 천에 눌러 찍은 네 개의 막대. 조용할 때는 점으로 누워 있다가, 소리가 나면 음의 높이만큼 오르내린다 */
+.wave {
+  --d: 44px;
+}
+.ui-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 20px;
+}
+.ui-wave i {
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--ui-ink);
+  box-shadow: var(--ui-lip);
+  clip-path: inset(-2px);
+  transform: scaleY(.2);
+  transition: transform .5s var(--ui-ease), background-color .8s;
+}
+.wave[aria-pressed="true"] .ui-wave i {
+  transform: scaleY(var(--tall));
+  animation: wave 1.1s var(--late) infinite alternate ease-in-out;
+}
+.ui-wave i:nth-child(1) { --tall: .75; --late: -.1s; }
+.ui-wave i:nth-child(2) { --tall: 1; --late: -.65s; }
+.ui-wave i:nth-child(3) { --tall: .85; --late: -1.75s; }
+.ui-wave i:nth-child(4) { --tall: .65; --late: -1.2s; }
+@keyframes wave {
+  from { transform: scaleY(.36); }
+  to { transform: scaleY(var(--tall)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave[aria-pressed="true"] .ui-wave i { animation: none; }
+}
+/* 좁은 휴대폰에서도 윗줄 네 개가 한 줄에 들어가게 */
+@media (max-width: 420px) {
+  .site {
+    --ui-toggle: 34px;
+    gap: 7px;
+  }
+}

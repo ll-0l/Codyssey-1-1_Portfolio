@@ -52,6 +52,11 @@
   --rail: #10173f;
   --rail-grip: #565c9c;
 }
+/* 솜 종이가 바탕인 첫 화면과 역량 */
+:root:not([data-theme="dark"]):has(> body:is([data-section="hero"], [data-section="skills"])) {
+  --rail: #e6d6cb;
+  --rail-grip: #a58fa6;
+}
 /* 분홍 책상이 바탕인 작품과 저장소 장면 */
 :root:has(> body[data-section="projects"]) {
   --rail: #d98790;
@@ -73,6 +78,7 @@
   min-width: 0;
 }
 html {
+  background: var(--rail);             /* 사파리는 막대 자리에 이 색을 비춘다. 없으면 body의 분홍이 띠로 보인다 */
   scrollbar-color: var(--rail-grip) var(--rail);
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;

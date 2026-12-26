@@ -16,7 +16,7 @@
 
 - HTML5: 시맨틱 태그, 폼
 - CSS3: 변수, Flexbox, Grid, 미디어 쿼리(768px, 1024px), 전환 효과
-- JavaScript(ES6+): DOM, fetch와 async/await, Intersection Observer, WebGL 2
+- JavaScript(ES6+): DOM, fetch와 async/await, Intersection Observer, WebGL 2, Web Audio, MediaRecorder
 - GitHub REST API
 - Blender: 장면의 3D 그림을 미리 렌더링
 
@@ -31,6 +31,7 @@ React, Vue, jQuery, Bootstrap, Tailwind, Three.js 같은 외부 라이브러리�
 | GitHub 저장소 | 목록 가까이 스크롤, 다시 시도 | `loading`, `success`, `error`, `empty` | 상태마다 다른 화면 |
 | 언어로 거르기 | 언어 버튼을 누름 | 고른 언어 | 맞는 저장소만 다시 그림 |
 | 문의 폼 | 입력, 제출 | 칸마다의 오류, 보낸 결과 | 칸 아래 안내, 성공 메시지 |
+| 소리 | 소리 단추를 누름, 카세트 노래를 고름 | 켜짐과 꺼짐(localStorage에 저장), 고른 노래 | 단추 모양이 바뀌고 음악이 서서히 나옴 |
 
 모든 기능이 **이벤트 → 상태 → 렌더링** 순서로 움직입니다. 공통으로 쓰는 상태 저장소는 `js/features/core.js`의 `Site.createStore`입니다.
 
@@ -54,6 +55,7 @@ ui/         공용 버튼, 아이콘, 낮밤 토글
 images/     그림
 fonts/      글꼴과 사용 조건
 data/       works.json (작품 정보)
+audio/      배경음악과 카세트 노래
 ```
 
 작품을 더할 때는 `data/works.json`에 한 묶음을 적고 그림을 넣습니다.
@@ -64,6 +66,14 @@ VS Code에서 폴더를 열고 Live Server로 `index.html`을 엽니다. `data/w
 
 GitHub API는 로그인 없이 부르며 IP 주소 하나에 한 시간 60번까지입니다. 한도를 넘으면 오류 화면과 다시 시도 버튼이 나옵니다.
 
+## 음악
+
+배경음악 한 곡과 마지막 장면의 카세트 노래 네 곡은 Claude가 만들었습니다.
+
+- 가락, 화음, 박자를 Python 코드로 적어 새로 지었습니다. 음악 생성 AI, 기존 곡, 샘플은 쓰지 않았습니다.
+- 악기 소리는 무료 음원 FluidR3 GM(MIT 라이선스)을 FluidSynth로 연주했고, 북과 깔리는 화음은 코드로 합성했습니다. 마지막에 ffmpeg로 mp3로 바꿨습니다.
+- 재생은 순수 JavaScript입니다. 처음에는 조용하고, 소리 단추나 카세트 노래를 누르기 전에는 소리 파일을 받지 않습니다.
+
 ## 만든 사람
 
-기획과 디자인은 신의령이 했고, 코드 작성에는 Claude Code를 함께 썼습니다.
+기획과 디자인은 신의령이 했고, 코드 작성에는 Claude Code를 함께 썼습니다. 음악은 위에 적은 대로 Claude가 만들었습니다.

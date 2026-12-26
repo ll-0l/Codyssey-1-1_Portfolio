@@ -1,13 +1,13 @@
 /* 꾸미기: 라벨에 바로 문구를 쓰고, 카세트의 부품을 누르면 그 부품의 색을 고를 수 있다 */
 Site.ending.MAKE = (() => {
   'use strict';
-  const { PALETTE, SOUND, LABEL, CASSETTE } = Site.ending;
+  const { PALETTE, SONGS, SOUND, LABEL, CASSETTE } = Site.ending;
   const ROOM = document.getElementById('contact');
   const $ = (id) => document.getElementById(`end-${id}`),
     who = $('who'),
     box = $('tape'),
     KEYS = ['tape', 'reel', 'label', 'shell', 'art', 'font', 'ink'];
-  const st = { text: who.value, tape: 'candy', reel: 'lime', label: 'cream', shell: 'clear', art: 'ring', font: 'pen', ink: 'night' };
+  const st = { text: who.value, tape: 'candy', reel: 'lime', label: 'cream', shell: 'clear', art: 'ring', font: 'pen', ink: 'night', song: 'winter' };
   let part = 'text',
     turn = 0,
     tok = 0;
@@ -72,10 +72,52 @@ Site.ending.MAKE = (() => {
       ).forEach(([id, h, n]) => r.append(swatch(k, id, h, n)));
       r.append(any(k));
     });
+  /* 노래: 고르면 그 자리에서 들려주고 릴이 돈다. 한 번 더 누르면 멈춘다 */
+  const listen = (id) => {
+    const again = Site.music.song === id;
+    /* 문구를 손대지 않았으면 라벨도 고른 노래의 이름을 따라간다 */
+    if (st.text === `${SONGS[st.song].name} 믹스`) {
+      who.value = st.text = `${SONGS[id].name} 믹스`;
+      paint();
+    }
+    st.song = id;
+    SOUND.click();
+    if (again) Site.music.stop();
+    else Site.music.play(id);
+    opts();
+  };
+  const songs = () => {
+    const now = SONGS[st.song];
+    return [
+      el('div', 'end-row', (r) =>
+        Object.entries(SONGS).forEach(([id, { name }]) =>
+          r.append(
+            el('button', 'ui-chip end-song', (b) => {
+              b.type = 'button';
+              b.dataset.song = id;
+              b.append(el('span', 'end-reel', (i) => i.setAttribute('aria-hidden', 'true')), name);
+              press(b, st.song === id);
+              b.classList.toggle('turning', Site.music.song === id);
+              b.addEventListener('click', () => listen(id));
+            })
+          )
+        )
+      ),
+      el('p', 'end-mood', (p) => {
+        p.textContent = now.mood;
+        p.setAttribute('role', 'status');
+      })
+    ];
+  };
+  document.addEventListener('site:sound', ({ detail }) => {
+    if (ROOM.dataset.step === 'make') CASSETTE.play(Boolean(detail.song));
+    $('opts').querySelectorAll('.end-song').forEach((b) => b.classList.toggle('turning', b.dataset.song === detail.song));
+  });
   const opts = () => {
     const o = $('opts'),
       f = document.activeElement && o.contains(document.activeElement) ? [...o.querySelectorAll('button,input')].indexOf(document.activeElement) : -1;
     o.textContent = '';
+    if (part === 'song') o.append(...songs());
     if (part === 'text')
       o.append(
         el('div', 'end-row', (r) =>
@@ -108,7 +150,7 @@ Site.ending.MAKE = (() => {
           )
         )
       );
-    o.append(colors(part === 'text' ? 'ink' : part));
+    if (part !== 'song') o.append(colors(part === 'text' ? 'ink' : part));
     if (f >= 0) {
       const b = o.querySelectorAll('button,input')[f];
       if (b) b.focus();

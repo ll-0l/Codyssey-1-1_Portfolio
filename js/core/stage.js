@@ -28,6 +28,7 @@
   let last = 0;
   let frame = 0;
   let front = null;
+  let lines = [0, 0];                   // 마디들의 자리. 아래의 marks()
 
   /* ---------- 자리 재기 ---------- */
   const length = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
@@ -70,7 +71,38 @@
       scene.seat = scene.top + seat(scene);
       scene.art = null;
     });
+    lines = marks();
     ask();
+  };
+
+  /* ---------- 창 크기가 바뀌어도 보던 순간 그대로 ----------
+     장면의 길이는 창 크기를 따라 달라진다. 위에서부터의 마디(다 들어온 자리, 서는 자리, 머무름의 끝)를 늘어놓고,
+     몇 번째 마디 사이의 어디쯤이었는지로 자리를 기억했다가 새 길이에서 같은 곳으로 옮긴다 */
+  const marks = () => {
+    const list = [0];
+    const view = innerHeight;
+    const rests = (scene) => scene && 'rest' in scene.el.dataset;
+    [...scenes, ...others].sort((a, b) => a.top - b.top).flatMap((scene, i, all) => {
+      const { top, height, stage, in: inside, hold } = scene;
+      if (stage && !calm.matches) return [Math.ceil(top + inside), Math.ceil(scene.seat), Math.floor(top + inside + hold)];
+      if (rests(scene)) return [top - view, top - view + Math.min(view, height), top].map(Math.ceil);    // 11→12 뒤집기의 처음과 끝, 제자리
+      return rests(all[i + 1]) ? [Math.ceil(top)] : [Math.ceil(top), Math.floor(top + height - view)];
+    }).concat(page.scrollHeight - view).forEach((y) => list.push(Math.max(list.at(-1), y)));
+    return list;
+  };
+  const where = (y, list) => {
+    const i = clamp(list.findLastIndex((mark) => mark <= y + 0.5), 0, list.length - 2);
+    const past = y - list[i];
+    return { i, part: past < 1 ? 0 : clamp(past / Math.max(1, list[i + 1] - list[i])) };
+  };
+  const there = ({ i, part }, list) => Math.ceil(list[i] + (list[i + 1] - list[i]) * part);
+  let seen = scrollY;                   // 마지막으로 본 스크롤 자리. 창이 작아지며 브라우저가 멋대로 옮긴 자리는 치지 않는다
+  let spot = null;                      // 기억한 자리와, 그 자리로 옮겨 둔 스크롤 값
+  let sized = -1e4;                     // 창 크기가 마지막으로 바뀐 때
+  const settle = () => {
+    seen = spot.y = there(spot, lines);
+    shown = seen;
+    if (Math.abs(scrollY - seen) > 0.5) scrollTo({ top: seen, behavior: 'instant' });
   };
 
   /* ---------- 진행률 ---------- */
@@ -120,12 +152,14 @@
       const next = scenes[index + 1];
       const t = scene.now.out;
       if (!next) return;
-      if (t <= 0 || t >= 1) { Site.film.clear(scene, next); return; }
-      if (Site.film.draw(scene, next, t)) {
+      const lead = Site.film.led(scene);          // 스크롤하기 전에 손이 먼저 넘긴 만큼(2번의 물레)
+      if ((t <= 0 && lead <= 0) || t >= 1) { Site.film.clear(scene, next); return; }
+      if (Site.film.draw(scene, next, t, lead)) {
         [scene, next].forEach(Site.portal.clear);
         busy.add(scene).add(next);
         return;
       }
+      if (t <= 0) return;
       const from = ring(scene, 'exit');
       const to = ring(next, 'enter');
       /* data-leave="out"은 반대로, 지금 장면이 다음 장면의 ㅇ 안으로 작아지며 빠져나온다 */
@@ -185,7 +219,7 @@
   let idle = 0;
   const arrive = () => { home = going ?? home; going = null; };
   const letGo = () => { going = null; home = null; };
-  const leave = (el) => { going = el; home = null; };
+  const leave = (el) => { going = el; home = null; Site.pause.leave(); };
   const go = (el) => {
     leave(el);
     scrollTo({ top: top(el), behavior: calm.matches ? 'auto' : 'smooth' });
@@ -230,14 +264,18 @@
     watch(300, (inside) => { if (!inside || kept) return; kept = true; ready(); });
   };
 
-  addEventListener('scroll', ask, { passive: true });
+  addEventListener('scroll', () => { seen = scrollY; ask(); }, { passive: true });
   /* 휴대폰의 주소창이 접히고 펴질 때도 resize가 온다. 장면의 크기가 그대로면 다시 재지 않는다 */
-  const sized = [];
-  const size = (fit) => { sized.push(fit); };
+  const fits = [];
+  const size = (fit) => { fits.push(fit); };
   addEventListener('resize', () => {
     if (scenes.length && scenes[0].stage.offsetWidth === W && scenes[0].stage.offsetHeight === H) return;
+    if (!spot || Math.abs(seen - spot.y) > 1.5) spot = where(seen, lines);     // 크기를 끌어 바꾸는 동안에는 처음 기억한 자리를 계속 쓴다
     measure();
-    sized.forEach((fit) => fit());
+    fits.forEach((fit) => fit());
+    measure();
+    sized = performance.now();
+    settle();
   });
   calm.addEventListener('change', () => { scenes.forEach(Site.portal.clear); scenes.forEach(({ stage }) => stage.classList.remove('wait', 'behind', 'ahead', 'warm')); measure(); });
   /* 키보드로 다른 장면의 버튼에 닿으면 그 장면으로 간다 */
@@ -245,7 +283,12 @@
     const scene = scenes.find(({ stage }) => stage.contains(target));
     if (scene && !calm.matches && (scene.now.in < 1 || scene.now.out > 0) && target.matches(':focus-visible')) go(scene.el);
   });
-  new ResizeObserver(() => { measure(); stay(); }).observe(main);
+  /* 창 크기를 따라 늦게 자리를 잡는 것(저장소 목록 등)이 있어도 기억한 자리를 지킨다 */
+  new ResizeObserver(() => {
+    measure();
+    if (performance.now() - sized < 900 && Math.abs(seen - spot.y) < 1.5) settle();
+    else stay();
+  }).observe(main);
 
   /* 캔버스에 글자를 그릴 때도 css/fonts.css의 글꼴을 쓴다 */
   Site.font = getComputedStyle(page).getPropertyValue('--font').trim();

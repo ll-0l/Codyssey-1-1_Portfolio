@@ -123,6 +123,17 @@ Site.ending.SAVE = (() => {
     film(n0, 26)(x);
     return c;
   };
+  /* 영상에 쓸 하늘과 빛. 알갱이는 하늘에 한 번 구워 두고, 해와 달의 빛만 카세트 위에 겹친다 */
+  const scene = async () => {
+    await MAKE.paint();
+    const n0 = Site.theme.dark,
+      b = await back(n0),
+      l = board(W / 4, H / 4),
+      x = l.getContext('2d');
+    x.scale(0.25, 0.25);
+    film(n0, 0)(x);
+    return { width: W, height: H, back: b, light: l, stand };
+  };
   const blob = (c, type, q) => new Promise((r, no) => c.toBlob((b) => (b ? r(b) : no(new Error('그림을 만들지 못함'))), type, q));
   const jpg = async () => blob(await poster(), 'image/jpeg', 0.93);
   const png = async () => {
@@ -216,5 +227,5 @@ Site.ending.SAVE = (() => {
     let i = 0;
     return () => put(gifC, set[(i = (i + 1) % n)]);
   };
-  return { poster, small, make: { jpg, png, gif } };
+  return { poster, small, scene, make: { jpg, png, gif } };
 })();

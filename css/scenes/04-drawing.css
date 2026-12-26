@@ -1,0 +1,38 @@
+/* 4번 도면: 선을 지운 그림(위에 덮었다가 벗긴다)과 방금 그은 선의 빛, 문지르는 자리(js/scenes/04-drawing) */
+#scene-4 {
+  --hold: 1.2;
+}
+.four-ink {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  pointer-events: none;
+}
+.four-ink[hidden] {
+  display: none;
+}
+#four-paper {
+  --px: 57%;
+  --py: 68%;
+  --pw: 62%;
+  --ph: 64%;
+  border-radius: 12%;
+}
+#scene-4[data-told="yes"] #four-paper {
+  cursor: pointer;
+}
+@media (max-aspect-ratio: 4/5) {
+  #four-paper {
+    --px: 50%;
+    --py: 59%;
+    --pw: 96%;
+    --ph: 36%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .four-ink {
+    display: none;
+  }
+}

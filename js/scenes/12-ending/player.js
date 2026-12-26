@@ -1,7 +1,7 @@
 /* 플레이어: 꾸민 카세트를 넣으면 문이 닫히고, 재생 단추가 눌리고, 릴이 돈다 */
 Site.ending.PLAYER = (() => {
   'use strict';
-  const { SOUND, CASSETTE, MAIL } = Site.ending;
+  const { SOUND, CASSETTE, MAIL, MAKE } = Site.ending;
   const ROOM = document.getElementById('contact');
   const $ = (id) => document.getElementById(`end-${id}`),
     tape = $('tape'),
@@ -108,6 +108,9 @@ Site.ending.PLAYER = (() => {
     SOUND.click();
     ready();
     $('who').blur();
+    CASSETTE.play(false);
+    Site.music.stop();
+    Site.music.ready(MAKE.st.song);
     await ease(
       () => {
         pose = { at: 'seat', up: 1, deck: true };
@@ -138,6 +141,7 @@ Site.ending.PLAYER = (() => {
     SOUND.click();
     n = 0;
     CASSETTE.play(true);
+    Site.music.play(MAKE.st.song);
     await wait(1000);
     if (me !== run) return;
     MAIL.open();
@@ -149,6 +153,7 @@ Site.ending.PLAYER = (() => {
     $('after').hidden = true;
     SOUND.click();
     CASSETTE.play(false);
+    Site.music.stop();
     ROOM.classList.remove('playing');
     await wait(220);
     if (me !== run) return;

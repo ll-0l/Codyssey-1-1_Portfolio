@@ -19,7 +19,9 @@
   <link rel="stylesheet" href="css/scenes/01-press.css">
   <link rel="stylesheet" href="css/scenes/02-story.css">
   <link rel="stylesheet" href="css/touch.css">
+  <link rel="stylesheet" href="css/scenes/02-wheel.css">
   <link rel="stylesheet" href="css/scenes/03-tea.css">
+  <link rel="stylesheet" href="css/scenes/04-drawing.css">
   <link rel="stylesheet" href="css/scenes/05-strap.css">
   <link rel="stylesheet" href="css/scenes/06-keys.css">
   <link rel="stylesheet" href="css/scenes/07-world.css">
@@ -37,6 +39,7 @@
   <link rel="stylesheet" href="css/features/repos.css">
   <link rel="stylesheet" href="css/features/form.css">
   <link rel="stylesheet" href="css/features/letters.css">
+  <link rel="stylesheet" href="css/features/music.css">
   <link rel="stylesheet" href="css/features/letters-sky.css">
   <link rel="stylesheet" href="css/magic.css">
 
@@ -54,6 +57,7 @@
   <script src="js/features/repo-deck.js" defer></script>
   <script src="js/features/repos-view.js" defer></script>
   <script src="js/features/contact-form.js" defer></script>
+  <script src="js/features/music.js" defer></script>
   <script src="js/core/pictures.js" defer></script>
   <script src="js/core/portal.js" defer></script>
   <script src="js/core/film.js" defer></script>
@@ -73,9 +77,11 @@
   <script src="js/scenes/01-welcome/main.js" defer></script>
   <script src="js/scenes/01-welcome/press.js" defer></script>
   <script src="js/scenes/01-welcome/guide.js" defer></script>
+  <script src="js/scenes/02-wheel/main.js" defer></script>
   <script src="js/scenes/03-tea/places.js" defer></script>
   <script src="js/scenes/03-tea/water.js" defer></script>
   <script src="js/scenes/03-tea/main.js" defer></script>
+  <script src="js/scenes/04-drawing/main.js" defer></script>
   <script src="js/scenes/05-strap/motion.js" defer></script>
   <script src="js/scenes/05-strap/hint.js" defer></script>
   <script src="js/scenes/05-strap/hand.js" defer></script>
@@ -115,6 +121,7 @@
   <script src="js/scenes/10-works/wind.js" defer></script>
   <script src="js/scenes/11-repos/main.js" defer></script>
   <script src="js/scenes/12-ending/palette.js" defer></script>
+  <script src="js/scenes/12-ending/songs.js" defer></script>
   <script src="js/scenes/12-ending/sound.js" defer></script>
   <script src="js/scenes/12-ending/label.js" defer></script>
   <script src="js/scenes/12-ending/cassette.js" defer></script>
@@ -123,6 +130,7 @@
   <script src="js/scenes/12-ending/player.js" defer></script>
   <script src="js/scenes/12-ending/gif.js" defer></script>
   <script src="js/scenes/12-ending/save.js" defer></script>
+  <script src="js/scenes/12-ending/video.js" defer></script>
   <script src="js/scenes/12-ending/pick.js" defer></script>
   <script src="js/scenes/12-ending/flip.js" defer></script>
   <script src="js/scenes/12-ending/main.js" defer></script>
@@ -140,6 +148,7 @@
 <header class="site" data-nav>
   <a class="ui-name" href="#hero" data-nav-logo><span>SHIN EUIRYEONG</span></a>
   <button class="ui-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드" data-theme-toggle data-manual></button>
+  <button class="ui-round wave" type="button" aria-label="소리" aria-pressed="false" data-sound-toggle><span class="ui-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
   <button class="ui-round lines" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menu" data-nav-toggle><span class="ui-bars" aria-hidden="true"><i></i><i></i></span></button>
   <div class="scrim" data-nav-scrim></div>
   <nav class="menu ui-print" data-light="right" id="menu" aria-label="주요 메뉴" data-nav-panel>
@@ -182,12 +191,13 @@
   <section id="about" aria-labelledby="about-title">
     <h2 class="sr" id="about-title">이야기</h2>
 
-    <article class="scene" id="scene-2" data-scene="2" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="50.3 48.7 19 9.2 5" data-film="23" data-film-sets="tall-day tall-night wide-day wide-night" data-pause>
+    <article class="scene" id="scene-2" data-scene="2" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="50.3 48.7 19 9.2 5" data-film="23" data-film-sets="tall-day tall-night wide-day wide-night" data-pause data-stay>
       <div class="stage">
         <div class="pane">
           <div class="view">
             <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/02-wheel/day-tall.webp"><img src="images/02-wheel/day.webp" alt="파란 하늘과 솜구름 앞, 분홍 물레 위에서 돌고 있는 그릇" width="1600" height="1000" loading="lazy"></picture>
             <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/02-wheel/night-tall.webp"><img src="images/02-wheel/night.webp" alt="보름달이 뜬 밤, 분홍 물레 위에서 돌고 있는 그릇" width="1600" height="1000" loading="lazy"></picture>
+            <button class="touch-pad" id="two-clay" type="button" aria-label="물레 위에서 도는 흙. 누르면 도자기로 자라나요."></button>
           </div>
         </div>
         <h3 class="line"><span class="sub">손으로 무언가 만드는 걸 좋아해,</span> <span class="main">도예 · 유리를 전공했어요.</span></h3>
@@ -208,12 +218,15 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-4" data-scene="4" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="52 48.7 22 11 5" data-film="45" data-film-sets="tall-day tall-night wide-day wide-night" data-pause>
+    <article class="scene" id="scene-4" data-scene="4" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="52 48.7 22 11 5" data-film="45" data-film-sets="tall-day tall-night wide-day wide-night" data-pause data-stay>
       <div class="stage">
         <div class="pane">
           <div class="view">
             <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/04-design/day-tall.webp"><img src="images/04-design/day.webp" alt="도면 위에서 반은 선, 반은 도자기로 선 분홍 컵" width="1600" height="1000" loading="lazy"></picture>
             <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/04-design/night-tall.webp"><img src="images/04-design/night.webp" alt="달밤의 도면 위에서 반은 선, 반은 도자기로 선 분홍 컵" width="1600" height="1000" loading="lazy"></picture>
+            <canvas class="four-ink" id="four-blank" aria-hidden="true"></canvas>
+            <canvas class="four-ink" id="four-glow" aria-hidden="true" hidden></canvas>
+            <button class="touch-pad" id="four-paper" type="button" aria-label="컵의 도면. 누르면 선이 마저 그려져요."></button>
           </div>
         </div>
         <h3 class="line"><span class="sub">디지털로 표현의 폭을 넓히고 싶어</span> <span class="main">산업디자인을 <i>함께 전공했어요.</i></span></h3>
@@ -397,7 +410,13 @@
         <div id="end-kinds" role="group" aria-label="저장할 모양" hidden>
           <button type="button" data-kind="jpg"><canvas width="270" height="450" aria-hidden="true"></canvas><b lang="en">JPG</b><span>하늘 배경까지</span></button>
           <button type="button" data-kind="png"><canvas width="270" height="450" aria-hidden="true"></canvas><b lang="en">PNG</b><span>카세트만</span></button>
-          <button type="button" data-kind="gif"><canvas width="270" height="450" aria-hidden="true"></canvas><b lang="en">GIF</b><span>릴이 빙글빙글</span></button>
+          <button type="button" data-kind="mp4"><canvas width="270" height="450" aria-hidden="true"></canvas><b lang="en">MP4</b><span>노래가 나와요</span></button>
+        </div>
+        <div id="end-made" role="group" aria-label="완성된 카세트" hidden>
+          <div id="end-look"></div>
+          <button id="end-keep" class="ui-btn first" type="button"><i class="ui-icon i-download" aria-hidden="true"></i><span>저장하기</span></button>
+          <button id="end-share" class="ui-btn" type="button" hidden><i class="ui-icon i-out" aria-hidden="true"></i>공유하기</button>
+          <button id="end-undo" class="ui-round small" type="button" aria-label="닫기"><i class="ui-icon i-close" aria-hidden="true"></i></button>
         </div>
         <button id="end-save" class="ui-btn first" type="button" lang="en" aria-expanded="false" aria-controls="end-kinds"><i class="ui-icon i-download" aria-hidden="true"></i><span>Download</span></button>
         <button id="end-insert" class="ui-btn" type="button" lang="en"><i class="ui-icon i-play" aria-hidden="true"></i>Play</button>

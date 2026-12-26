@@ -1,0 +1,24 @@
+/* 2번 물레: 흙을 문지르는 자리(js/scenes/02-wheel) */
+#scene-2 {
+  --hold: 1.2;
+}
+#two-clay {
+  --px: 60%;
+  --py: 58%;
+  --pw: 52%;
+  --ph: 82%;
+}
+@media (max-aspect-ratio: 4/5) {
+  #two-clay {
+    --px: 50%;
+    --py: 54%;
+    --pw: 96%;
+    --ph: 40%;
+  }
+}
+/* 다 자란 도자기에 닿지 않게 큰 문구를 조금 줄인다 */
+@media (min-width: 1024px) {
+  #scene-2 .line {
+    --main: min(3.5vw, 6.4vh, 68px);
+  }
+}

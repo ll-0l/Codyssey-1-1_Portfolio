@@ -30,7 +30,10 @@
   };
   new IntersectionObserver((seen) => {   // 알림이 여러 개 한꺼번에 오면 마지막 것이 지금이다
     cancelAnimationFrame(frame);
-    if (!seen.at(-1).isIntersecting) return;
+    if (!seen.at(-1).isIntersecting) {
+      if (Site.music.song) Site.music.stop();       // 엔딩을 떠나면 노래는 멎고 배경음악으로 돌아간다
+      return;
+    }
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }).observe(room);
