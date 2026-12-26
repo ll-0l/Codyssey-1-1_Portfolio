@@ -12,7 +12,7 @@
   const LEVEL = { bgm: 0.55, song: 0.9 };
   const RATE = 32000;                     // 풀어 둔 소리의 촘촘함. 곡에 16kHz 위가 거의 없어 자리를 3분의 1 아낀다
   const store = Site.createStore({ on: false, song: '', hush: false, taping: false, cue: false, held: false, deck: '' });
-  /* 지금 들려야 할 것 하나: 튼 노래 > 엔딩에 놓인 카세트의 노래 > 배경음악 > 없음. 소리를 끈 방문자에게는 직접 튼 노래만 들린다 */
+  /* 지금 들려야 할 것 하나: 튼 노래 > 꾸미고 있는 카세트의 노래 > 배경음악 > 없음. 소리를 끈 방문자에게는 직접 튼 노래만 들린다 */
   const heard = ({ on, song, hush, taping, cue, held, deck }) => (taping || cue || held ? '' : song && !hush ? song : on ? deck || BGM : '');
   let context = null;
   let now = '';                           // 들려야 할 곡
@@ -235,7 +235,7 @@
     play(id) { if (worn && !store.state.taping ? renew() : wake()) store.set({ song: id, cue: false, held: false, hush: false }); },
     /* 준비한 노래를 틀거나, 떠났다 돌아왔을 때 다시 튼다. 그 사이 소리를 껐으면 조용한 채로 둔다 */
     back(id) { if (wake()) store.set({ song: id, cue: false, held: false }); },
-    /* 엔딩에 놓인 카세트의 노래. 배경음악이 켜져 있으면 그 자리에 대신 나온다. ''이면 배경음악으로 돌아간다 */
+    /* 꾸미고 있는 카세트의 노래. 배경음악이 켜져 있으면 그 자리에 대신 나온다. ''이면 배경음악으로 돌아간다 */
     deck(id) { store.set({ deck: id }); },
     stop() {
       spot = null;

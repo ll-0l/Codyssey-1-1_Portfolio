@@ -294,7 +294,7 @@
   align-items: center;
   min-height: 44px;
 }
-.menu-foot a:active {
+.menu-foot a:is(:active, [data-finger]) {
   text-decoration: underline;
   text-underline-offset: 5px;
   text-decoration-thickness: 2px;

@@ -20,6 +20,7 @@
     let stay = null;                    // 도착해서 지키는 중: { to, start, moved }
     const stop = () => {
       if (trip || stay) page.classList.remove('riding');
+      if (trip && !Site.pause.on) page.classList.remove('halt');
       trip = null;
       stay = null;
     };
@@ -67,7 +68,8 @@
       const far = Math.abs(to - scrollY);
       if (far < NEAR) return false;
       stay = null;
-      page.classList.add('riding');     // 스크롤이 멈추는 자리(.reel-stops)가 붙잡지 않게
+      if (touched && innerWidth === page.clientWidth) page.classList.add('halt');     // 손을 뗀 뒤의 미끄러짐을 끊는다(js/core/pause.js와 같다)
+      page.classList.add('riding');     // 스크롤이 멈추는 자리(pause.js, reel.js)가 붙잡지 않게
       trip = { from: scrollY, to, start: performance.now(), time: Math.max(LEAST, time * far / (end - start)), line: [start, end] };
       return true;
     };

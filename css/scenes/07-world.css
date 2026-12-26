@@ -29,6 +29,23 @@
 #scene-7.live .stage:not(.wait) #seven-view {
   pointer-events: auto;
 }
+/* 물레를 잡는 자리(js/scenes/07-world/grip.js). 세계가 다 자랄 때까지만 연다 */
+#seven-grip i {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  cursor: grab;
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#seven-grip.open i {
+  pointer-events: auto;
+}
+#seven-grip i:active {
+  cursor: grabbing;
+}
 #seven-view.alive {
   cursor: pointer;
 }
@@ -52,7 +69,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #seven-view {
+  #seven-view,
+  #seven-grip {
     display: none;
   }
 }

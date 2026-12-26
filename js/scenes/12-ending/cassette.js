@@ -23,7 +23,7 @@ Site.ending.CASSETTE = (() => {
     vec2 a=(m-vec2(-40.8,10.7))/vec2(81.6,16.6);vec3 art=lin(texture2D(A,clamp(a,0.,1.)).rgb);float il=step(-41.2,m.x)*step(m.x,41.2)*step(10.3,m.y)*step(m.y,27.7);
     /* 투명한 껍질의 반사광에 도는 오로라빛: 기울이면 흘러간다 */ vec3 ir=.5+.5*cos(6.2832*(vec3(.02,.36,.68)+dot(v,vec2(1.25,.8))+.12*sin(v.y*7.+tl.x*3.)+dot(tl,vec2(.9,.6))));ir*=1./max(.25,dot(ir,vec3(.3,.5,.2)));float cl=1.-smoothstep(.05,.30,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));/* 나사 다섯 개는 껍질 위로 드러난 쇠붙이다. 껍질의 오로라빛과 비침, 햇살의 번짐이 얹히지 않는다 */ vec2 bp=abs(m.x)<9.?m-vec2(0.,-21.6):vec2(abs(m.x)-45.2,abs(m.y)-27.15);float bolt=1.-smoothstep(1.98,2.12,length(bp));cl*=1.-bolt;see*=1.-bolt;b=mix(b,b*vec3(1.02,1.05,1.08),bolt);b=mix(b,b*ir,.42*cl);
     vec3 td=pow(cs,vec3(d)),o=(b*.92+q.x*ct*.80+q.y*cr*.74)*td;float mn=dot(td,vec3(.3333));/* 색 플라스틱: 뒤의 하늘을 물들이고, 머금은 빛을 제 색으로 내놓는다 */ o+=see*max(td-mn,0.)*bg*1.4+see*(1.-mn)*cs*.8;see*=mn;o+=q.z*il*art*.58;
-    /* 마법의 빛이 깃든 자리: 두 릴 사이의 작은 ㅇ. 저장한 그림에도 남는다 */ float lr=length(m-vec2(0.,-1.2));o+=lg*vec3(1.,.62,.24)*(1.5*exp(-pow((lr-1.7)/.42,2.))+.34*exp(-lr/3.4))*(1.-il);
+    /* 마법의 빛이 지나갈 때만 두 릴 사이에 잠깐 떠오르는 작은 ㅇ. 저장하는 그림에는 넣지 않는다 */ float lr=length(m-vec2(0.,-1.2));o+=lg*vec3(1.,.62,.24)*(1.5*exp(-pow((lr-1.7)/.42,2.))+.34*exp(-lr/3.4))*(1.-il);
     float w=texture2D(P,v).a*(1.-il);o=mix(o,vec3(.80,.78,.84),w*.72);
     /* 하늘의 해(밤에는 달)가 오른쪽 위에서 껍질을 타고 들어오고, 아래에는 책상 빛이 되비친다 */ float sx=1.-2.*up;/* up=1: 세워서 저장할 때도 빛은 그림의 오른쪽 위에서 */ float hi=smoothstep(-.55,1.,dot(m/vec2(50.,32.),vec2(.62*sx,.62)));hi=mix(hi,.6,bolt);o*=.92+.18*hi;o=tone(o*lt);
     o+=rim*(exp(sd*1.25)*hi*.80+exp(-length(m-vec2(58.*sx,38.))/22.)*.20)*(1.-il*.85)*(1.-bolt);o+=bed*exp(-mix(m.y+33.,52.-m.x,up)/6.)*.24*(1.-bolt);
@@ -129,7 +129,7 @@ Site.ending.CASSETTE = (() => {
     tex(3, LABEL.canvas);
     dirty = true;
   };
-  const draw = (grain = 0.022, sp = spin, rt = 1.16, up = 0) => {
+  const draw = (grain = 0.022, sp = spin, rt = 1.16, up = 0, keep = false) => {
     gl.viewport(0, 0, cv.width, cv.height);
     gl.uniform3fv(U.ct, now[0]);
     gl.uniform3fv(U.cr, now[1]);
@@ -141,7 +141,7 @@ Site.ending.CASSETTE = (() => {
     gl.uniform3fv(U.lt, LT);
     gl.uniform1f(U.nt, NT);
     gl.uniform1f(U.up, up);
-    gl.uniform1f(U.lg, glow);
+    gl.uniform1f(U.lg, keep ? 0 : glow);
     gl.uniform3fv(U.rim, NT ? [0.5, 0.33, 0.16] : [0.95, 0.8, 0.56]);
     gl.uniform3fv(U.bed, NT ? [0.1, 0.02, 0.05] : [0.42, 0.13, 0.18]);
     gl.uniform2f(U.tl, tilt[0], tilt[1]);
@@ -155,13 +155,16 @@ Site.ending.CASSETTE = (() => {
     clock = 0;
   const tilt = [0, 0],
     lean = [0, 0];
-  /* 마법의 빛이 카세트 한가운데를 지나면 그 빛이 깃들어 남는다 */
+  /* 마법의 빛이 카세트 한가운데를 지나면 두 릴 사이가 잠깐 빛났다가 스르르 사라진다. 빛이 머물러 있어도 한 번뿐이고, 떠났다가 다시 와야 또 빛난다 */
   let glow = 0,
-    lit = 0;
+    rise = 0,
+    inside = false;
   document.addEventListener('site:light', ({ detail }) => {
     if (detail.scene !== 12) return;
     const at = cv.getBoundingClientRect();
-    if (at.width && Math.hypot(detail.x - at.left - at.width / 2, detail.y - at.top - at.height / 2) < at.width * 0.16) lit = 1;
+    const far = at.width ? Math.hypot(detail.x - at.left - at.width / 2, detail.y - at.top - at.height / 2) / at.width : 1;
+    if (!inside && far < 0.16) rise = 0.5;
+    inside = far < (inside ? 0.22 : 0.16);
   });
   const tick = (dt) => {
     if (!ready || !now || filming) return;
@@ -171,7 +174,10 @@ Site.ending.CASSETTE = (() => {
       dirty = true;
     }
     clock += dt;
-    glow += (lit - glow) * Math.min(1, dt * 1.4);
+    if (rise > 0) {
+      rise -= dt;
+      glow += (1 - glow) * Math.min(1, dt * 7);
+    } else glow = glow < 0.004 ? 0 : glow * Math.exp(-dt * 2.2);
     [0, 1].forEach((i) => {
       const d = lean[i] + (i ? 0.1 : 0.16) * Math.sin(clock * (i ? 0.37 : 0.29)) - tilt[i];
       tilt[i] += d * Math.min(1, dt * 5);
@@ -203,7 +209,7 @@ Site.ending.CASSETTE = (() => {
       const c = document.createElement('canvas');
       c.width = wide;
       c.height = tall;
-      draw(grain, at, 1, up);
+      draw(grain, at, 1, up, true);
       c.getContext('2d').drawImage(cv, 0, 0);
       return c;
     });
@@ -215,6 +221,7 @@ Site.ending.CASSETTE = (() => {
   /* 영상용: 바라는 각도로 한 장 그려 넘겨주고, 화면의 카세트도 같은 각도로 돌려 둔다 */
   const film = (at, give) => {
     filming = at !== null;
+    glow = rise = 0;
     if (!filming) {
       vel = -2.4;                         // 담기를 마치면 서서히 멎는다
       dirty = true;
@@ -222,7 +229,7 @@ Site.ending.CASSETTE = (() => {
     }
     now = goal.map((x) => [...x]);
     spin = at;
-    draw(0.03, at, 1, 1);
+    draw(0.03, at, 1, 1, true);
     give(cv);
     draw();
   };

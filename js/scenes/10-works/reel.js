@@ -8,7 +8,8 @@
   if (!root) return;
   const stage = root.querySelector('.reel-stage'), canvas = root.querySelector('.reel-canvas'), head = root.querySelector('.reel-title'), text = root.querySelector('.reel-text');
   const list = root.querySelector('.reel-list'), words = root.querySelectorAll('.reel-words'), filter = root.querySelector('.reel-filter');
-  const page = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)'), upright = matchMedia('(max-aspect-ratio: 1/1)');
+  const page = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const upright = () => innerWidth <= innerHeight;   // 세로 화면인가. matchMedia는 창 크기가 바뀐 것을 사파리에서 한 박자 늦게 알아, 길이를 잘못 잰다
   const HOME = new URL('../../../images/10-works/', document.currentScript.src).href;
   const mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.min(Math.max(v, a), b), ease = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
@@ -19,7 +20,7 @@
   const NOTE = [49.38, 5.58], CUT = 544, BEAM = 500;   // 세로 화면의 글자 그림(1024x768): BEAM은 이름의 밑줄, CUT 아래는 설명. NOTE는 설명이 칸 가운데에서 떨어진 거리와 반높이(mm)
   let works = [], old = [], now = [], cut = 0, form = WIDE, pos = 0, speed = 0, glide = null, shown = -1, kind = 'all';
   let held = null, still = false, lens = { x: 0, y: 0, z: 1, to: 1 }, hover = -99, night = 0, slip = 0, visible = true, last = 0, dirty = true;
-  let base = 0, gone = 0, rest = 0, finger = false, trip = null, heading = 1, seen = 0;   // rest: 가만히 있은 시간(초), trip: 스크롤로 가는 중인 칸
+  let base = 0, gone = 0, rest = 0, finger = false, trip = null;   // rest: 가만히 있은 시간(초), trip: 스크롤로 가는 중인 칸
 
   /* ---------- 그리기 (WebGL 2) ---------- */
   const { VS, FS } = Site.reel;
@@ -136,7 +137,6 @@
     h3.textContent = fit.lines.join('\n'); h3.style.setProperty('--name', `${Math.min(big, wide / fit.em).toFixed(1)}px`);
     line.style.setProperty('--line', `${Math.max(room(line), 150).toFixed(0)}px`);
   };
-  const stops = root.appendChild(Object.assign(document.createElement('div'), { className: 'reel-stops', ariaHidden: 'true' }));
   const step = () => form.pitch * form.r / PER * place().s;   // 필름 한 칸이 화면에서 차지하는 길이
   const draw = (part = 1, bare = false) => {  // part: 선명함(1이면 화면의 점 그대로), bare: 필름에 비친 이름 없이
     const dark = isDark(), time = night > .5 ? 'night' : 'day';
@@ -193,13 +193,13 @@
     trip = null; push.leave = true; slide(y); return true;
   };
   /* 손가락: 쓸기 한 번에 한 자리. 브라우저에 맡기면 손을 뗀 뒤의 미끄러짐이 11번까지 지나치므로, 돋보기에서는 화면이 손가락을 직접 따라가고 놓으면 다음 자리로 넘긴다 */
-  let drag = null;                         // { x, y, from, seats, on, last, time, speed }
+  let drag = null;                         // { x, y, from, seats, on, last, time, speed, went }. went: 손가락이 끌고 간 만큼
   const grab = ({ touches, target, timeStamp }) => {
     drag = null;
     if (touches.length !== 1 || !works.length || root.classList.contains('plain') || !target.closest?.('.reel, #scene-11')) return;
     if (scrollY < top() - 2 || scrollY > end() + 2) return;
     const [{ clientX: x, clientY: y }] = touches;
-    drag = { x, y, from: scrollY, on: false, last: y, time: timeStamp, speed: 0, seats: [out(-1), ...now.map((_, i) => top() + i * step()), end()] };
+    drag = { x, y, from: scrollY, on: false, last: y, time: timeStamp, speed: 0, went: 0, seats: [out(-1), ...now.map((_, i) => top() + i * step()), end()] };
   };
   const track = (e) => {
     if (!drag) return;
@@ -209,15 +209,18 @@
       const away = moved > 0 && from > seats.at(-1) - 3;   // 11번에서 아래로 가는 것은 12번의 일이라 브라우저에 맡긴다
       if (Site.pause.on) return;           // 옆 장면에서 막 와서 붙잡혀 있다(js/core/pause.js)
       if (away || Math.abs(x - drag.x) > Math.abs(moved) || e.touches.length > 1 || !e.cancelable) { drag = null; return; }
-      drag.on = true; page.classList.add('swiping');
+      drag.on = true;
     }
     if (e.cancelable) e.preventDefault();
     const dt = Math.max(1, e.timeStamp - drag.time); drag.speed += ((drag.last - y) / dt - drag.speed) * Math.min(1, dt / 40); drag.last = y; drag.time = e.timeStamp;
-    scrollTo({ top: clamp(from + moved, seats.findLast((s) => s < from - 3) ?? from, seats.find((s) => s > from + 3) ?? from), behavior: 'instant' });
+    drag.went = clamp(from + moved, seats.findLast((s) => s < from - 3) ?? from, seats.find((s) => s > from + 3) ?? from) - from;
+    scrollTo({ top: from + drag.went, behavior: 'instant' });
   };
-  const letGo = (e) => {                   // 휙 쓸었거나 60px 넘게 밀었으면 그쪽 자리로, 아니면 있던 자리로
+  /* 휙 쓸었거나 60px 넘게 밀었으면 그쪽 자리로, 아니면 있던 자리로.
+     손을 떼는 순간 pause.js가 전환을 보여 주려고 스크롤을 되돌려 놓을 수 있어, scrollY가 아니라 손가락이 끌고 간 만큼으로 센다 */
+  const letGo = (e) => {
     if (!drag?.on) { drag = null; return; }
-    const { from, seats, speed, time } = drag, moved = scrollY - from, fast = e.timeStamp - time < 90 && Math.abs(speed) > .25; drag = null;
+    const { from, seats, speed, time, went: moved } = drag, fast = e.timeStamp - time < 90 && Math.abs(speed) > .25; drag = null;
     const way = fast ? (speed * moved > 0 ? Math.sign(speed) : 0) : Math.abs(moved) > 60 ? Math.sign(moved) : 0;
     const home = seats.findIndex((s) => Math.abs(s - from) <= 3);
     const to = way > 0 ? seats.findIndex((s) => s > from + 3) : way < 0 ? seats.findLastIndex((s) => s < from - 3) : home;
@@ -227,10 +230,16 @@
   let wall = 0;                            // 1: 내려오는 중, -1: 올라오는 중
   const bar = () => { if (!wall || Site.stage.going) return; const y = wall > 0 ? top() : end(); if ((scrollY - y) * wall > 1) scrollTo({ top: y, behavior: 'instant' }); };
   const lower = () => { clearTimeout(lower.timer); if (wall) lower.timer = setTimeout(() => { if (finger) lower(); else wall = 0; }, 1000); };   // 1초 동안 조용하면 치운다
+  let refit = false;                       // 창 크기가 바뀐 뒤인가
   const settle = () => {                   // 스크롤 막대를 끌다 놓는 것처럼 어중간하게 멈추면 가까운 작품으로
+    refit ||= Site.stage.sizing;
     if (Site.stage.going || Site.stage.sizing || page.classList.contains('riding')) return later();     // 메뉴로 지나가거나 창 크기가 막 바뀌었거나 이음을 넘기는 중(js/core/ride.js)에는 붙잡지 않는다
+    const forced = refit; refit = false;
     if (finger || !works.length || !near() || Math.abs(scrollY - end()) < 2) return;   // 다음 장면에 딱 맞게 섰으면 그대로 둔다
-    if (!pinned()) { const low = scrollY < top(), y = heading > 0 ? (low ? top() : out(1)) : (low ? out(-1) : top() + count() * step()); if (Math.abs(y - scrollY) > 2) slide(y); return; }   // 가던 쪽으로 마저 간다
+    if (!pinned()) {                       // 가던 쪽으로 마저 간다. 창 크기 때문에 밀린 것이면 가까운 쪽으로 돌아간다
+      const [back, on] = scrollY < top() ? [out(-1), top()] : [top() + count() * step(), out(1)], y = (forced ? on - scrollY < scrollY - back : Site.push.heading > 0) ? on : back;
+      if (Math.abs(y - scrollY) > 2) slide(y); return;
+    }
     const at = (scrollY - top()) / step(); if (Math.abs(at - Math.round(at)) * step() > 1.5) ride(clamp(Math.round(at), 0, count()));
   };
   const wheel = (e) => {
@@ -302,18 +311,21 @@
     }
   };
   const follow = () => {                   // 스크롤이 필름을 움직인다
-    if (scrollY !== seen) { heading = Math.sign(scrollY - seen); seen = scrollY; }
     root.style.setProperty('--leave', clamp((scrollY - end() + innerHeight) / (innerHeight * .22), 0, 1).toFixed(3));   // 아래 책상 속으로 가라앉는 정도
     if (!works.length) return;
     const run = clamp(scrollY - top(), 0, count() * step()), next = run / step(), k = Math.floor(next + 1e-6), f = clamp((next - k - .06) / .88, 0, 1), was = pos;
     gone = k + f * f * (3 - 2 * f); pos = (form === TALL ? 0 : base) + gone; if (Math.abs(pos - was) > 1e-5) speed = pos - was; rest = 0;
     dirty = true;
   };
+  let kept = -1;                           // 가로에서 저절로 흐른 필름의 작품. 세로에서는 스크롤만 필름을 움직이니, 보던 작품의 자리로 스크롤을 옮긴다
+  const seat = (y) => {
+    const to = kept; kept = -1;
+    return to < 0 || form === WIDE || y < top() - 2 || y > top() + count() * step() + 2 ? y : top() + to * step();
+  };
   const measure = () => {
-    const next = upright.matches ? TALL : WIDE;
-    if (next !== form) { form = next; glide = null; hover = -99; lens.to = lens.z = 1; old = now; cut = 0; base = 0; }
+    const next = upright() ? TALL : WIDE;
+    if (next !== form) { kept = base ? now.indexOf(at_(Math.round(pos))) : -1; form = next; glide = null; hover = -99; lens.to = lens.z = 1; old = now; cut = 0; base = 0; }
     const size = step(); root.style.setProperty('--step', `${size}px`); root.style.setProperty('--run', `${count() * size}px`);
-    stops.replaceChildren(...now.map((_, i) => { const b = document.createElement('b'); b.style.top = `${i * size}px`; return b; }));   // 스크롤이 멈추는 자리
     const p = place(); [['x', p.x], ['y', p.y], ['r', p.r]].forEach(([k, v]) => page.style.setProperty(`--lens-${k}`, `${v.toFixed(1)}px`));
     settleText(); fetchPlates(); follow(); dirty = true;
   };
@@ -351,10 +363,10 @@
   [root, document.getElementById('scene-11')].forEach((el) => el?.addEventListener('touchmove', track, { passive: false }));
   ['touchend', 'touchcancel'].forEach((n) => addEventListener(n, (e) => { finger = e.touches.length > 0; later();
     if (drag?.on) return letGo(e);
-    if (!finger && near() && !pinned() && (heading > 0 ? scrollY > top() + count() * step() + 60 : scrollY < top() - 60)) settle(); }, { passive: true }));
+    if (!finger && near() && !pinned() && (Site.push.heading > 0 ? scrollY > top() + count() * step() + 60 : scrollY < top() - 60)) settle(); }, { passive: true }));
   const later = () => { clearTimeout(later.timer); later.timer = setTimeout(() => {
     if (!finger && trip && performance.now() < trip.until && Math.abs(scrollY - top() - trip.to * step()) > 2) return later();   // 화면이 잠깐 굳어 아직 떠나지 못했을 때 되돌리지 않는다
-    if (!finger) page.classList.remove('swiping'); settle();
+    settle();
   }, 170); };
   addEventListener('scroll', () => { bar(); lower(); later(); }, { passive: true }); ['wheel', 'keydown', 'click'].forEach((n) => addEventListener(n, () => { wall = 0; }, { passive: true, capture: true }));
   addEventListener('keydown', (e) => {     // 화살표, 스페이스, 페이지 키도 한 작품씩
@@ -384,8 +396,8 @@
     try {
       works = (await Site.works.ready).map((w) => ({ ...w, lens: `${HOME}lens-${w.id}.webp` })); if (!works.length) throw new Error('작품 자료가 없습니다');
       now = old = works.map((w, i) => i); build();
-      form = upright.matches ? TALL : WIDE; night = isDark() ? 1 : 0;
-      new ResizeObserver(measure).observe(stage); Site.stage.size(measure); addEventListener('scroll', follow, { passive: true });   // 창 크기가 바뀌면 길이를 먼저 고치고, 보던 작품의 자리는 js/core/stage.js가 지킨다
+      form = upright() ? TALL : WIDE; night = isDark() ? 1 : 0;
+      new ResizeObserver(measure).observe(stage); Site.stage.size(measure, seat); addEventListener('scroll', follow, { passive: true });   // 창 크기가 바뀌면 길이를 먼저 고치고, 보던 작품의 자리는 js/core/stage.js가 지킨다
       new MutationObserver(() => { fetchPlates(); if (artReady) needNotes().then(() => { dirty = true; }); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       new IntersectionObserver((seen) => { visible = seen.at(-1).isIntersecting; dirty = true; if (visible) wake(); }).observe(stage);
       document.addEventListener('visibilitychange', () => { if (visible) wake(); });

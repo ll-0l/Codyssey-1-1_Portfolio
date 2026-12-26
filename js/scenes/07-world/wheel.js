@@ -17,7 +17,7 @@
     /* 손이 돌린 바퀴 수. 오른쪽으로 문지르면 +, 왼쪽이면 -. 쪽이 없는 문지르기(위아래)는 돌던 쪽으로 민다 */
     push(turns, plain = 0) { state.hand += turns || plain * state.way; },
     reset() { state.turned = 0; },
-    fill() { state.turned = TURNS; },
+    fill(part = 1) { state.turned = TURNS * part; },
     /* base: 가만히 두어도 도는 빠르기, want: 스크롤이 바라는 자람(0~1), most: 그때의 가장 빠른 빠르기, growing: 흙이 바뀌는 중인가 */
     tick(gap, { base, want, most, growing }) {
       const hand = state.hand / gap;

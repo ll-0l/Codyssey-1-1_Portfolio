@@ -8,6 +8,8 @@
   const MOLD = { ...MUG, r: 0.93 };
   const WORLD = { at: [0, 0, -11], axis: [-0.303, 0.832, 0.465], r: 1.25 };
 
+  const ONLY = { reach: 1.1, lift: 0, size: 0.05, far: 6.8 };
+
   Site.magic = {};
   Site.magic.scenes = {
     1: {
@@ -30,6 +32,28 @@
       common: { kind: 3, reach: 1.25, lift: 0.42, size: 0.07, far: 7.5, extras: ['fine', 'trace'], rings: [MOLD] },
       wide: { art: '04-design', cam: [1.09091, 0.68182, 0, 0], depth: [2, 0, 0.53] },
       tall: { art: '04-design', cam: [0.75959, 1.64416, 0.13636, 0], depth: [2, 0, 0.53] }
+    },
+    /* 5, 6, 8, 9번은 낮과 밤 그림만 있다(reply.js의 flat) */
+    5: {
+      common: { ...ONLY },
+      wide: { art: '05-strap', cam: [1.05, 0.65625, 0, 0] },
+      tall: { art: '05-strap', cam: [0.66, 1.42832, 0, 0] }
+    },
+    6: {
+      common: { ...ONLY },
+      wide: { cam: [1.05, 0.65625, 0, 0] },
+      tall: { cam: [0.66, 1.42832, 0, 0] }
+    },
+    8: {
+      common: { ...ONLY },
+      wide: { cam: [1.05, 0.65625, 0, 0] },
+      tall: { cam: [0.66, 1.42832, 0, 0] },
+      tab: { cam: [0.66, 0.88, 0, 0] }
+    },
+    9: {
+      common: { ...ONLY },
+      wide: { cam: [1.05, 0.65625, 0, 0] },
+      tall: { cam: [0.66, 1.42832, 0, 0] }
     },
     7: {
       common: { kind: 4, reach: 1.4, lift: 0.4, size: 0.064, far: 11, extras: ['fine', 'trace'], rings: [WORLD] },

@@ -333,7 +333,7 @@
     return Boolean(reels.get(name)?.frames && motion[name]?.grown);
   };
 
-  Site.film = { draw, clear, grows, lead: (el, far) => leads.set(el, far), led: ({ el }) => leads.get(el)?.() ?? 0, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where) };
+  Site.film = { draw, clear, grows, lead: (el, far) => leads.set(el, far), led: ({ el }) => leads.get(el)?.() ?? 0, hides: (scene) => hidden.has(scene), place: (el, where) => places.set(el, where), seat: (el, side, kind) => places.get(el)?.(side, kind) ?? null };
   /* 붙어 있지 않은 장면을 잇는 9→10(js/scenes/09-skills/pull.js)과 10→11(js/scenes/10-works/wind.js)도 같은 묶음을 같은 방법으로 받고 풀어 쓴다 */
   Site.film.strip = { load, open, keep, nearest, spread, get: (name) => reels.get(name) };
 })();

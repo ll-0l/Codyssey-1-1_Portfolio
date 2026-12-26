@@ -62,7 +62,7 @@
   background:var(--ui-sun) 0 calc(var(--ui-f)/27*100%)/100% auto no-repeat;transition:--ui-f .85s cubic-bezier(.5,.02,.22,1)}
 @supports(width:round(1px,1px)){.ui-toggle::before{background-position:0 calc(round(var(--ui-f),1)/27*100%)}}  /* 정수로 끊어 주지 않는 브라우저에서도 칸과 칸 사이에 멈추지 않는다 */
 .ui-toggle::after{content:"";position:absolute;inset:min(0px,calc((var(--t)*42 - 48px)/2)) -4px;border-radius:99px}  /* 손가락 자리 48px */
-.ui-toggle:active::before{transform:scale(.98)}
+.ui-toggle:is(:active,[data-finger])::before{transform:scale(.98)}
 
 /* ---------- 이름표: 토글과 한 벌 ----------
    <a class="ui-name" href="#hero"><span>SHIN EUIRYEONG</span></a>
@@ -71,7 +71,7 @@
 .ui-name::before,.ui-name::after{content:"";position:absolute;left:calc(var(--t)*-8);top:calc(var(--t)*-7);width:calc(var(--t)*164);height:calc(var(--t)*56);background:var(--ui-d-name) center/100% 100% no-repeat;opacity:var(--ui-day);transition:opacity .8s,filter .25s;pointer-events:none}
 .ui-name::after{background-image:var(--ui-n-name);opacity:var(--ui-night)}
 .ui-name>span{position:absolute;inset:min(0px,calc((var(--t)*42 - 48px)/2)) 0;border-radius:99px;overflow:hidden;color:transparent;font:400 10px/48px sans-serif;text-align:center;white-space:nowrap}
-.ui-name:active::before,.ui-name:active::after{transform:scale(.98)}
+.ui-name:is(:active,[data-finger])::before,.ui-name:is(:active,[data-finger])::after{transform:scale(.98)}
 @media(hover:hover) and (pointer:fine){.ui-name:hover::before,.ui-name:hover::after{filter:brightness(1.05)}}
 
 /* ---------- 첫째, 둘째 버튼 ----------
@@ -84,15 +84,15 @@
 .ui-btn.small.first{--pd:var(--ui-d-small1);--pn:var(--ui-n-small1);--cd:var(--ui-dc-small1);--cn:var(--ui-nc-small1)}
 .ui-btn.wide{display:flex;width:100%}
 @media(hover:hover) and (pointer:fine){.ui-btn:hover{transform:translateY(-1px)}:is(.ui-btn,.ui-round,.ui-chip):hover::before,:is(.ui-btn,.ui-round,.ui-chip):hover::after{filter:brightness(1.05)}}
-.ui-btn:active{transform:translateY(1px) scale(.985);transition-duration:.12s}
-:is(.ui-btn,.ui-round,.ui-chip):active::before,:is(.ui-btn,.ui-round,.ui-chip):active::after{filter:brightness(.95)}
+.ui-btn:is(:active,[data-finger]){transform:translateY(1px) scale(.985);transition-duration:.12s}
+:is(.ui-btn,.ui-round,.ui-chip):is(:active,[data-finger])::before,:is(.ui-btn,.ui-round,.ui-chip):is(:active,[data-finger])::after{filter:brightness(.95)}
 
 /* ---------- 아이콘 버튼 ----------
    <button class="ui-round" type="button" aria-label="다음"><i class="ui-icon i-right" aria-hidden="true"></i></button> */
 .ui-round{--d:56px;--icon:calc(var(--d)*.43);--pd:var(--ui-d-round);--pn:var(--ui-n-round);--cd:var(--ui-dc-round);--cn:var(--ui-nc-round);--cut:125;--cap:41.67px;--pad:14px;display:inline-grid;place-items:center;flex:none;width:var(--d);height:var(--d);border-radius:50%;color:var(--ui-ink);transition:transform .25s var(--ui-ease)}
 .ui-round.small{--d:44px;--pd:var(--ui-d-rounds);--pn:var(--ui-n-rounds);--cd:var(--ui-dc-rounds);--cn:var(--ui-nc-rounds);--cut:107;--cap:35.67px}.ui-round.large{--d:64px;--pd:var(--ui-d-roundl);--pn:var(--ui-n-roundl);--cd:var(--ui-dc-roundl);--cn:var(--ui-nc-roundl);--cut:137;--cap:45.67px}
 @media(hover:hover) and (pointer:fine){.ui-round:hover{transform:translateY(-1px)}}
-.ui-round:active{transform:scale(.96)}
+.ui-round:is(:active,[data-finger]){transform:scale(.96)}
 
 /* 메뉴를 열고 닫는 단추: 반달 두 개가 돌아 X가 된다
    <button class="ui-round" type="button" aria-expanded="false" aria-label="메뉴"><span class="ui-bars" aria-hidden="true"><i></i><i></i></span></button> */
@@ -126,7 +126,7 @@
 /* 하나씩 떨어진 작은 알약: <button class="ui-chip" type="button" aria-pressed="false">믹스</button> */
 .ui-chip{--h:40px;--pd:var(--ui-d-small);--pn:var(--ui-n-small);--cd:var(--ui-dc-small);--cn:var(--ui-nc-small);--cut:107 113;--cap:32.42px 34.24px;--pad:12.73px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:56px;min-height:var(--h);padding:0 14px;border-radius:99px;font-weight:600;font-size:15px;line-height:20px;color:var(--ui-ink);text-shadow:var(--ui-lip);transition:transform .2s var(--ui-ease),color .4s}
 .ui-chip[aria-pressed="true"]{--pd:var(--ui-d-small1);--pn:var(--ui-n-small1);--cd:var(--ui-dc-small1);--cn:var(--ui-nc-small1);color:var(--ui-first-ink);--ui-hi:rgba(255,240,200,.75);--ui-lo:rgba(70,34,40,.34)}
-.ui-chip:active{transform:scale(.97)}
+.ui-chip:is(:active,[data-finger]){transform:scale(.97)}
 
 /* 분류 칩(누르지 않는 이름표): <span class="ui-tag" data-kind="service">Service</span>
    service, uxui 는 무엇을 만들었는지, team, personal 은 누구와 만들었는지. 캔버스에 그릴 때는 js/tag.js */

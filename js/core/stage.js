@@ -23,6 +23,7 @@
   const BEHIND = 0.7;                   // 지나온 장면이 뒤에서 기다리는 길이: 화면 높이의 배수
   const AHEAD = 0.7;                    // 다음 장면을 미리 칠해 두기 시작하는 거리
   let W = 0;
+  let wide = 0;                         // 마지막으로 잰 때의 창 너비
   let H = 0;
   let shown = scrollY;
   let last = 0;
@@ -60,6 +61,7 @@
     if (!scenes.length) return;
     page.classList.toggle('staged', !calm.matches);
     W = scenes[0].stage.offsetWidth;
+    wide = page.clientWidth;
     H = scenes[0].stage.offsetHeight;
     [...scenes, ...others].forEach((scene) => {
       scene.top = rest(scene.el);
@@ -86,7 +88,7 @@
     [...scenes, ...others].sort((a, b) => a.top - b.top).flatMap((scene, i, all) => {
       const { top, height, stage, in: inside, hold } = scene;
       if (stage && !calm.matches) return [Math.ceil(top + inside), Math.ceil(scene.seat), Math.floor(top + inside + hold)];
-      if (rests(scene)) return [top - view + 1, top - view + Math.min(view, height), top].map(Math.ceil);    // 11→12 뒤집기의 처음과 끝, 제자리. 앞 장면의 자리와 겹치면 앞 장면으로 치게 1을 더한다
+      if (rests(scene)) return [Math.ceil(top - view + 1), Math.round(top - view + Math.min(view, height)), Math.round(top)];    // 11→12 뒤집기의 처음과 끝, 제자리(top과 같은 셈). 앞 장면의 자리와 겹치면 앞 장면으로 치게 1을 더한다
       return rests(all[i + 1]) ? [Math.ceil(top)] : [Math.ceil(top), Math.floor(top + height - view)];
     }).concat(page.scrollHeight - view).forEach((y) => list.push(Math.max(list.at(-1), y)));
     return list;
@@ -99,6 +101,7 @@
   const there = ({ i, part }, list) => Math.ceil(list[i] + (list[i + 1] - list[i]) * part);
   let seen = scrollY;                   // 마지막으로 본 스크롤 자리. 창이 작아지며 브라우저가 멋대로 옮긴 자리는 치지 않는다
   let spot = null;                      // 기억한 자리와, 그 자리로 옮겨 둔 스크롤 값
+  let hands = false;                    // 창 크기가 바뀐 뒤에 방문자가 손을 댔나
   let sized = -1e4;                     // 창 크기가 마지막으로 바뀐 때. 그 뒤 잠깐(sizing)은 자리를 지키는 때라 돋보기가 스스로 붙잡지 않는다
   const settle = () => {
     seen = spot.y = there(spot, lines);
@@ -193,11 +196,12 @@
   const tick = (time) => {
     const gap = Math.min(0.05, Math.max(0.004, (time - last) / 1000 || 0.016));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다. 음수면 스크롤이 반대로 튄다
     last = time;
-    const far = scrollY - shown;
-    shown = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? scrollY : shown + far * (1 - Math.exp(-gap * 13));
+    const goal = Site.pause.y ?? scrollY;        // 이음을 넘기거나 멈춰 있는 동안은 js/core/pause.js가 정한 자리
+    const far = goal - shown;
+    shown = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? goal : shown + far * (1 - Math.exp(-gap * 13));
     if (!calm.matches) shown = Site.pause.at(shown, scenes);          // 멈춰 있는 자리의 너머는 보여 주지 않는다
     update(shown);
-    frame = shown === scrollY ? 0 : requestAnimationFrame(tick);
+    frame = shown === goal ? 0 : requestAnimationFrame(tick);
   };
   const ask = () => {
     if (frame) return;
@@ -219,7 +223,7 @@
   let home = null;
   let idle = 0;
   const arrive = () => { home = going ?? home; going = null; };
-  const letGo = () => { going = null; home = null; };
+  const letGo = () => { going = null; home = null; hands = true; };
   const leave = (el) => { going = el; home = null; Site.pause.leave(); };
   const go = (el) => {
     leave(el);
@@ -265,17 +269,29 @@
     watch(before, (inside) => { if (!inside || kept) return; kept = true; ready(); });
   };
 
-  addEventListener('scroll', () => { seen = scrollY; ask(); }, { passive: true });
+  /* 창 크기를 바꾸는 사이에 손대지 않았는데 자리가 달라졌으면 브라우저가 옮긴 것이다(사파리는 resize보다 먼저, 또는 나중에 옮기기도 한다). 기억한 자리로 되돌린다 */
+  const strays = () => Site.stage.sizing && !hands && !going && !page.classList.contains('riding') && Math.abs(scrollY - spot.y) > 1.5;
+  addEventListener('scroll', () => {
+    if (strays()) { settle(); return; }
+    if (page.clientWidth === wide) seen = scrollY;       // 너비가 다르면 곧 resize가 온다. 그 전에 브라우저가 옮긴 자리다
+    ask();
+  }, { passive: true });
   /* 휴대폰의 주소창이 접히고 펴질 때도 resize가 온다. 장면의 크기가 그대로면 다시 재지 않는다 */
   const fits = [];
-  const size = (fit) => { fits.push(fit); };
+  const aims = [];
+  /* aim: 기억한 자리를 받아, 새 크기에서 보여 줄 자리로 고쳐 주는 함수(10번) */
+  const size = (fit, aim) => { fits.push(fit); if (aim) aims.push(aim); };
   addEventListener('resize', () => {
     if (scenes.length && scenes[0].stage.offsetWidth === W && scenes[0].stage.offsetHeight === H) return;
     if (!spot || Math.abs(seen - spot.y) > 1.5) spot = where(seen, lines);     // 크기를 끌어 바꾸는 동안에는 처음 기억한 자리를 계속 쓴다
     measure();
     fits.forEach((fit) => fit());
     measure();
+    const y = there(spot, lines);
+    const to = aims.reduce((at, aim) => aim(at), y);
+    if (to !== y) spot = where(to, lines);
     sized = performance.now();
+    hands = false;
     settle();
   });
   calm.addEventListener('change', () => { scenes.forEach(Site.portal.clear); scenes.forEach(({ stage }) => stage.classList.remove('wait', 'behind', 'ahead', 'warm')); measure(); });
@@ -295,7 +311,7 @@
   let font = '';
   Object.defineProperty(Site, 'font', { get: () => font || (font = getComputedStyle(page).getPropertyValue('--font').trim()) || 'sans-serif' });
 
-  Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get sizing() { return performance.now() - sized < 900; } };
+  Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get shown() { return shown; }, get sizing() { return performance.now() - sized < 900; } };
   measure();
   update(scrollY);
   /* 주소에 #장면이 있으면 그 자리에서 시작한다 */

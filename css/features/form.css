@@ -63,7 +63,6 @@
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: none;
   /* 칸의 턱과 테두리가 잘리지 않게 둘레를 넓히고, 위아래 끝은 천으로 스며든다 */
   margin: 2px -12px -10px;
@@ -71,6 +70,11 @@
   scroll-padding: 12px;
   -webkit-mask: linear-gradient(transparent, #000 12px calc(100% - 14px), transparent);
   mask: linear-gradient(transparent, #000 12px calc(100% - 14px), transparent);
+}
+@media (hover:hover) and (pointer:fine) {
+  #end-mail [data-contact-form] {
+    overscroll-behavior: contain;
+  }
 }
 #end-close {
   right: 18px;

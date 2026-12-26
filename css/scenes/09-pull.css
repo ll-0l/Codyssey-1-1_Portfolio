@@ -31,7 +31,3 @@
 .reel.later {
   opacity: .001;
 }
-/* 넘어가는 동안에는 작품마다 멈추는 자리가 붙잡지 않는다 */
-:root.pulls:has(.reel:not(.plain)) {
-  scroll-snap-type: none;
-}

@@ -17,7 +17,9 @@
     tall: { box: [0, 0.40, 1, 0.45], brush: 0.11, cup: [0.52, 0.56, 0.32, 0.17],
       path: [[0.08, 0.55], [0.16, 0.62], [0.30, 0.56], [0.14, 0.68], [0.36, 0.72], [0.62, 0.72], [0.86, 0.68], [0.66, 0.66], [0.40, 0.66], [0.30, 0.62], [0.48, 0.58], [0.30, 0.54], [0.48, 0.50], [0.30, 0.47], [0.50, 0.44], [0.62, 0.43]] }
   };
-  const TRIAL = { wide: [0.60, 0.95], tall: [0.62, 1] };   // 시범에서 그어 보이는 길(path)의 처음과 끝. 컵의 없는 반쪽 위다
+  /* 시범에서 그어 보이는 길. 컵의 없는 반쪽 아래에 선 몇 줄만 보였다가 사라진다. 다 선 모습은 방문자가 그려야 나온다 */
+  const TRIAL = { wide: [[0.50, 0.85], [0.59, 0.83], [0.51, 0.80]], tall: [[0.32, 0.605], [0.47, 0.595], [0.33, 0.575]] };
+  const HAND = 0.6;                         // 손이 그을 때의 붓. 한 번에 다 나타나지 않고 문지른 만큼 나타나게 가늘다
   const WIPE = 0.72;                        // 이만큼 그리면 남은 자리로 저절로 번져 나간다
   const clamp = (value) => Math.min(1, Math.max(0, value));
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
@@ -33,6 +35,9 @@
   let wide = 0;          // 번져 나간 만큼
   let bare = false;      // 덮개가 다 벗겨졌나
   let hot = 0;           // 남은 온기
+  const was = document.createElement('canvas');      // 도로 덮기 시작할 때의 모습
+  let held = false;      // 도로 덮는 중인가
+  let from = 1;          // 도로 덮기 시작할 때 자라 있던 만큼
 
   const art = () => (getComputedStyle(view).getPropertyValue('--art').trim() === 'tall' ? 'tall' : 'wide');
   const load = (name) => {
@@ -47,13 +52,22 @@
   };
   const both = () => { const [a, t] = [art(), Site.theme.dark ? 'night' : 'day']; return [a, t, load(`blank-${a}-${t}`), load(`ink-${a}`)]; };
 
-  /* 덮개를 처음처럼 덮는다 */
-  const lay = (a, t, picture, amount = 1) => {
+  /* 덮개를 처음처럼 덮는다. left: 그려 둔 선이 아직 남아 있는 만큼(1에서 0으로).
+     덮는 그림은 가장자리가 비쳐서 그 위에 겹쳐 그리면 선이 남고 낮의 조각도 밤에 남는다. 늘 지우고 새로 그린다 */
+  const lay = (a, t, picture, left = 0) => {
     if (cover.width !== picture.naturalWidth || cover.height !== picture.naturalHeight) Object.assign(cover, { width: picture.naturalWidth, height: picture.naturalHeight });
+    if (left > 0 && !held) {
+      held = true;
+      Object.assign(was, { width: cover.width, height: cover.height });
+      was.getContext('2d').drawImage(cover, 0, 0);
+    }
     blank.globalCompositeOperation = 'source-over';
-    blank.globalAlpha = amount;
+    blank.clearRect(0, 0, cover.width, cover.height);
+    if (left > 0) { blank.globalAlpha = left; blank.drawImage(was, 0, 0); blank.globalCompositeOperation = 'lighter'; } else held = false;
+    blank.globalAlpha = 1 - left;
     blank.drawImage(picture, 0, 0);
     blank.globalAlpha = 1;
+    blank.globalCompositeOperation = 'source-over';
     [kind, theme] = [a, t];
     bare = false;
   };
@@ -117,16 +131,15 @@
 
   Site.touch(el, {
     pad,
-    reach: 4.4,
+    reach: 2.8,
     more: Infinity,          // 문지르기만으로는 넘어가지 않는다. 컵을 누르거나 스크롤한다
-    fast: 0.42,
+    fast: 0.36,
     dive: 3600,
     ready: () => { const [, , picture, ink] = both(); return Boolean(picture && ink); },
-    trial: 0.3,
+    trial: 0.12,
     path(x, far) {
       const { path } = SPOT[art()];
-      const [a, b] = TRIAL[art()];
-      return outside(along(path, far ? far * 1.04 : a + (b - a) * x));
+      return outside(far ? along(path, far * 1.04) : along(TRIAL[art()], x));
     },
     tap() { const { cup } = SPOT[art()]; return outside([cup[0], cup[1]]); },
     press({ x, y }) {
@@ -138,7 +151,7 @@
       hand.push([seat(a, b), seat(x, y)]);
       return Math.hypot(x - a, (y - b) * box.height / box.width);
     },
-    paint(far, dt, speed, { before, rub, now }) {
+    paint(far, dt, speed, { before, now, demo, led }) {
       const [a, t, picture, ink] = both();
       const { box, brush, path, cup } = SPOT[a];
       if (kind !== a || theme !== t) {
@@ -148,12 +161,15 @@
         else drawn = wide = 0;
       }
       const r = brush / box[2];
+      const pen = r * (demo ? 0.55 : HAND);
       if (far <= 0) { if (before > 0 || drawn || wide || tip) { lay(a, t, picture); drawn = wide = 0; tip = null; } }
-      else if (far < before) { lay(a, t, picture, clamp((before - far) / before * 1.4)); drawn = Math.min(drawn, far); wide = 0; }
+      else if (far < before) { if (!held) from = before; lay(a, t, picture, clamp(1 - (1 - far / from) * 1.4)); drawn = Math.min(drawn, far); wide = 0; }
       else {
-        hand.forEach(([from, to]) => stroke(inside(box, from), inside(box, to), r));
-        /* 손이 쉬는 동안 자란 만큼은 길을 따라 저절로 그린다 */
-        if (far > before && rub < 0.2) {
+        held = false;
+        hand.forEach(([from, to]) => stroke(inside(box, from), inside(box, to), pen));
+        /* 스크롤이나 시간이 키운 만큼은 길을 따라 저절로 그린다. 손으로 키울 때는 손이 지나간 자리만 그려진다 */
+        if (!led) drawn = Math.max(drawn, demo ? 0 : far);
+        if (far > before && led) {
           const next = Math.max(drawn, far * 1.04);
           for (let s = drawn; s < next; s += 0.006) stroke(inside(box, along(path, s)), inside(box, along(path, Math.min(next, s + 0.006))), r * 1.15);
           drawn = next;

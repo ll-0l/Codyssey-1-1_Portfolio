@@ -20,6 +20,7 @@ Site.ending.PLAYER = (() => {
     deck = [0, 0],
     away = 0,
     seen = false,
+    come = false,
     run = 0,
     n = 0,
     pose = { p: 0, x: 0, y: 0, s: 1, l: 3.4 };
@@ -49,8 +50,12 @@ Site.ending.PLAYER = (() => {
     ROOM.classList.toggle('long', long);
     ROOM.style.setProperty('--say-y', Math.round(say) + 'px');
     const dy = first[1] + 33 * u0 - foot;
-    k = tall ? Math.min((W - 8) / 140, (H - 20) / 190) : Math.min((H - head - 24) / 182, 5.2);
-    deck = [tall ? W / 2 : Math.max(Math.min(W * 0.36, W - 468 - k * 67), k * 72 + 10), tall ? k * 95 + head - 4 : head + (H - head) / 2 - 4];
+    /* 꺼내기와 메일 쓰기 단추는 플레이어 오른쪽에 놓고, 자리가 모자라면 플레이어를 줄여 그 아래에 놓는다 */
+    k = Math.min((H - head - 24) / 182, 5.2);
+    const under = tall || W - k * 139 < 376;
+    const lane = W < 441 && document.querySelector('[data-top]') ? 44 : 0;     // 평가용의 맨 위로 버튼이 단추 바로 위에 설 자리(css/features/scroll.css)
+    if (under) k = Math.min((W - 8) / 140, (H - head - 78 - lane) / 187, 5.2);
+    deck = [tall ? W / 2 : Math.max(Math.min(W * 0.36, W - 468 - k * 67), k * 72 + 10), under ? k * 95 + head - 4 : head + (H - head) / 2 - 4];
     seat = [deck[0], deck[1] - 44 * k];
     away = H - deck[1] + k * 100;
     ROOM.style.setProperty('--edge', Math.round(first[1] + u0 * 23.5) + 'px');
@@ -58,7 +63,7 @@ Site.ending.PLAYER = (() => {
     ROOM.style.setProperty('--u', u + 'px');
     ROOM.style.setProperty('--k', k + 'px');
     CASSETTE.size(u * 108 * Math.min(3, devicePixelRatio || 1));
-    ROOM.style.setProperty('--ax', tall ? '50%' : `${Math.min(W - 218, deck[0] + k * 67 + 250)}px`);
+    ROOM.style.setProperty('--ax', under ? `${deck[0]}px` : `${Math.min(W - 218, deck[0] + k * 67 + 250)}px`);
     place();
   };
   const place = () => {
@@ -92,6 +97,7 @@ Site.ending.PLAYER = (() => {
     const me = ++run;
     ROOM.classList.add('made');
     ready();
+    set();
     await ease(() => {}, 760, 'cubic-bezier(.3,1.25,.4,1)');
     if (me === run)
       [tape, A, axes, B, keys].forEach((e) => {
@@ -166,10 +172,10 @@ Site.ending.PLAYER = (() => {
     n = 0;
     reel(true);
     keys.inert = false;
-    if (seen) Site.music.back(MAKE.st.song);
+    if (come) Site.music.back(MAKE.st.song);
     await wait(1000);
     if (me !== run) return;
-    MAIL.open(seen);
+    MAIL.open(come);
     $('after').hidden = false;
   };
   const eject = async () => {
@@ -211,22 +217,30 @@ Site.ending.PLAYER = (() => {
         e.style.transition = '';
       });
   };
-  /* 엔딩을 떠나면 노래는 멎고 배경음악으로 돌아간다. 카세트를 꽂아 둔 채 돌아오면 고른 노래가 다시 나오고, 정지해 두었으면 조용하다 */
-  const here = (on) => {
-    seen = on;
-    if (!on) {
+  /* 12번에 다 왔는지(come). 11→12 이음 동안에는 12번이 벌써 11번 위에 겹쳐 있어, 카세트가 다 뒤집힌 뒤부터 온 것으로 본다.
+     떠나면 노래는 멎고 배경음악으로 돌아간다. 카세트를 꽂아 둔 채 돌아오면 고른 노래가 다시 나오고, 정지해 두었으면 조용하다 */
+  const look = () => {
+    const near = seen && document.body.dataset.section === ROOM.id;
+    const now = near && (come || !Site.ending.FLIP?.turning);
+    if (now === come) return;
+    come = now;
+    if (!come) {
       set();
       Site.music.stop();
-    }
-    else if (ROOM.classList.contains('playing')) Site.music.back(MAKE.st.song);
+    } else if (ROOM.classList.contains('playing')) Site.music.back(MAKE.st.song);
     else if (!keys.inert) Site.music.hold();
     else set();
   };
-  /* 꾸미는 동안에는 골라 둔 노래가 배경음악 자리에 나오고 릴이 돈다. 12번에 왔을 때부터다(js/features/nav.js가 지금 장면을 알려 준다) */
-  const set = () => Site.music.deck(ROOM.dataset.step === 'make' && document.body.dataset.section === ROOM.id ? MAKE.st.song : '');
-  document.addEventListener('site:section', set);
+  const here = (on) => {
+    seen = on;
+    look();
+  };
+  /* 꾸미기를 시작하기 전까지는 배경음악이 이어진다. 꾸미는 동안에는 골라 둔 노래가 그 자리에 나오고 릴이 돈다 */
+  const set = () => Site.music.deck(come && ROOM.dataset.step === 'make' && ROOM.classList.contains('made') ? MAKE.st.song : '');
+  document.addEventListener('site:section', look);   // js/features/nav.js가 지금 장면을 알려 준다
   /* 숫자와 축은 릴을 따라 돈다 */
   const tick = (dt) => {
+    look();                               // 이음이 끝난 첫 장에서 12번에 온 것을 안다
     if (!ROOM.classList.contains('seated')) return;
     const a = (-CASSETTE.angle * 180) / Math.PI;
     $('axA').style.transform = `rotate(${a}deg)`;

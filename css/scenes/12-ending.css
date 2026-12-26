@@ -376,7 +376,7 @@
     background-color: rgba(255, 252, 240, 0.28);
   }
 }
-#end-keys button:active {
+#end-keys button:is(:active, [data-finger]) {
   background-color: rgba(70, 24, 84, 0.16);
   box-shadow: inset 0 calc(var(--k) * 1.1) calc(var(--k) * 1.3) rgba(40, 10, 64, 0.42);
 }
@@ -587,7 +587,7 @@
 #end-kinds [data-kind='png'] canvas {
   background: repeating-conic-gradient(var(--chk) 0 25%, transparent 0 50%) 0 0/16px 16px;
 }
-#end-kinds button:active {
+#end-kinds button:is(:active, [data-finger]) {
   transform: scale(0.97);
 }
 #end-kinds button:focus-visible {
@@ -843,12 +843,16 @@
   --sy: calc((var(--say-y) + 58px) / 2);
 }
 
-/* 메일 창은 화면보다 길어지면 안에서 넘긴다 */
+/* 메일 창은 화면보다 길어지면 안에서 넘긴다. 손가락으로 쓰는 화면에서는 창이 화면을 거의 덮으니, 넘길 것이 없으면 페이지가 움직이게 둔다 */
 #end-mail {
   max-height: calc(100% - 24px);
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
+}
+@media (hover: hover) and (pointer: fine) {
+  #end-mail {
+    overscroll-behavior: contain;
+  }
 }
 #end-mail [data-contact-form] {
   margin-top: 10px;
@@ -859,7 +863,8 @@
 #end-tape {
   touch-action: pan-y;
 }
-#contact.made #end-tape {
+/* 꾸미는 동안에만 카세트를 끌어 돌린다. 플레이어에 넣은 뒤에는 그 위를 쓸어도 페이지가 움직인다 */
+#contact.made[data-step='make'] #end-tape {
   touch-action: none;
 }
 

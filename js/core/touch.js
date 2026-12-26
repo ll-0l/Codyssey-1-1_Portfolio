@@ -9,7 +9,7 @@
   const near = (value, to, k) => value + (to - value) * Math.min(1, k);
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
   const SCROLL = { from: 0.28, to: 0.86 };   // 머무는 길이의 어디에서 어디까지 스크롤이 대신 키우나. 그 앞은 방문자가 만질 자리
-  const ALONE = 11;                          // 아무도 만지지 않고 머물면 저절로 자라기 시작하는 때(초)
+  const ALONE = 24;                          // 아무도 만지지 않고 머물면 저절로 자라기 시작하는 때(초)
   const FLICK = { time: 340, long: 56, calm: 0.7, wait: 240 };   // 가만히 있다가(초) 손가락으로 위아래로 한 번만 짧고 곧게 쓸면(ms, px) 다른 장면으로 가려는 것으로 본다. 곧바로(wait ms) 또 대면 문지르는 중이다
   const MINE = 1.3;                          // 마우스가 pad 너비의 이만큼을 쉬지 않고 문질러야 만진 것으로 본다. 그 전에는 지나가는 중이라 시범을 거두지 않는다
   const READ = 1.6;                          // 문장이 나온 뒤 다음 장면으로 데려가기까지 적어도 기다리는 때(초)
@@ -21,7 +21,7 @@
      move(점, 앞의 점, 상자): 손이 지나간 길을 문지른 길이로 바꾸는 셈. 적지 않으면 지나간 길이 그대로 */
   const touch = (el, { pad, ready, paint, reach = 5, more = 3, fast = 0.5, slow = 0.9, dive = 3600, move, press, path, trial = 0.3, tap }) => {
     const scenes = [...document.querySelectorAll('.scene')];
-    const [prior, , next] = [-1, 0, 1].map((step) => scenes[scenes.indexOf(el) + step]);
+    const next = scenes[scenes.indexOf(el) + 1];
     const at = { x: 0, y: 0, down: false, seen: false };
     let now = { in: 0, hold: 0, out: 0, active: false };
     let far = 0;
@@ -35,6 +35,7 @@
     let mine = false;        // 지금 방문자가 제대로 만지고 있나
     let alone = false;
     let hurry = false;
+    let led = false;         // 지금 손이 아니라 스크롤이나 시간이 키우고 있나
     let back = false;        // 위로 되돌아가는 중
     let frame = 0;
     let last = 0;
@@ -87,6 +88,7 @@
       if (back) { speed = -2.2; far = Math.max(now.hold > 0.3 ? far : 0, far + speed * dt); if (now.hold > 0.3) speed = 0; return; }
       const pull = want > far + 0.002 ? clamp((want - far) * 5, 0.12, now.out > 0 ? 4 : hurry ? 0.9 : alone ? fast * 0.7 : fast * 1.6) : 0;
       const to = Math.max(Math.min(fast, rub / reach), pull);
+      led = pull > 0 && pull >= rub / reach;
       speed = near(speed, to, dt * (to > speed ? 7 : slow * 2.4));
       far = Math.min(1, far + speed * dt);
       if (mine || pull) own = true;
@@ -106,7 +108,7 @@
         if (idle > ALONE && !done && !back) alone = true;
         el.classList.toggle('touched', far > 0.01);
         el.classList.toggle('handled', at.down || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다
-        paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, at, told: done ? told : 0, now });
+        paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, demo: Boolean(ghost) && !alone, led, at, told: done ? told : 0, now });
         if (done && told > READ && extra > more) go();
         if (far !== before) Site.stage.redraw();
       }
@@ -126,7 +128,7 @@
       pad.classList.toggle('open', open());          // 이때만 손가락을 붙잡는다. 넘어가는 도중에는 이 자리를 쓸어도 스크롤된다
       if (!open()) finger.hide();
       if (state.out > 0 || state.hold > before.hold) back = false;
-      else if (state.in < before.in || state.hold < before.hold - 0.0005) { back = true; alone = false; }
+      else if (!Site.stage.sizing && (state.in < before.in || state.hold < before.hold - 0.0005)) { back = true; alone = false; }   // 창 크기가 바뀌며 달라진 것은 되돌아간 것이 아니다
       if (state.in < 1) hurry = alone = false;
       /* 그림이 늦게 오면 문장을 오래 숨기지 않는다 */
       if (state.in > 0 && !el.dataset.told && !late) {
@@ -171,7 +173,7 @@
       if (Math.abs(dy) < FLICK.long || Math.abs(dy) < Math.abs(dx) * 2) return;
       sent = setTimeout(() => {
         if (!open()) return;
-        if (dy > 0) Site.stage.go(prior);
+        if (dy > 0) Site.pause.turn(-1);
         else if (far >= 1) go();
         else { alone = hurry = true; wake(); }
       }, over ? 0 : FLICK.wait);

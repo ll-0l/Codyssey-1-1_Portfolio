@@ -1,5 +1,6 @@
 /* 마법의 순서. 스크롤 → 지금 장면 → 그 장면의 그림과 ㅇ → 빛 한 알.
    캔버스는 하나뿐이고, 머무는 동안에는 그 장면의 그림과 글 사이에, 이어지는 동안에는 두 장면 위에 놓인다.
+   브라우저가 캔버스를 거두어 가거나 기기가 버거워 쉬게 되더라도, 조금 뒤 새 캔버스로 다시 켠다.
    움직임 줄이기를 켰거나 WebGL2가 없으면 아무 일도 하지 않는다 */
 (() => {
   'use strict';
@@ -9,9 +10,12 @@
   const main = document.querySelector('main');
   if (!main || calm.matches || !Site.stage || navigator.connection?.saveData) return;
 
-  const canvas = Object.assign(document.createElement('canvas'), { className: 'magic' });
-  canvas.setAttribute('aria-hidden', 'true');
-  canvas.width = canvas.height = 1;
+  const sheet = () => {
+    const one = Object.assign(document.createElement('canvas'), { className: 'magic', width: 1, height: 1 });
+    one.setAttribute('aria-hidden', 'true');
+    return one;
+  };
+  let canvas = sheet();
   const clamp = (x) => Math.min(1, Math.max(0, x));
   const smooth = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
 
@@ -20,10 +24,12 @@
     const n = Number(el.dataset.scene);
     return { n, el, now: { in: 0, hold: 0, out: 0, active: false }, view: el.querySelector('.view'), pinned: el.classList.contains('scene'), set: scenes[n], reply: reply[n] };
   });
+  const FLAT = { kind: -1, rings: [], depth: [2, 0, 0.62], open: 0.135 };
   let light = null;
   let here = null;                        // 지금 장면
   let host = null;                        // 캔버스가 놓인 자리
   let ready = '';                         // 올려 둔 그림의 이름
+  let want = '';                          // 올리려는 그림의 이름
   let last = 0;
   let frame = 0;
   let asked = 0;
@@ -46,13 +52,15 @@
     canvas.classList.toggle('over', !scene);
     canvas.classList.toggle('pinned', Boolean(scene?.pinned));
     if (!scene) document.body.append(canvas);
+    else if (scene.reply?.under) scene.reply.under().before(canvas);
     else if (scene.pinned) scene.el.querySelector('.pane').after(canvas);
     else scene.reply.mount(canvas, scene.el);
     light.resize();
   };
-  const art = ({ view }) => (view && getComputedStyle(view).getPropertyValue('--art').trim()) || 'wide';
-  const box = ({ view }) => {
+  const art = ({ view, reply: answer }) => answer?.art?.() ?? ((view && getComputedStyle(view).getPropertyValue('--art').trim()) || 'wide');
+  const box = ({ view, reply: answer }) => {
     const area = canvas.getBoundingClientRect();
+    if (answer?.box && area.width) return answer.box(area) ?? [0, 0, 1, 1];
     if (!view || !area.width) return [0, 0, 1, 1];
     const at = view.getBoundingClientRect();
     return [(at.left - area.left) / area.width, (at.top - area.top) / area.height, at.width / area.width, at.height / area.height];
@@ -69,8 +77,10 @@
   /* ---------- 장면 들어가기 ---------- */
   const files = (scene, kind) => {
     const { art: name, extras = [] } = { ...scene.set.common, ...scene.set[kind] };
+    const flat = scene.reply?.flat?.();                  // 낮과 밤 그림만 있는 장면
     const tail = kind === 'wide' ? '' : `-${kind}`;
     const own = scene.reply?.pictures?.(tail) ?? ['day', 'night'].map((time) => `images/${name}/${time}${tail}.webp`);
+    if (flat) return { day: own[0], night: own[1] };
     return { day: own[0], night: own[1], ...Object.fromEntries(['map', ...extras].map((one) => [one, `images/magic/${scene.n}-${kind}-${one}.webp`])) };
   };
   const enter = async (scene) => {
@@ -81,13 +91,13 @@
     const spec = scene?.set?.[kind];
     light.enter(null, null);
     if (!spec) return;
-    const name = `${scene.n}-${kind}${scene.reply?.phase?.() ?? ''}`;
+    const name = want = `${scene.n}-${kind}${scene.reply?.phase?.() ?? ''}`;
     try {
       const kit = await light.kit(name, files(scene, kind));
       if (turn !== asked || !light) return;             // 받는 동안 장면이 바뀌었거나 마법을 거두었다
       if (ready && ready !== name) light.drop(ready);
       ready = name;
-      light.enter({ ...scene.set.common, ...spec }, kit);
+      light.enter({ ...scene.set.common, ...spec, ...(scene.reply?.flat?.() ? FLAT : {}) }, kit);
     } catch (error) {
       console.warn('마법의 그림을 받지 못했어요:', error.message);
     }
@@ -97,11 +107,12 @@
   const tick = (time) => {
     frame = 0;
     if (document.hidden || main.inert) return;
-    const dt = Math.min(0.05, Math.max(0.004, (time - last) / 1000 || 0.016));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
+    const took = (time - last) / 1000 || 0.016;
+    const dt = Math.min(0.05, Math.max(0.004, took));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = time;
     const join = joining();
     const scene = join ? (join.t < 0.5 ? join.from : join.to) : resting();
-    if (scene !== here || (here?.reply?.phase && !join && `${here.n}-${art(here)}${here.reply.phase()}` !== ready && ready.startsWith(`${here.n}-`))) enter(scene);
+    if (scene !== here || (here?.reply?.phase && !join && `${here.n}-${art(here)}${here.reply.phase()}` !== want)) enter(scene);
     if (!scene) return;
     mount(join ? null : scene);
     light.dark(Site.theme.dark);
@@ -118,13 +129,13 @@
       const show = light.held ? null : Site.finger?.spot();
       const area = show && canvas.getBoundingClientRect();
       light.lead(area?.width ? [(show[0] - area.left) / area.width, (show[1] - area.top) / area.height] : null, 1, 24);
-      light.plain(scene.reply?.busy?.(scene.now) ?? false);
-      light.loose(scene.reply?.loose?.() ?? false);
+      light.plain(scene.reply?.busy?.(scene.now, light) ?? false);
+      light.loose(scene.reply?.flat?.() || scene.reply?.loose?.() || false);
       light.halo(scene.reply?.halo?.(canvas.getBoundingClientRect()) ?? []);
       scene.reply?.play?.(light, dt, canvas.getBoundingClientRect());
     }
-    light.frame(dt);
-    if (light.tired) { stop(); return; }              // 가장 가볍게 해도 느리면 마법을 거둔다
+    light.frame(dt, took);
+    if (light.tired) { rest(); return; }              // 가장 가볍게 해도 버거우면 쉬었다가 다시 켠다
     frame = requestAnimationFrame(tick);
   };
   const wake = () => {
@@ -132,29 +143,48 @@
     last = performance.now();
     frame = requestAnimationFrame(tick);
   };
-  const stop = () => {
+  /* 켜고, 쉬고, 다시 켜기. 한 번 꺼졌다고 끝까지 꺼져 있지 않게 한다 */
+  let naps = 0;                           // 잇달아 쉰 횟수. 쉴 때마다 더 오래 기다린다
+  let nap = 0;
+  let born = 0;
+  const off = (wait) => {
     cancelAnimationFrame(frame);
-    light.loseContext();
-    light = null;
+    frame = 0;
+    light = here = host = null;
+    ready = '';
+    asked += 1;                           // 받던 그림은 버린다
     canvas.remove();
+    naps = performance.now() - born > 60000 ? 1 : naps + 1;
+    clearTimeout(nap);
+    nap = setTimeout(raise, wait * Math.min(4, naps));
+  };
+  const rest = () => { const old = light; off(12000); old.loseContext(); };
+  const raise = async () => {
+    const mine = canvas = sheet();
+    born = performance.now();
+    const made = await Site.magic.light(mine, naps > 1 ? 0.5 : 1).catch((error) => { console.warn(error); return null; });
+    if (!made || mine !== canvas) return false;
+    light = made;
+    mine.addEventListener('webglcontextlost', () => { if (light && mine === canvas) off(700); });   // 메모리가 모자라거나 오래 다른 창에 있으면 브라우저가 거두어 간다
+    wake();
+    return true;
   };
 
   /* ---------- 손 ---------- */
   const follow = (event) => {
     if (!light || !here) return;
-    if (event.target.closest?.('.half-moon')) { light.free(); return; }   // 단추를 고르는 동안에는 비켜서 글자에 눈이 가게 한다
     const { clientX, clientY } = event.touches?.[0] ?? event;
+    const under = event.pointerType === 'mouse' ? event.target : document.elementFromPoint(clientX, clientY);   // 손가락의 target은 처음 댄 곳에 머문다
+    if (under?.closest?.('.half-moon')) { light.free(); return; }   // 단추를 고르는 동안에는 비켜서 글자에 눈이 가게 한다
     const area = canvas.getBoundingClientRect();
     if (area.width) light.hand((clientX - area.left) / area.width, (clientY - area.top) / area.height);
   };
   const begin = async () => {
-    light = await Site.magic.light(canvas).catch((error) => { console.warn(error); return null; });
-    if (!light) return;
+    if (!await raise()) return;
     ['pointermove', 'pointerdown', 'touchstart', 'touchmove'].forEach((name) => addEventListener(name, follow, { passive: true }));
     addEventListener('click', ({ target }) => { if (light && !target.closest('a, button, input, textarea')) light.tap(); });
     document.addEventListener('site:theme', () => light?.tap());
     document.addEventListener('visibilitychange', wake);
-    canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(frame); frame = 1; });
     new MutationObserver(wake).observe(main, { attributes: true, attributeFilter: ['inert'] });
     let wait = 0;
     Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(() => { if (light) { light.resize(); enter(here); } }, 160); });

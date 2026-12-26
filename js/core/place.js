@@ -44,7 +44,7 @@
     const place = left;
     left = null;
     const end = performance.now() + BACK;
-    const stay = () => put(place);
+    const stay = () => { if (!Site.stage.sizing) put(place); };     // 그사이 창 크기까지 바뀌었으면 stage.js가 맞춘다
     const free = () => {
       removeEventListener('wheel', refuse, { passive: false });
       ['scroll', 'resize'].forEach((name) => removeEventListener(name, stay));

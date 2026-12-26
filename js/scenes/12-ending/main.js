@@ -42,7 +42,7 @@
   /* ---------- 준비: 세 화면 앞에서 ---------- */
   Site.stage.near(room, async () => {
     room.classList.add('near');
-    if (Site.music.on) Site.music.stock([MAKE.st.song]);   // 오자마자 나올 노래
+    if (Site.music.on) Site.music.stock([MAKE.st.song]);   // 꾸미기를 누르면 바로 나올 노래
     room.querySelectorAll('img').forEach((image) => {
       image.loading = 'eager';
     });

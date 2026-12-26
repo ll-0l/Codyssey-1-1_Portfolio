@@ -6,7 +6,6 @@
   const art = Site.pullArt;
   if (!art) return;
   const { nine } = Site;
-  const page = document.documentElement;
   const skills = document.getElementById('skills');
   const reel = document.getElementById('scene-10');
   const stage = skills.querySelector('.stage');
@@ -39,7 +38,6 @@
   const hands = (event) => Site.reel.wheel?.(event);
   const quiet = () => {                 // 처음 모습으로
     box.classList.remove('on');
-    page.classList.remove('pulls');
     skills.removeEventListener('wheel', hands, { passive: false });
     reel.classList.remove('later');
     nine.rest(false);
@@ -59,7 +57,6 @@
     const done = art.draw(t);
     box.classList.add('on');
     skills.addEventListener('wheel', hands, { passive: false });
-    page.classList.add('pulls');          // 넘어가는 도중에는 10번의 멈추는 자리가 끌어당기지 않게
     reel.classList.toggle('later', !covered);
     nine.rest(covered && t > PAPER);    // 다 덮고 종이가 떠난 뒤에는 9번의 빛을 그리지 않고 쉰다
     if (!done || riding) ask();

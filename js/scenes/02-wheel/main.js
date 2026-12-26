@@ -8,7 +8,7 @@
   let shown = 0;
   const play = Site.touch(el, {
     pad,
-    reach: 7,
+    reach: 5,
     more: 4,
     fast: 0.42,
     trial: 0.32,

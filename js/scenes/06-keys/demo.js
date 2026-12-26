@@ -13,9 +13,16 @@
 
   const Demo = (() => {
     let light, tap, look, pad, seat, idle = 0, was = 0, round = 0, down = false, over = -1;
+    /* 휴대폰은 키가 위아래로 놓여 있다. 키를 스쳐 내려오는 빛을 손가락으로 따라 하면 화면이 스크롤되니, 왼쪽 바깥에서 와서 ㅇ만 누른다 */
+    function beside(t, [x0, y0, x1, y1]) {
+      const k = ease(t / COME), [x, y] = middle([x0, y0, x1, y1]);
+      return [x - (x1 - x0) * (1.25 * (1 - k) - .12 * ease((t - .72) / .28)), y - (y1 - y0) * (.35 * (1 - k) + .25 * Math.sin(Math.PI * k))];
+    }
     /* 첫 키의 바깥에서 들어와 키들을 스치고 ㅇ에 앉았다가, 가던 쪽으로 조금 더 간다. 그림 안의 비율 */
     function path(t) {
-      const K = View.get().keys.map(middle), [a, , c] = K, along = [c[0] - a[0], c[1] - a[1]], k = t < COME ? -.45 + 1.45 * ease(t / COME) : 1 + .1 * ease((t - .72) / .28);
+      const { keys, w: wide, h: high } = View.get(), [first, , last] = keys;
+      if ((last[1] - first[1]) * high > Math.abs(last[0] - first[0]) * wide) return beside(t, last);
+      const K = keys.map(middle), [a, , c] = K, along = [c[0] - a[0], c[1] - a[1]], k = t < COME ? -.45 + 1.45 * ease(t / COME) : 1 + .1 * ease((t - .72) / .28);
       const lift = Math.sin(Math.PI * Math.min(1, t / COME)) * .16, { w, h } = View.get();   /* 가는 길은 살짝 휜다 */
       return [a[0] + along[0] * k + along[1] * h / w * lift, a[1] + along[1] * k - along[0] * w / h * lift];
     }

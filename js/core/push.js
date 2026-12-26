@@ -4,6 +4,8 @@
    touched   마지막 손짓이 손가락이었나
    last      마지막으로 민 때
    isNew(e)  휠 신호가 새 손짓인가, 앞 손짓의 남은 미끄러짐인가
+   heading   가던 쪽: 1 아래, -1 위. 손을 떼는 순간 손가락이 조금 되밀리는 것은 돌아선 것으로 치지 않는다
+   face(way) 가던 쪽을 정해 준다. 멈추는 자리에 섰을 때
    rest(fn)  민 스크롤이 다 멎으면 부른다 */
 (() => {
   'use strict';
@@ -11,6 +13,7 @@
   const REST = 250;                     // 스크롤이 이만큼 조용하면 다 멎은 것
   const FRAMES = 4;                     // 화면이 버벅이는 동안을 조용한 것으로 잘못 보지 않게, 그동안 적어도 이만큼은 그려져야 한다
   const FRAME = 34;                     // 화면이 한 번 그려지는 데 걸리는 긴 쪽의 시간
+  const TURN = 40;                      // 거꾸로 이만큼은 가야 돌아선 것(px)
   const DOWN = ['ArrowDown', 'PageDown', ' '];
   const UP = ['ArrowUp', 'PageUp'];
   const ENDS = ['Home', 'End', 'Tab'];  // 한 번에 건너뛰는 키
@@ -26,6 +29,8 @@
   let frame = 0;
   let sizes = [];                       // 요즘 휠의 [때, 크기]. 남은 미끄러짐은 줄기만 하고, 새 손짓은 다시 커진다
   let newest = false;
+  let heading = 1;
+  let edge = scrollY;                   // 가던 쪽으로 가장 멀리 간 자리
 
   const beat = (now) => {
     frame = 0;
@@ -70,7 +75,13 @@
   addEventListener('touchstart', () => { finger = touched = true; }, { passive: true, capture: true });
   addEventListener('touchmove', push, { passive: true, capture: true });
   ['touchend', 'touchcancel'].forEach((name) => addEventListener(name, ({ touches }) => { finger = touches.length > 0; }, { passive: true, capture: true }));
-  addEventListener('scroll', () => { moved = performance.now(); count = 0; }, { passive: true });
+  const face = (way) => { heading = way; edge = scrollY; };
+  addEventListener('scroll', () => {
+    moved = performance.now();
+    count = 0;
+    const move = (scrollY - edge) * heading;
+    if (move >= 0) edge = scrollY; else if (-move > TURN) face(-heading);
+  }, { passive: true });
   const way = ({ key, shiftKey, metaKey, altKey, ctrlKey }) => {
     if (metaKey || altKey || ctrlKey) return 0;
     if (UP.includes(key) || (key === ' ' && shiftKey)) return -1;
@@ -85,6 +96,8 @@
     get finger() { return finger; },
     get touched() { return touched; },
     get last() { return last; },
+    get heading() { return heading; },
+    face,
     isNew: () => newest,
     way,                                // 누른 키가 미는 쪽: 1 아래, -1 위, 0 스크롤하는 키가 아님
     leaps: ({ key }) => ENDS.includes(key),

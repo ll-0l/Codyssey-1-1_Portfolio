@@ -8,13 +8,43 @@
   const STEAM = { wide: [0.86, 1.06], grow: 0.10, spin: 1, rise: 0.55, from: [-0.05, 0.1] };
   const FLAT = { wide: [0.86, 1.06], grow: 0.28, spin: 1, rise: 0.05, from: [0, 0] };
 
+  const FAST = 0.026;                     // 한 장이 이보다 오래 걸리면(초) 느린 것으로 본다
+  const LEAST = 0.4;                      // 이보다 거칠어진 뒤로는 더 낮추지 않는다
+
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const near = (value, to, k) => value + (to - value) * k;
   const fade = (dt, speed) => 1 - Math.exp(-dt * speed);
   const unit = (v) => { const r = Math.hypot(...v) || 1; return v.map((x) => x / r); };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-  Site.magic.light = async (canvas) => {
+  /* 느릴 때 스스로 가벼워지는 셈. 마흔다섯 장의 평균을 보고 그림을 거칠게 해 본 다음, 그래도 그대로면 빛 탓이 아니므로 되돌려 놓고 그냥 둔다
+     (배터리를 아끼느라 1초에 서른 장만 그리는 사파리나, 다른 그림이 무거운 장면). 낮추면 빨라지는데도 여전히 버거울 때만 지친 것으로 본다(tired) */
+  const pacer = (fine) => {
+    const me = { fine, tired: false };
+    let [sum, count, before, calm, worn] = [0, 0, 0, 0, 0];
+    me.again = () => { sum = count = before = calm = worn = 0; me.fine = Math.min(1, me.fine / 0.7); };   // 새 장면에서는 다시 또렷하게 해 본다
+    /* took: 이번 장에 걸린 때(초). 또렷함(fine)이 바뀌면 true */
+    me.count = (took) => {
+      if (took > 0.12) return false;                    // 그림을 받거나 창을 옮긴 순간의 한 번짜리 멈칫
+      sum += took;
+      count += 1;
+      if (count < 45) return false;
+      const pace = sum / count;
+      sum = count = 0;
+      const was = before;
+      before = 0;
+      if (pace < FAST) { worn = 0; return false; }
+      if (was && pace > was * 0.9) { me.fine = Math.min(1, me.fine / 0.7); calm = 20; return true; }
+      if (calm > 0) { calm -= 1; return false; }
+      if (me.fine > LEAST) { before = pace; me.fine *= 0.7; return true; }
+      worn += pace > 0.045 ? 1 : 0;
+      me.tired = worn > 2;
+      return false;
+    };
+    return me;
+  };
+
+  Site.magic.light = async (canvas, fine = 1) => {
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
     if (!gl) return null;
     const made = [tools.program(gl, shaders.quad, shaders.surface), tools.program(gl, shaders.dustV, shaders.dustF)];
@@ -42,7 +72,8 @@
     const blank = tools.skin(gl, new ImageData(1, 1));
 
     /* plain: 그림 없이 빛만, spec: 장면의 값, kit: 올려 둔 그림, box: 그림 상자가 화면의 어디에 있는지(0~1) */
-    const me = { spec: PLAIN, kit: null, plain: true, box: [0, 0, 1, 1], at: [0, 0, -6.8], pull: [0, 0, 0], hand: null, told: -9, way: null, quick: 9, t: 0, wake: 0, bloom: 0, open: 0, tap: 0, near: 0, dark: false, halo: [], stir: [0, 0], size: 1, show: 0, loose: 0, fine: 1, slow: 0.016 };
+    const me = { spec: PLAIN, kit: null, plain: true, box: [0, 0, 1, 1], at: [0, 0, -6.8], pull: [0, 0, 0], hand: null, told: -9, way: null, quick: 9, t: 0, wake: 0, bloom: 0, open: 0, tap: 0, near: 0, dark: false, halo: [], stir: [0, 0], size: 1, show: 0, loose: 0 };
+    const pace = pacer(fine);
 
     /* ---------- 화면(0~1) ↔ 그림(0~1) ↔ 공간 ---------- */
     const fit = () => { const [x, y, w, h] = me.box; return [1 / w, 1 / h, (0.5 - x) / w, (0.5 - y) / h]; };
@@ -91,7 +122,7 @@
     const awake = (dt) => {
       const shape = canvas.width / canvas.height;
       let touch = 0;
-      if (!me.plain) {
+      if (!me.plain && me.spec.rings.length) {
         const far = me.spec.rings.map((ring) => Math.hypot(...ring.at.map((v, i) => v - me.at[i])) / ring.r);
         me.near = Math.max(0, far.indexOf(Math.min(...far)));
         touch = clamp((2.05 - far[me.near]) / 0.7);
@@ -115,7 +146,7 @@
       me.pull = me.at.map((v, i) => (v - was[i]) / Math.max(dt, 0.001));
       awake(dt);
       me.tap = Math.max(0, me.tap - dt * 0.55);
-      const wide = me.way || me.plain ? 0 : 0.105 + 0.075 * me.wake + 0.30 * Math.sin(Math.PI * clamp(me.tap)) ** 1.2;
+      const wide = me.way || me.plain ? 0 : (me.spec.open ?? 0.105) + 0.075 * me.wake + 0.30 * Math.sin(Math.PI * clamp(me.tap)) ** 1.2;
       me.open = near(me.open, wide, fade(dt, 4.2));
       me.show = near(me.show, me.way || me.plain ? 0 : 1, fade(dt, me.way || me.plain ? 9 : 3));
       const { reach, size, rings, kind } = me.spec;
@@ -137,7 +168,7 @@
         gl.uniform1f(at.dark, me.dark ? 1 : 0);
         gl.uniform1i(at.map, 0);
       };
-      const skins = kit ? [kit.map, ...(me.dark ? [kit.night, kit.day] : [kit.day, kit.night]), kit.fine ?? kit.map, kit.trace ?? blank] : Array(5).fill(blank);
+      const skins = kit ? [kit.map ?? blank, ...(me.dark ? [kit.night, kit.day] : [kit.day, kit.night]), kit.fine ?? kit.map ?? blank, kit.trace ?? blank] : Array(5).fill(blank);
       skins.forEach((texture, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texture); });
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
@@ -186,7 +217,7 @@
               kit[key] = tools.skin(gl, images[i]);
             }
             await Site.turn();
-            kit.read = tools.relief(images[names.indexOf('map')]);
+            kit.read = files.map ? tools.relief(images[names.indexOf('map')]) : () => 0;   // 거리 그림이 없는 장면은 ㅇ 안의 다른 시간만 비친다
             images.forEach((one) => one.close());
             return kit;
           })());
@@ -206,6 +237,7 @@
         Object.assign(me, { spec: spec ?? PLAIN, kit: kit ?? null, plain: !kit, wake: 0, bloom: 0, near: 0, halo: [], stir: [0, 0], show: 0, open: 0 });
         me.at = place(inside(...keep), me.spec.far - me.spec.lift);
         grains.clear();
+        if (kit) pace.again();
       },
       fit(box) { me.box = box; },
       halo(list) { me.halo = list; },
@@ -217,15 +249,15 @@
       tap() { me.tap = 1; me.bloom = Math.max(me.bloom, 0.3); grains.burst({ from: me.at, pull: me.pull, reach: me.spec.reach, size: me.spec.size, ring: -1 }); },
       /* 이음 동안 화면의 한 자리로 빛을 이끈다. 끝나면 lead(null). quick: 따라붙는 빠르기 */
       lead(way, size = 1, quick = 9) { me.way = way; me.size = way ? size : 1; me.quick = quick; },
-      get tired() { return me.fine < 0.45; },
-      frame(dt) {
+      get tired() { return pace.tired; },
+      /* took: 앞 장에서 여기까지 실제로 걸린 때 */
+      frame(dt, took = dt) {
         step(dt);
         paint();
-        me.slow = near(me.slow, dt, 0.04);          // 느린 기기에서는 스스로 가벼워진다
-        if (me.slow > 0.026) { me.fine *= 0.8; me.slow = 0.016; light.resize(); }
+        if (pace.count(took)) light.resize();
       },
       resize() {
-        const sharp = Math.min(devicePixelRatio || 1, SHARP) * me.fine;
+        const sharp = Math.min(devicePixelRatio || 1, SHARP) * pace.fine;
         const wide = Math.max(1, Math.round(canvas.clientWidth * sharp));
         const tall = Math.max(1, Math.round(canvas.clientHeight * sharp));
         if (canvas.width !== wide || canvas.height !== tall) Object.assign(canvas, { width: wide, height: tall });

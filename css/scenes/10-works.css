@@ -38,22 +38,10 @@
   --reel-cast: rgba(12,3,34,.7);
   --reel-desk: #53204f;
 }
-/* 돋보기는 제자리에 붙어 있고, 스크롤한 만큼 필름이 넘어간다. 멈추는 자리(.reel-stops)마다 작품 하나가 렌즈 가운데에 온다 */
+/* 돋보기는 제자리에 붙어 있고, 스크롤한 만큼 필름이 넘어간다. 작품마다 멈추는 일은 js/scenes/10-works/reel.js가 한다 */
 .reel {
   --low: 560px;
   height: calc(max(100svh,var(--low)) + var(--run,0px));
-}
-.reel-stops b {
-  position: absolute;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  pointer-events: none;
-}
-:root:has(.reel:not(.plain)) {
-  scroll-snap-type: y proximity;
 }
 .reel-stage {
   position: sticky;
@@ -214,9 +202,6 @@
 }
 .reel.plain {
   height: auto;
-}
-.reel.plain .reel-stops {
-  display: none;
 }
 .reel.plain .reel-stage {
   position: relative;

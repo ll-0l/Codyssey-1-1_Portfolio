@@ -101,6 +101,8 @@
   line-height: 1.5;
   text-align: center;
   transform-origin: 100% 50%;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }
 /* 고르는 순간 바탕과 글자 색이 뒤집힌다. 뒤집힌 바탕은 비치지 않아서 뒤로 지나가는 빛이 글자를 덮지 않는다 */
 .half-moon::before {
@@ -118,14 +120,14 @@
   outline: 2px solid;
   outline-offset: -6px;
 }
-#hero .half-moon:is(:focus-visible, :active) {
+#hero .half-moon:is(:focus-visible, :active, [data-finger]) {
   isolation: isolate;
   mix-blend-mode: normal;
   color: var(--moon-text);
   text-shadow: none;
   scale: 1.07;
 }
-.half-moon:is(:focus-visible, :active)::before {
+.half-moon:is(:focus-visible, :active, [data-finger])::before {
   opacity: 1;
 }
 /* 삼성 휴대폰은 hover가 된다고 답해, 손을 뗀 뒤에도 이 모습이 남는다. pointer까지 물어 마우스에만 준다 */

@@ -6,7 +6,7 @@
   const el = document.getElementById('scene-7');
   const canvas = document.getElementById('seven-view');
   if (!el || !canvas) return;
-  const { scenes, growth, ripple, stage, wheel, demo } = Site.seven;
+  const { scenes, growth, ripple, stage, wheel, demo, grip } = Site.seven;
   const pane = el.querySelector('.pane');
   const view = el.querySelector('.view');
   const page = document.documentElement;
@@ -16,6 +16,7 @@
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
   const ALONE = 9;                          // 아무도 만지지 않고 머물면 저절로 돌기 시작하는 때(초)
   const MEANT = 1.1;                        // 누르지 않은 마우스는 이만큼(바퀴 수) 이어서 문질러야 만진 것으로 본다. 그냥 지나가는 마우스에는 물레만 조금 돈다
+  const READ = 1.4;                         // 다 자라 문장이 나온 뒤 이만큼은(초) 물레를 돌리던 손을 스크롤로 보지 않는다. js/core/pause.js의 READ와 같다
   const REST = { spin: 0.14, grow: 0.3, ring: 0.12, done: 0.05, back: 0.14 };   // 손을 대지 않아도 도는 빠르기(1초에 몇 바퀴)
 
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -49,6 +50,7 @@
 
   const here = () => now.in === 1 && now.out === 0;
   const meant = () => at.down || rubbed > MEANT;
+  const hold = () => grip.open(live && here() && (state === 'spin' || state === 'grow' || (state === 'ring' && wait < READ)));   // 이때만 손가락을 붙잡는다. 문장을 읽은 뒤에는 물레 위를 쓸어도 스크롤된다
 
   /* ---------- 순서 ---------- */
   const say = (on) => { el.dataset.told = on ? 'yes' : 'no'; };      // 문장의 모양은 css/stage.css
@@ -192,6 +194,7 @@
     follow(dt);
     touch(dt);
     tell(dt);
+    hold();
     stage.time += dt;
     stage.wind = (stage.wind + dt * 2.6 * gust) % scene.mills;
     stage.flow = (stage.flow + dt * 20) % scene.pours;
@@ -217,6 +220,7 @@
     const before = now;
     now = next;
     if (!here()) light?.hide();
+    hold();
     if (!live) { if (next.active && next.in === 1) late(); return; }
     if (next.in < 1 && state !== 'spin' && next.out <= 0) {          // 앞 장면으로 돌아가면 세계가 다시 그릇으로 가라앉는다
       if (next.in <= 0) reset();
@@ -238,6 +242,7 @@
     box = { x: view.offsetLeft, y: view.offsetTop, w: view.offsetWidth, h: view.offsetHeight };
     stage.size(canvas, pane.clientWidth, pane.clientHeight, box);
     demo.place(box, scene, pane.clientHeight - 40);
+    grip.place(box, scene, pane.clientHeight - 40);
   };
   const shape = () => (getComputedStyle(view).getPropertyValue('--art').trim() === 'tall' ? 'p' : 'd');
   /* 반대쪽(낮이면 밤) 그림은 장면에 들어온 뒤에 파일만 받아 둔다. 바꿀 때 그래픽 메모리에 올린다 */
@@ -250,7 +255,8 @@
   const open = async () => {
     const want = shape();
     if (kind === want) { place(); wake(); return; }
-    const done = now.in > 0 && (state === 'done' || now.hold > SCROLL.to || now.out > 0);   // 멀리 갔다가 위에서 다시 내려오면 처음의 그릇이다
+    const done = now.in > 0 && (state === 'ring' || state === 'done' || now.hold > SCROLL.to || now.out > 0);   // 멀리 갔다가 위에서 다시 내려오면 처음의 그릇이다
+    const part = now.in > 0 && state === 'grow' ? wheel.grown : 0;      // 자라던 중에 휴대폰을 돌리거나 창을 바꾸면 그만큼 자란 데서 이어 간다
     kind = want;
     asked = '';
     scene = scenes[want];
@@ -262,6 +268,11 @@
     hand[2] = want === 'p' ? 0.04 : 0.087;
     stage.dark = night() ? 1 : 0;
     if (done) finish(); else reset();
+    if (!done && part) {
+      state = 'grow';
+      wheel.fill(part);
+      growth.lift(part, RAISE, 1);
+    }
     await stage.open(want, scene);
     if (kind !== want) return;       // 기다리는 사이에 멀어졌거나 화면 모양이 바뀜
     await stage.load(scene, side());
@@ -280,7 +291,7 @@
   Site.stage.near(el, async () => {
     if (calm.matches) return;
     try { if (!await stage.init(canvas)) return; } catch (error) { console.warn(error); return; }
-    pane.append(demo.pad);
+    pane.append(demo.pad, grip.pad);
     light = Site.finger(demo.pad);
     show();
     let soon = 0;
@@ -329,10 +340,19 @@
     at.moved = Math.min(1, at.moved + far / 24);
     Object.assign(at, { x, y, seen: true });
   };
-  canvas.addEventListener('pointermove', (event) => { point(event); at.on = event.pointerType === 'mouse' || event.buttons > 0; });
-  canvas.addEventListener('pointerdown', (event) => { at.down = true; at.on = at.on && event.pointerType === 'mouse'; point(event); at.on = true; at.moved = 1; });
-  ['pointerup', 'pointercancel'].forEach((name) => canvas.addEventListener(name, (event) => { at.down = false; if (event.pointerType !== 'mouse') at.on = false; }));
-  canvas.addEventListener('pointerleave', () => { at.on = at.down = false; });
+  const spots = [canvas, grip.pad];
+  const hear = (name, act) => spots.forEach((spot) => spot.addEventListener(name, act));
+  hear('pointermove', (event) => { point(event); at.on = event.pointerType === 'mouse' || event.buttons > 0; });
+  hear('pointerdown', (event) => { at.down = true; at.on = at.on && event.pointerType === 'mouse'; point(event); at.on = true; at.moved = 1; });
+  ['pointerup', 'pointercancel'].forEach((name) => hear(name, (event) => { at.down = false; if (event.pointerType !== 'mouse') at.on = false; }));
+  hear('pointerleave', ({ relatedTarget }) => { if (!spots.some((spot) => spot.contains(relatedTarget))) at.on = at.down = false; });   // 캔버스와 잡는 자리 사이를 오가는 것은 떠난 것이 아니다
+  /* 물레 위에서도 다른 장면으로 가려고 쓸면 보내 준다. 아래로 가려는 것이면 세계가 스스로 마저 자라고, 그다음부터는 그냥 스크롤된다 */
+  grip.listen((way) => {
+    if (!here() || state === 'done') return;
+    if (way < 0) { Site.pause.turn(-1); return; }
+    if (state === 'spin') state = 'grow';
+    alone = hurry = true;
+  });
   /* 키보드: 엔터나 스페이스로 한 번 만지면 스스로 다 자란다 */
   canvas.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;

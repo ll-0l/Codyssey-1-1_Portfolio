@@ -10,7 +10,7 @@ Site.ending.MAIL = (() => {
   /* 컴퓨터에서는 플레이어 오른쪽, 휴대폰에서는 화면 아래 */
   const place = () => {
     if (box.hidden) return;
-    if (ROOM.clientWidth < 760 || !ROOM.classList.contains('live')) {
+    if (ROOM.clientWidth <= 700 || !ROOM.classList.contains('live')) {
       box.style.left = box.style.top = '';
       return;
     }
