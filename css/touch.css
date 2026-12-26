@@ -30,34 +30,15 @@
   outline: 3px solid #ffcf4d;
   outline-offset: 4px;
 }
-/* 글자 없이 시범을 보이는 동그라미(js/core/finger.js). 1번 길잡이와 같은 그림 */
+/* 글자 없이 시범을 보이는 빛(js/core/finger.js). 크기와 자리는 스크립트가 만지는 자리에 맞춘다 */
 .finger {
   position: absolute;
   z-index: 4;
-  left: 0;
-  top: 0;
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
-.finger::before {
-  content: "";
-  position: absolute;
-  --d: clamp(58px, 6vw, 92px);
-  left: calc(var(--d) / -2);
-  top: calc(var(--d) / -2);
-  width: var(--d);
-  height: var(--d);
-  background: url("../images/01-welcome/guide-day.webp") center / contain no-repeat;
-  filter: drop-shadow(-3px 6px 6px rgba(40, 24, 90, .38));
-  scale: 1.18;
-  transition: scale .22s;
-}
-[data-theme="dark"] .finger::before {
-  background-image: url("../images/01-welcome/guide-night.webp");
-  filter: drop-shadow(3px 5px 6px rgba(8, 6, 46, .5));
-}
-.finger.down::before {
-  scale: .92;
+.finger.on {
+  visibility: visible;
 }
 @media (prefers-reduced-motion: reduce) {
   .finger,

@@ -64,6 +64,11 @@
   bottom: 0;
   pointer-events: none;
 }
+/* 시범을 보이는 빛이 지나가는 자리(js/scenes/06-keys/demo.js) */
+#six-stage #six-path {
+  position: absolute;
+  pointer-events: none;
+}
 #six-stage #six-lit {
   opacity: 0;
   transition: opacity .5s;

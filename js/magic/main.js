@@ -114,7 +114,10 @@
       light.halo([]);
       light.lead([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.sin(t * 9) * 0.02], 0.5 + 1.3 * Math.sin(Math.PI * t));
     } else {
-      light.lead(null);
+      /* 만지는 시범이 나오는 동안 손이 쉬고 있으면 그 빛에 겹쳐 하나로 보이게 한다 */
+      const show = light.held ? null : Site.finger?.spot();
+      const area = show && canvas.getBoundingClientRect();
+      light.lead(area?.width ? [(show[0] - area.left) / area.width, (show[1] - area.top) / area.height] : null, 1, 24);
       light.plain(scene.reply?.busy?.(scene.now) ?? false);
       light.halo(scene.reply?.halo?.(canvas.getBoundingClientRect()) ?? []);
       scene.reply?.play?.(light, dt, canvas.getBoundingClientRect());

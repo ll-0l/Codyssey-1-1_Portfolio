@@ -6,17 +6,17 @@
   class Rope {
     // lead: 곧게 나와 휘는 데 쓰는 길이, deep: 입구 안쪽으로 들어간 길이, bow: 처음 늘어진 쪽
     constructor(from, fromDir, to, toDir, length, lead, deep, bow = [0, 20]) {
-      this.from = from; this.fromDir = fromDir; this.lead = lead; this.deep = deep; this.length = length; this.curl = 0; this.sway = 1; this.phase = Math.random() * 6;
+      this.from = from; this.fromDir = fromDir; this.lead = lead; this.deep = deep; this.length = length; this.curl = 0; this.sway = 1; this.past = 0; this.phase = Math.random() * 6;
       this.p = Array.from({length: N}, (_, i) => { const k = i / (N - 1); return {x: from.x + (to.x - from.x) * k + Math.sin(Math.PI * k) * bow[0], y: from.y + (to.y - from.y) * k + Math.sin(Math.PI * k) * bow[1], ox: 0, oy: 0}; });
       this.p.forEach((q) => { q.ox = q.x; q.oy = q.y; });
       for (let i = 0; i < 160; i++) this.step(to, toDir, .3);
     }
 
-    // to: 플러그 꼬리 자리, toDir: 꼬리가 뻗는 쪽
-    step(to, toDir, gravity) {
-      this.to = to; this.toDir = toDir;
+    // to: 플러그 꼬리 자리, toDir: 꼬리가 뻗는 쪽, f: 지난 시간(1이 60분의 1초). 화면이 1초에 몇 장을 그리든, 한두 장을 건너뛰든 같은 빠르기로 움직인다
+    step(to, toDir, gravity, f = 1) {
+      this.to = to; this.toDir = toDir; this.past += f; const go = f / (this.f ?? f) * .93 ** f, fall = gravity * f * f; this.f = f;
       const p = this.p, gap = Math.hypot(to.x - this.from.x, to.y - this.from.y), seg = Math.max(this.length, gap * 1.015) / (N - 1);
-      for (let i = 2; i < N - 2; i++) { const q = p[i], vx = (q.x - q.ox) * .93, vy = (q.y - q.oy) * .93; q.ox = q.x; q.oy = q.y; q.x += vx; q.y += vy + gravity; }
+      for (let i = 2; i < N - 2; i++) { const q = p[i], vx = (q.x - q.ox) * go, vy = (q.y - q.oy) * go; q.ox = q.x; q.oy = q.y; q.x += vx; q.y += vy + fall; }
       for (let k = 0; k < 14; k++) {
         this.pin(p[0], this.from, this.fromDir, 0); this.aim(p[1], seg, 1); this.aim(p[2], seg * 2, .4);
         this.pin(p[N - 1], to, toDir, 0); this.aimEnd(p[N - 2], to, toDir, seg);
@@ -24,6 +24,12 @@
         for (const [far, stiff] of [[2, .35], [4, .3], [7, .25], [10, .12]]) for (let i = 1; i < N - 1 - far; i++) this.link(p[i], p[i + far], seg * far * .985, true, i + far < N - 1, stiff);   // 천을 감은 전선이라 급하게 꺾이지 않는다
         this.ahead();
       }
+    }
+
+    // 가운데가 to 쪽으로 휘어 있지 않으면 그쪽으로 넘어갈 때까지 민다
+    lean([x, y], f) {
+      const m = this.p[(N - 1) / 2]; if ((m.x - this.from.x) * x + (m.y - this.from.y) * y > this.lead * .2) return;
+      for (let i = 2; i < N - 2; i++) { const k = Math.sin(Math.PI * i / (N - 1)) * .5 * f * f; this.p[i].x += x * k; this.p[i].y += y * k; }
     }
 
     // 늘어진 전선이 깔때기 옆이나 뒤로 돌아가지 않게 입구 앞쪽으로 민다
@@ -60,7 +66,7 @@
       const q = this.bend(dense), line = [{x: from.x - D.x * deep, y: from.y - D.y * deep}];
       for (let i = 0; i < M; i++) for (let j = 0; j < 6; j++) { const a = q[i ? i - 1 : M + 1], b = q[i], c = q[i + 1], d = q[i + 2 > M ? M + 2 : i + 2]; line.push({x: cat(a.x, b.x, c.x, d.x, j / 6), y: cat(a.y, b.y, c.y, d.y, j / 6)}); }
       line.push(q[M]);
-      const out = even(line, step);
+      const out = even(line, step), end = out[out.length - 1]; if (Math.hypot(q[M].x - end.x, q[M].y - end.y) > step * .3) out.push({x: q[M].x, y: q[M].y});   // 끝이 늘 꼬리에 닿는다
       for (let i = 0; i < out.length; i++) { const a = out[Math.max(0, i - 1)], b = out[Math.min(out.length - 1, i + 1)]; out[i].a = Math.atan2(b.y - a.y, b.x - a.x); }
       return out;
     }
@@ -68,34 +74,46 @@
     // 입구에서는 깔때기가 바라보는 쪽으로, 플러그에서는 꼬리가 뻗은 쪽으로 나오는 둥근 곡선(base)을 먼저 정하고, 거기에 늘어지고 출렁이는 모양을 얹는다.
     // TURN보다 급하게 꺾이면 그 자리에서 얹은 모양을 덜어 base에 가까워진다. base는 늘 둥글어서, 어디로 얼마나 빨리 끌어도 접히거나 입구 밖으로 넘치지 않는다
     bend(want) {
-      const {from, fromDir: D, to, lead} = this, long = length(want), h = long / M, tight = TURN / (lead / 5), {base, E} = this.arc(tight);
+      const {from, fromDir: D, to, lead} = this, long = length(want), h = long / M, tight = TURN / (lead / 5), {base, E} = this.arc(tight, part(.12, Math.min(6, this.past)));
       const t = even(want, h * .9999).slice(0, M + 1); while (t.length <= M) t.push(to); t[0] = from; t[M] = to;
       const a = {x: from.x - D.x * h, y: from.y - D.y * h}, z = {x: to.x - E.x * h, y: to.y - E.y * h}, hold = t.map((_, i) => { const k = Math.min(1, Math.min(i, M - i) * h / Math.min(lead, long * .4)); return k * k * (3 - 2 * k); });   // 두 끝에 가까울수록 움직임보다 끝의 방향을 따른다
       const soft = settle(t, hold, 2 ** SOFT, a, z), mix = (w) => soft.map((o, i) => ({x: base[i].x + (o.x - base[i].x) * w, y: base[i].y + (o.y - base[i].y) * w}));
-      this.sway = Math.min(1, this.sway + .03); let q = mix(this.sway);
-      while (this.sway > 0 && sharpest(q) > tight) { this.sway = Math.max(0, this.sway - .04); q = mix(this.sway); }
-      // 모양이 한 장면 만에 크게 바뀌면 앞 모양에서 이어지게 따라간다
-      const late = this.last?.map((o, i) => { const k = i / M, e = hold[i]; return {x: (o.x - q[i].x - (this.last[M].x - to.x) * k) * e, y: (o.y - q[i].y - (this.last[M].y - to.y) * k) * e}; });
-      if (late && Math.max(...late.map((d) => Math.hypot(d.x, d.y))) > lead * .15 + 1.5 * Math.hypot(this.last[M].x - to.x, this.last[M].y - to.y)) for (const k of [.8, .6, .4, .2]) { const r = q.map((o, i) => ({x: o.x + late[i].x * k, y: o.y + late[i].y * k})); if (sharpest(r) < tight * 1.5) { q = r; break; } }
+      // 얹을 만큼은 반씩 좁혀 찾고, 바뀔 때는 조금씩 옮긴다. 장면마다 새로 고르면 전선이 떨린다
+      const f = Math.min(6, this.past), end = this.last?.[M], slow = end ? Math.max(0, 1 - Math.hypot(end.x - to.x, end.y - to.y) / Math.max(1, f) / (lead * .3)) : 0, limit = tight * (SLACK + (LOOSE - SLACK) * slow); this.past = 0;   // slow: 플러그가 멈춰 있으면 1, 빠르게 끌리면 0. 빠를 때는 이어지는 것보다 접히지 않는 것이 먼저다
+      let low = 0, high = 1; if (sharpest(mix(1)) <= tight) low = 1; else for (let i = 0; i < 7; i++) { const w = (low + high) / 2; if (sharpest(mix(w)) <= tight) low = w; else high = w; }
+      this.sway += (low - this.sway) * part(low < this.sway ? .1 : .04, f); let q = mix(this.sway);
+      if (sharpest(q) > limit) { this.sway += (low - this.sway) * Math.max(1 - slow, part(.35, f)); q = mix(this.sway); if (sharpest(q) > limit) q = mix(this.sway = low); }
+      // 앞 장면의 모양에서 이어지게 따라간다. 두 끝은 늘 제자리에 있고, 가운데로 갈수록 천천히 온다
+      if (this.last) {
+        const late = this.last.map((o, i) => { const k = i / M; return {x: (o.x - q[i].x - (end.x - to.x) * k) * hold[i], y: (o.y - q[i].y - (end.y - to.y) * k) * hold[i]}; });
+        const keep = 1 - part(FOLLOW, f), put = (w) => q.map((o, i) => ({x: o.x + late[i].x * w, y: o.y + late[i].y * w})); let r = put(keep);
+        if (sharpest(r) > limit) { let a = 0, b = keep; for (let i = 0; i < 5; i++) { const w = (a + b) / 2; if (sharpest(put(w)) <= limit) a = w; else b = w; } r = put(a); }
+        q = r;
+      }
       this.last = q;
       return [...q, {x: 2 * q[0].x - q[1].x, y: 2 * q[0].y - q[1].y}, {x: 2 * q[M].x - q[M - 1].x, y: 2 * q[M].y - q[M - 1].y}];
     }
 
     // 두 끝을 잇는 가장 둥근 곡선. 꼬리 방향 그대로는 너무 급하게 꺾이면, 고무 꼬리가 휘듯 전선이 나오는 방향을 둥글어질 때까지 돌린다
-    arc(tight) {
+    // 고른 방향과 힘은 앞 장면의 것에서 조금씩 옮겨 가므로, 고르는 것이 바뀌어도 곡선이 튀지 않는다
+    arc(tight, k) {
       const {from, fromDir: D, to, toDir} = this, x = to.x - from.x, y = to.y - from.y, gap = Math.hypot(x, y) || 1, c = Math.atan2(y, x), start = wrap(Math.atan2(D.y, D.x) - c), end = wrap(Math.atan2(-toDir.y, -toDir.x) - c), turn = wrap(-.6 * start - end);
+      const draw = (b, r) => { const E = {x: -Math.cos(b), y: -Math.sin(b)}, line = hermite(from, D, to, E, gap * r); return {line, E, b, r, bent: sharpest(line)}; };
       let best = null;
-      for (let k = 0; k <= 16; k++) {
-        const b = c + end + turn * k / 16, E = {x: -Math.cos(b), y: -Math.sin(b)}; let here = null;
-        for (const r of REACH) { const line = hermite(from, D, to, E, gap * r), bent = sharpest(line); if (!here || bent < here.bent) here = {line, bent, E}; }
+      for (let i = 0; i <= 16; i++) {
+        let here = null; for (const r of REACH) { const one = draw(c + end + turn * i / 16, r); if (!here || one.bent < here.bent) here = one; }
         if (!best || here.bent < best.bent) best = here;
         if (here.bent < tight * .9) break;
       }
+      if (this.base) { const near = draw(this.base.b + wrap(best.b - this.base.b) * k, this.base.r * (best.r / this.base.r) ** k); if (near.bent < tight * SLACK || near.bent < best.bent) best = near; }
+      this.base = {b: best.b, r: best.r};
       return {base: even(best.line, length(best.line) / M * .9999).slice(0, M).concat([to]), E: best.E};
     }
   }
 
   const REACH = [1, 1.15, 1.3, 1.5, 1.75, 2.05, 2.4, 2.8, 3.3, 4];   // 끝의 방향으로 뻗는 힘. 두 끝 거리의 몇 배
+  const SLACK = 1.3, LOOSE = 1.55, FOLLOW = .22;   // SLACK, LOOSE: 모양을 옮겨 가는 동안만 TURN보다 더 굽어도 되는 만큼, FOLLOW: 60분의 1초마다 새 모양을 따라가는 만큼
+  const part = (k, f) => 1 - (1 - k) ** f;
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const cat = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
   const length = (line) => line.reduce((sum, q, i) => (i ? sum + Math.hypot(q.x - line[i - 1].x, q.y - line[i - 1].y) : 0), 0);

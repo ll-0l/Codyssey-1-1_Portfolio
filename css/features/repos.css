@@ -233,6 +233,7 @@
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
+  will-change: transform;   /* 두 면을 늘 그려 둔다. 없으면 낮밤이 바뀌거나 뒤집힐 때 앞면이 잠깐 빠져 빈 판이 보인다 */
   transform: translateZ(calc(var(--deep)*.5));
 }
 .face.back {
@@ -416,19 +417,37 @@
 .hub.r {
   left: 71.17%;
 }
-/* 색을 미리 입힌 그림 한 장(--reel)에 왼쪽 테두리, 안쪽, 오른쪽 테두리, 안쪽이 두 칸씩 들어 있다.
-   색 위에 그림을 겹쳐 칠하면 그림이 늦을 때 색만 둥글게 남는다. 이렇게 두면 늦어도 빈 릴이 잠깐 보일 뿐이다 */
+/* 색을 미리 입힌 그림 한 장(js/features/repo-card.js)에 왼쪽 테두리, 안쪽, 오른쪽 테두리, 안쪽이 두 칸씩 들어 있다. 한 칸만 보이게 자른다.
+   색 위에 그림을 겹쳐 칠하면 그림이 늦거나 빠질 때 색만 둥글게 남으니 다시 쓰지 않는다 */
 .hub i {
   position: absolute;
   inset: 0;
-  background: var(--reel) 0 0/200% 200% no-repeat;
+  overflow: hidden;
+}
+.hub img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200%;
+  max-width: none;
+  height: 200%;
+}
+/* 도는 각도(--spin)를 움직여 돌린다. transform을 바로 움직이면 브라우저가 릴을 따로 떼어 낸 층으로 올리고,
+   카세트가 뒤집히는 동안 그 층만 늦거나 빠져 릴이 없어졌다 생긴다. 각도를 움직이면 몸통과 한 장으로 그려진다 */
+@property --spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }
 .hub i:last-child {
-  background-position-x: 100%;
+  transform: rotate(var(--spin));
   animation: turn 3.2s linear infinite paused;
 }
-.hub.r i {
-  background-position-y: 100%;
+.hub i:last-child img {
+  left: -100%;
+}
+.hub.r img {
+  top: -100%;
 }
 a.shell:hover .hub i:last-child,
 a.shell:focus-visible .hub i:last-child,
@@ -440,44 +459,8 @@ a.shell:focus-visible .hub i:last-child,
 }
 @keyframes turn {
   to {
-    transform: rotate(-1turn);
+    --spin: -1turn;
   }
-}
-:where(.tape,.face) {
-  --reel: url(../../images/features/reel-day-etc.webp);
-}
-:where([data-theme="dark"]) :where(.tape,.face) {
-  --reel: url(../../images/features/reel-night-etc.webp);
-}
-[data-lang="TypeScript"] {
-  --reel: url(../../images/features/reel-day-ts.webp);
-}
-[data-lang="JavaScript"] {
-  --reel: url(../../images/features/reel-day-js.webp);
-}
-[data-lang="Python"] {
-  --reel: url(../../images/features/reel-day-py.webp);
-}
-[data-lang="HTML"] {
-  --reel: url(../../images/features/reel-day-html.webp);
-}
-[data-lang="CSS"] {
-  --reel: url(../../images/features/reel-day-css.webp);
-}
-[data-theme="dark"] [data-lang="TypeScript"] {
-  --reel: url(../../images/features/reel-night-ts.webp);
-}
-[data-theme="dark"] [data-lang="JavaScript"] {
-  --reel: url(../../images/features/reel-night-js.webp);
-}
-[data-theme="dark"] [data-lang="Python"] {
-  --reel: url(../../images/features/reel-night-py.webp);
-}
-[data-theme="dark"] [data-lang="HTML"] {
-  --reel: url(../../images/features/reel-night-html.webp);
-}
-[data-theme="dark"] [data-lang="CSS"] {
-  --reel: url(../../images/features/reel-night-css.webp);
 }
 .label {
   position: absolute;

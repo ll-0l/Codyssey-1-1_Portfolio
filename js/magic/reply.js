@@ -3,7 +3,6 @@
 (() => {
   'use strict';
   const $ = (name) => document.querySelector(name);
-  const shown = (el) => Boolean(el) && !el.hidden;
 
   /* 요소의 가운데와 크기를 캔버스의 0~1로. 반지름은 짧은 쪽을 1로 본다 */
   const round = (el, area, kind, scale = 1) => {
@@ -38,7 +37,7 @@
     5: { play: tell(5) },
     6: { play: tell(6) },
     /* 마을이 다 자란 뒤에 창문에 불이 켜진다 */
-    7: { busy: () => !shown($('#seven-again')) },
+    7: { busy: () => $('#scene-7').dataset.grown !== 'yes' },
     /* 전선을 다 이으면 빛 한 알이 터지며 요정들이 깨어난다. 장면은 켜졌을 때 data-on="true"를 단다 */
     8: {
       play(light, dt, area) {

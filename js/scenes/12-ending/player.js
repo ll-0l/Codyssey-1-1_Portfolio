@@ -222,7 +222,7 @@ Site.ending.PLAYER = (() => {
     else set();
   };
   /* 꾸미는 동안에는 골라 둔 노래가 배경음악 자리에 나오고 릴이 돈다. 12번에 왔을 때부터다(js/features/nav.js가 지금 장면을 알려 준다) */
-  const set = () => Site.music.deck(seen && ROOM.dataset.step === 'make' && document.body.dataset.section === ROOM.id ? MAKE.st.song : '');
+  const set = () => Site.music.deck(ROOM.dataset.step === 'make' && document.body.dataset.section === ROOM.id ? MAKE.st.song : '');
   document.addEventListener('site:section', set);
   /* 숫자와 축은 릴을 따라 돈다 */
   const tick = (dt) => {

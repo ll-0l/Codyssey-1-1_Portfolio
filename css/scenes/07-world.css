@@ -6,6 +6,11 @@
   --fx: .6;
   --fy: .1;
 }
+/* 시범을 보이는 빛이 지나가는 자리(js/scenes/07-world/demo.js) */
+#seven-path {
+  position: absolute;
+  pointer-events: none;
+}
 #seven-view {
   position: absolute;
   inset: 0;
@@ -40,16 +45,6 @@
 #scene-7 .line {
   pointer-events: none;
 }
-/* 다시 하기: 물레 곁. 맨 위로 버튼(오른쪽 아래)과 겹치지 않게 물레의 왼쪽에 둔다. 가로 화면의 자리(--x)는 main.js가 적는다 */
-#seven-again {
-  position: absolute;
-  left: var(--x, var(--side));
-  bottom: calc(24px + var(--bar));
-  opacity: calc(1 - var(--o) * 6);
-}
-#seven-again[hidden] {
-  display: none;
-}
 @media (max-aspect-ratio: 4/5) {
   #scene-7 .view {
     --fx: .5;
@@ -57,8 +52,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #seven-view,
-  #seven-again {
+  #seven-view {
     display: none;
   }
 }

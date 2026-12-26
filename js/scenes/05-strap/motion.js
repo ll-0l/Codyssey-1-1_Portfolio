@@ -24,7 +24,6 @@
     return {
       pull, roll, pitch,
       get tilt() { return pitch.value + (since < 0 ? 0 : swing(since) * calmed); },
-      get settled() { return since > SWING.fade * 3; },
       get swinging() { return since >= 0 && since < SWING.length && calmed > 0.01; },
       start() { if (since < 0) since = 0; },
       /* held: 방문자가 끄는 중, caught(0~1): 그림자 손이 쥔 정도. 쥐고 있으면 손잡이가 옆으로 달아나지 못한다 */

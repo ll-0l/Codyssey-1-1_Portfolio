@@ -19,8 +19,11 @@
   let form = '';
   let pulled = false;                       // 손으로 끝까지 내렸는지
   let drag = null;                          // { from, start }
-  let fist = null;                          // 쉬는 동안 나오는 주먹 그림자
-  let hover = null;                         // { x, y, since } 고리 위에 멈춘 커서
+  let fist = null;                          // 잡기 전까지 나오는 주먹 그림자
+  let hover = false;                        // 커서가 고리 위에 있는지
+  let mouse = null;                         // 마우스가 화면의 어디에 있는지. 손가락으로 쓰면 null
+  let beside = false;                       // 주먹 그림자가 마우스를 따라다니는 중인지
+  let ready = 0;                            // 손잡이를 잡을 수 있게 된 뒤 지난 시간(초)
   let waiting = 1;                          // 기다리는 손(1)과 쥐려는 손(0) 사이
   let frame = 0;
   let last = 0;
@@ -35,18 +38,28 @@
     if (now.out > 0 || hand.caught) rest();
   };
 
-  /* ---------- 주먹 그림자가 나올 자리 ---------- */
-  const PAUSE = 600;                        // 커서가 멈췄다고 보는 시간(ms)
-  const noHover = matchMedia('(hover: none)');
-  const hint = (stamp) => {
-    const idle = !drag && motion.pull.value < 0.015 && now.in === 1 && now.out === 0;
-    if (!idle) return null;
-    const [cx, cy, , outer] = live.ring;
-    /* 손가락으로 쓰는 화면은 처음 흔들림이 잦아든 뒤 고리 아래에, 마우스는 고리 위에 멈춰 있을 때 커서 곁에 */
-    if (noHover.matches) return motion.settled ? [cx, cy + outer + 28 / 390 * live.size[0] / (form === 'phone' ? 1 : 2.4)] : null;
-    if (!hover || stamp - hover.since < PAUSE) return null;
+  /* ---------- 주먹 그림자가 나올 자리 ----------
+     잡을 수 있게 되면 고리 아래에 바로 나오고, 마우스가 가까이 오면 움직이는 동안에도 곁을 따라다닌다. 손잡이를 잡으면 사라진다 */
+  const SOON = 0.7;                         // 장면에 들어와 나오기까지(초)
+  const LOW = 0.25;                         // 스크롤로 이만큼 내려오기 전까지는 보인다
+  const NEAR = 2.3;                         // 마우스가 고리 반지름의 몇 배 안에 들어오면 따라다니나
+  const AWAY = 2.8;                         // 이만큼 멀어지면 고리 아래로 돌아간다. 둘 사이를 띄워 경계에서 왔다 갔다 하지 않는다
+  const hint = (gap) => {
+    const free = !drag && !hand.caught && motion.pull.value < LOW && now.in === 1 && now.out === 0;
+    ready = free ? ready + gap : 0;
+    if (ready < SOON) return null;
+    const [home, cy, , outer] = live.ring;
+    const low = cy + motion.pull.value * live.drop;
+    const cx = home - Math.sin(motion.roll.value * Math.PI / 180) * (cy - live.hinge);   // 옆으로 기울면 고리의 가운데도 옮겨 간다
+    const at = mouse && spot(mouse);
+    beside = Boolean(at) && Math.hypot(at.x - home, at.y - low) < outer * (beside ? AWAY : NEAR);
     const px = live.size[0] / (form === 'phone' ? 390 : 1600);
-    return [hover.x + 5 * px, hover.y + 43 * px];
+    const clear = outer + (form === 'phone' ? 28 : 48) * px;
+    if (!beside) return [cx, low + clear];
+    /* 주황 고리 뒤에 가려지거나 보라 손잡이, 아이의 손과 겹치지 않게 고리의 아래쪽 둘레와 그 오른쪽에서만 움직인다 */
+    const x = Math.max(at.x + 5 * px, home - outer * 0.6);
+    const y = clamp(at.y + 43 * px, low, low + outer * 1.7);
+    return [x, Math.max(y, low + Math.sqrt(Math.max(0, clear ** 2 - (x - cx) ** 2)))];
   };
 
   /* ---------- 그리기 ---------- */
@@ -69,7 +82,7 @@
     const idle = motion.pull.value > 0.015 || drag ? 0 : 1;
     waiting = clamp(waiting + Math.sign(idle - waiting) * gap / 0.18);
     paint(stamp / 1000);
-    fist.tick(gap, hint(stamp));
+    fist.tick(gap, hint(gap));
     /* 이음 도중에 손잡이가 움직이면 ㅇ의 자리도 함께 옮긴다 */
     if (motion.pull.value !== motion.pull.to && (now.in < 1 || now.out > 0)) Site.stage.redraw();
     const seen = now.active && now.in > 0.05 && now.out < 1;
@@ -141,11 +154,11 @@
     grip.addEventListener('pointermove', (event) => {
       if (event.pointerType === 'touch') return;
       if (drag) move(spot(event).y);
-      hover = { ...spot(event), since: performance.now() };
+      hover = true;
       follow(event);
       wake();
     });
-    grip.addEventListener('pointerleave', () => { hover = null; if (!drag) rest(); });
+    grip.addEventListener('pointerleave', () => { hover = false; if (!drag) rest(); });
     grip.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'touch' || event.button || hand.caught) return;
       grip.setPointerCapture(event.pointerId);
@@ -178,6 +191,10 @@
       wake();
     });
   };
+
+  /* 주먹 그림자가 따라갈 마우스의 자리. 창 밖으로 나가면 잊는다 */
+  document.addEventListener('pointermove', ({ pointerType, clientX, clientY }) => { mouse = pointerType === 'touch' ? null : { clientX, clientY }; }, { passive: true });
+  page.addEventListener('pointerleave', () => { mouse = null; });
 
   /* ---------- 불러오기: 앞 장면쯤 왔을 때 한 번 ---------- */
   const shape = () => (getComputedStyle(view).getPropertyValue('--art').trim() === 'tall' ? 'phone' : 'desktop');

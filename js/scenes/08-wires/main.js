@@ -6,7 +6,7 @@
   const view = el?.querySelector('.view');
   const canvas = document.getElementById('eight-cords');
   if (!canvas) return;
-  const { place, applyPlace, onLayoutChange, Cords, Wires, Fairies } = Site.eight;
+  const { place, applyPlace, onLayoutChange, Cords, Wires, Demo, Fairies } = Site.eight;
   const cable = document.getElementById('eight-cable');
   const air = document.getElementById('eight-fairies');
   const calm = Site.isCalm();
@@ -30,6 +30,8 @@
   let now = { in: 0, hold: 0, out: 0, active: false };
   let ready = false;                 // 전선 그림을 다 받은 뒤
   let pace = 1;                      // 켜지는 순서에 걸리는 시간의 배수
+  let stay = false;                  // 창의 크기를 바꾸거나 다른 창에 다녀왔으면 true. 그 뒤로는 시간이 지나도 저절로 꽂지 않고, 두고 간 그대로 둔다
+  let came = false;                  // 이 장면에 들어와 있나. 앞 장면으로 되돌아가면 처음 모습으로 푼다
   let run = 0;                       // 켜지고 꺼지는 순서의 번호. 새로 시작하면 앞의 것은 멈춘다
 
   /* 두 손가락으로 확대해 둔 화면인지 적어 둔다(css의 touch-action) */
@@ -105,6 +107,7 @@
     pace = 1;
     wires.reset();
     wires.touched = false;
+    stay = false;
     fairies.clear();
     count(wires.count);
     phase('dark');
@@ -121,18 +124,40 @@
 
   /* ---------- 스크롤 ---------- */
   const seen = () => ready && now.active && now.in > 0 && now.out < 1;
+  const here = () => ready && now.in === 1 && now.out === 0;
+  /* 빛이 전선을 끌어 보인다. 창을 떠나 있거나 자리를 떠났다 돌아왔으면 보여 주기만 하고 저절로 꽂지는 않는다 */
+  if (!calm) {
+    wires.demo = new Demo(wires, canvas, {
+      free: () => here() && el.dataset.phase === 'dark' && !wires.done,
+      alone: () => !wires.touched && !stay && document.hasFocus()
+    });
+  }
+  /* 지금 자리에 맞는 모습으로. 창 크기가 바뀌는 동안에는 장면의 길이와 자리가 잠깐 어긋나므로 하지 않는다 */
+  const follow = (down) => {
+    if (!ready || calm || Site.stage.sizing) return;
+    if (now.in > 0) came = true;
+    else if (came) { came = false; reset(); }                                 // 앞 장면으로 돌아가면 처음 모습으로
+    if (now.out > 0 && el.dataset.phase !== 'lit') rush();
+    else if (down && now.hold > TIDY && !wires.done && !wires.held) wires.finish();   // 손으로 아래로 내렸을 때만
+  };
   Site.stage.add(el, (next) => {
-    const before = now;
+    const down = next.hold > now.hold;
     now = next;
-    if (!ready) return;
-    if (!calm) {
-      if (next.in <= 0 && before.in > 0) reset();                               // 앞 장면으로 돌아가면 처음 모습으로
-      else if (next.out > 0 && el.dataset.phase !== 'lit') rush();
-      else if (next.hold > TIDY && !wires.done && !wires.held) wires.finish();
-    }
+    if (!here()) wires.demo?.hide();
+    follow(down);
     wires.run(seen());
     fairies.run(seen());
   });
+  /* 창의 크기가 바뀌거나 다른 창에 다녀왔을 때 */
+  let sized = 0;
+  const keep = () => { wires.demo?.again(); if (seen()) stay = true; };
+  const resized = () => {
+    keep();
+    clearTimeout(sized);
+    sized = setTimeout(() => follow(false), 1000);
+  };
+  window.addEventListener('blur', keep);
+  document.addEventListener('visibilitychange', keep);
 
   document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 8) pace = HURRY; });
 
@@ -141,11 +166,13 @@
   const show = async () => {
     fairies.day = time() === 'day';
     applyPlace(view, cable);
-    cords.resize(place(), view.offsetWidth);
     const { name } = place();
+    if (cords.name !== name) { cords.name = name; cords.tape = null; }       // 다른 벌의 전선 그림으로는 그리지 않는다
+    cords.resize(place(), view.offsetWidth);
+    wires.paint();
     ['g2', 'g3'].forEach((part) => { view.querySelector(`.${part}`).style.backgroundImage = `url(images/08-wires/${name}-${time()}-${part}.webp)`; });
     await cords.load(name, time());
-    wires.redraw();
+    wires.paint();
   };
   const arrange = () => {
     wires.setup(place());
@@ -166,20 +193,12 @@
     open();
     onLayoutChange(() => arrange().catch((error) => console.warn(error)));
     document.addEventListener('site:theme', () => { show().catch((error) => console.warn(error)); });
-    Site.stage.size(() => { cords.resize(place(), view.offsetWidth); if (fairies.alive) fairies.resize(); wires.redraw(); });
+    Site.stage.size(() => { cords.resize(place(), view.offsetWidth); if (fairies.alive) fairies.resize(); wires.paint(); resized(); });
     Site.stage.far(el, () => { cords.rest(); fairies.clear(); }, () => {
       cords.resize(place(), view.offsetWidth);
       if (el.dataset.phase === 'lit') fairies.release(place());
       wires.redraw();
     });
-    /* 4.2초마다 한 가닥이 제자리 쪽으로 고개를 든다. 아무도 만지지 않은 채 세 번째가 되면 저절로 정리된다 */
-    let nods = 0;
-    setInterval(() => {
-      if (!seen() || now.in < 1 || now.out > 0) { nods = 0; return; }
-      if (el.dataset.phase !== 'dark' || document.hidden || wires.held) return;
-      nods += 1;
-      if (nods > 2 && !wires.touched) wires.finish(); else wires.hint();
-    }, 4200);
   });
 
   /* 요정은 마우스가 다가오면 비킨다 */

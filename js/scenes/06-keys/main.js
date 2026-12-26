@@ -2,7 +2,7 @@
    스위치를 끄면 ㅁ과 ㅅ이 다시 쌓이고, 다시 켜면 바닥이 열려 우수수 떨어진다. 몇 번이고 되풀이된다 */
 (() => {
   'use strict';
-  const { LETTERS, calm, View, SIZE, R, CARDS, HOLE, ease, pose, PACE, G, ROLL, Ball, Lump, Pile, Screen, Click, Keys } = Site.six;
+  const { LETTERS, calm, View, SIZE, R, CARDS, HOLE, ease, pose, PACE, G, ROLL, Ball, Lump, Pile, Screen, Click, Keys, Demo } = Site.six;
 
   const $ = id => document.getElementById(`six-${id}`), code = $('code'), sheen = $('sheen'), flip = $('flip'), stage = $('stage'), plate = $('plate');
   let items = [], live = 0, solved = false, mouse = null, hole = 0, open = 0, last = performance.now(), t = 0, tx = 0, ty = 0, ox = 9, oy = 9, px = 0, py = 0, near = -1;
@@ -19,7 +19,7 @@
     code.classList.add('typed', 'hot'); code.dataset.ch = ch; clearTimeout(cool); cool = setTimeout(() => code.classList.remove('hot'), 900);
   }
   function type(ch) {
-    if (!LETTERS.includes(ch)) return; const b = ball(); peek('');
+    Demo.stop(); if (!LETTERS.includes(ch)) return; const b = ball(); peek('');
     if (b && ch === 'ㅇ') return toggle();
     if (b && !off()) return;   /* 켜져 있는 동안에는 더 떨어지지 않는다 */
     if (b) wrong();
@@ -102,7 +102,8 @@
     plate.style.transform = calm.matches ? '' : `translate3d(${-tx * sway}px,${-ty * sway * .6}px,0) scale(${View.SWELL})`;
     if (!calm.matches) sheen.style.transform = `translate3d(${tx * 2.4}%,${ty * 1.8}%,0)`; }   /* 보는 쪽을 따라 유리의 비침이 미끄러진다 */
     Screen.draw({ hole: ease(hole), live, on: b ? b.on : 0, t: calm.matches ? .6 : t, items, near, dt });
-    Keys.idle(now, (off() ? items.length === 1 : !items.length) && !calm.matches);
+    Keys.idle(now, off() && items.length === 1 && !calm.matches);
+    if (!calm.matches) Demo.step(dt, here && !b, !items.length);
     rest = here && !items.length ? rest + dt : 0; if (rest > HELP.alone) help();
     requestAnimationFrame(tick);
   }
@@ -125,7 +126,7 @@
   stage.addEventListener('pointerleave', () => { px = py = 0; near = -1; });
   flip.addEventListener('click', toggle);
   const clock = () => { const d = new Date(); $('clock').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }; clock(); setInterval(clock, 20000); $('bugs').textContent = '1'; say('⚠', 'screen.js:4  letter is empty');
-  words(false); Screen.init($('phone'), $('air')); Keys.init($('keys'), type, peek);
+  words(false); Screen.init($('phone'), $('air')); Keys.init($('keys'), type, peek); Demo.init(plate, () => { helped = true; Keys.tap('ㅇ'); }, peek);
   /* 낮과 밤은 사이트의 토글을 따른다 */
   const sky = async v => { await View.night(v); layout(); };
   let ready = false;
@@ -136,13 +137,14 @@
   Site.stage.near(document.getElementById('scene-6'), async () => { try { await sky(Site.theme.dark); } catch (error) { console.warn(error); delete scene.dataset.told; return; } ready = true; wake(); help(); });   /* 그림을 받기 전에 스크롤을 멈춘 사람도 ㅇ이 눌리는 것을 본다 */
 
   /* 이야기 안에서: 화면에 있을 때만 움직이고, 아무도 누르지 않은 채 지나가면 ㅇ이 저절로 눌린다 */
-  const HELP = { at: .46, alone: 9 };   /* 머무는 길이의 어디에서, 또는 아무것도 누르지 않고 몇 초 머물면 ㅇ이 저절로 눌리나 */
+  const HELP = { at: .46, alone: 15 };   /* 머무는 길이의 어디에서, 또는 아무것도 누르지 않고 몇 초 머물면 ㅇ이 저절로 눌리나. 보통은 그 전에 시범(demo.js)이 누른다 */
   let helped = false, way = null, held = 0, rest = 0;
   const help = () => { if (active && ready && (held > HELP.at || rest > HELP.alone) && !ball() && !helped) { helped = true; Keys.tap('ㅇ'); } };
   document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 6) { helped = false; help(); } });   /* 스크롤이 문장을 기다리며 멈춰 있다 */
   let deep = 0;
   Site.stage.add(scene, now => {
     active = now.active; here = now.in === 1 && now.out === 0; stage.inert = !now.active; Keys.listen(now.active && now.in > .9 && now.out < .1);
+    if (!here) Demo.hide();
     wake();
     /* 나가는 문: ㅇ이 스위치에 앉았으면 스위치, 아니면 ㅇ 키캡. 나가는 도중에는 바꾸지 않는다 */
     if (now.out === 0) way = null; else way ??= ball() && ball().mode === 'knob' ? 'knob' : 2;

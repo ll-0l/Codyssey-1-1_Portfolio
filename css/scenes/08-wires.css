@@ -295,28 +295,22 @@
 @container (min-aspect-ratio: 93/200) {
   .about-me {
     --sx: 0;
-    --sy: .69313;
-    --sw: .34615;
-    --sh: .10071;
-    --nx: .05600;
-    --ny: .77200;
-    --end: .77200;
+    --sy: .70261;
+    --sw: .29487;
+    --sh: .09123;
+    --nx: .05200;
+    --ny: .77500;
+    --end: .77500;
     --rings-day: url(../../images/08-lamp/symbol-low-day.webp);
     --rings-night: url(../../images/08-lamp/symbol-low-night.webp);
-    --tall: 24px;
+    --tall: 36px;
   }
-  .about-me p > * {
-    display: inline-block;
-  }
+  /* 오른쪽으로 본체에 가는 전선이 지나가서 이름을 두 줄로 쌓는다 */
   .about-me b {
     font-size: clamp(14px, 3.9cqw, 18px);
   }
-  .about-me b {
-    margin-right: -2px;
-  }
   .about-me p > span {
     font-size: clamp(11px, 2.85cqw, 13px);
-    letter-spacing: -.02em;
   }
 }
 @media (min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) {

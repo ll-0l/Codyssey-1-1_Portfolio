@@ -48,7 +48,7 @@
       moving = [
         box.animate([pose(from, 0, 0), pose((from + to) / 2, 9, -9), pose(to, 0, 0)], time),
         cast.animate([{ transform: 'var(--rest)' }, { transform: 'translate(4cqi,8cqi) scaleX(.24)', opacity: 0.5 }, { transform: 'var(--rest)' }], time),
-        ...[...root.querySelectorAll('.hub i:last-child')].map((reel) => reel.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${way * -900}deg)` }], wind))
+        ...[...root.querySelectorAll('.hub i:last-child')].map((reel) => reel.animate([{ '--spin': '0deg' }, { '--spin': `${way * -900}deg` }], wind))
       ];
     };
 

@@ -42,7 +42,7 @@
     const blank = tools.skin(gl, new ImageData(1, 1));
 
     /* plain: 그림 없이 빛만, spec: 장면의 값, kit: 올려 둔 그림, box: 그림 상자가 화면의 어디에 있는지(0~1) */
-    const me = { spec: PLAIN, kit: null, plain: true, box: [0, 0, 1, 1], at: [0, 0, -6.8], pull: [0, 0, 0], hand: null, told: -9, way: null, t: 0, wake: 0, bloom: 0, open: 0, tap: 0, near: 0, dark: false, halo: [], stir: [0, 0], size: 1, show: 0, fine: 1, slow: 0.016 };
+    const me = { spec: PLAIN, kit: null, plain: true, box: [0, 0, 1, 1], at: [0, 0, -6.8], pull: [0, 0, 0], hand: null, told: -9, way: null, quick: 9, t: 0, wake: 0, bloom: 0, open: 0, tap: 0, near: 0, dark: false, halo: [], stir: [0, 0], size: 1, show: 0, fine: 1, slow: 0.016 };
 
     /* ---------- 화면(0~1) ↔ 그림(0~1) ↔ 공간 ---------- */
     const fit = () => { const [x, y, w, h] = me.box; return [1 / w, 1 / h, (0.5 - x) / w, (0.5 - y) / h]; };
@@ -111,7 +111,7 @@
       const held = me.hand && me.t - me.told < HOLD && !me.way;
       const goal = me.way ? place(inside(...me.way), me.spec.far - me.spec.lift) : held ? under(...me.hand) : drift();
       const was = me.at;
-      me.at = was.map((v, i) => near(v, goal[i], fade(dt, held ? 6.5 : me.way ? 9 : 1.9)));
+      me.at = was.map((v, i) => near(v, goal[i], fade(dt, held ? 6.5 : me.way ? me.quick : 1.9)));
       me.pull = me.at.map((v, i) => (v - was[i]) / Math.max(dt, 0.001));
       awake(dt);
       me.tap = Math.max(0, me.tap - dt * 0.55);
@@ -172,6 +172,7 @@
     const light = {
       state: me,
       seen: () => seen(me.at),
+      get held() { return Boolean(me.hand) && me.t - me.told < HOLD; },   // 손을 따라가는 중인가
       /* 장면의 그림을 올린다. files: { day, night, map, fine, trace }의 주소 */
       kit(name, files) {
         if (!kits.has(name)) {
@@ -212,8 +213,8 @@
       hand(x, y) { me.hand = [x, y]; me.told = me.t; },
       free() { me.hand = null; },            // 손을 놓고 스스로 도는 길로 돌아간다
       tap() { me.tap = 1; me.bloom = Math.max(me.bloom, 0.3); grains.burst({ from: me.at, pull: me.pull, reach: me.spec.reach, size: me.spec.size, ring: -1 }); },
-      /* 이음 동안 화면의 한 자리로 빛을 이끈다. 끝나면 lead(null) */
-      lead(way, size = 1) { me.way = way; me.size = way ? size : 1; },
+      /* 이음 동안 화면의 한 자리로 빛을 이끈다. 끝나면 lead(null). quick: 따라붙는 빠르기 */
+      lead(way, size = 1, quick = 9) { me.way = way; me.size = way ? size : 1; me.quick = quick; },
       get tired() { return me.fine < 0.45; },
       frame(dt) {
         step(dt);

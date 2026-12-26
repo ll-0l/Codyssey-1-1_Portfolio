@@ -1,44 +1,140 @@
-/* 글자 없는 시범: 1번 길잡이와 같은 동그라미(ㅇ)가 방문자의 손가락처럼 물건 위를 문질러 보인다.
-   물건도 그만큼 함께 움직였다가 돌아온다. 방문자가 만지면 바로 물러난다. 쓰는 곳은 js/core/touch.js, 모양은 css/touch.css */
+/* 글자 없는 시범: 방문자를 따라다니는 빛(js/magic)과 한 가족인 빛 한 알이 물건 위를 스르륵 지나가며 만지는 길을 보여 준다. 지나간 길은 잠깐 빛으로 남는다.
+   물건도 그만큼 함께 움직였다가 돌아온다. 방문자가 만지면 바로 물러난다. 쓰는 곳은 js/core/touch.js, 자리는 css/touch.css */
 (() => {
   'use strict';
   const FIRST = 0.35;                    // 들어온 뒤 첫 시범까지(초)
-  const LONG = 2.6;                      // 시범 한 번의 길이(초)
-  const AGAIN = 3.4;                     // 아무도 만지지 않으면 이만큼 쉬고 다시 보인다(초)
-  const FADE = 0.3;                      // 나타나고 사라지는 시간(초)
+  const LONG = 3;                        // 시범 한 번의 길이(초)
+  const AGAIN = 2.6;                     // 아무도 만지지 않으면 이만큼 쉬고 다시 보인다(초)
+  const FADE = 0.35;                     // 나타나고 사라지는 시간(초)
+  const TAIL = 0.95;                     // 지나간 길이 빛으로 남는 시간(초)
+  const ROOM = 90;                       // 만지는 자리 밖으로 빛이 번질 여백(px)
+  const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
+  const chance = (a, b) => a + (b - a) * Math.random();
+  let now = null;                        // 지금 보이는 시범의 자리(창의 점). js/magic/main.js가 방문자의 빛을 여기로 데려온다
 
-  /* pad: 만지는 자리. 동그라미는 이음 그림보다 위에 있어야 하므로 pad가 아니라 장면의 판(.pane)에 놓는다 */
+  /* 번지는 빛 한 점. 한 번만 그려 두고 크기를 바꿔 찍는다 */
+  const glow = (stops) => {
+    const spot = document.createElement('canvas');
+    spot.width = spot.height = 96;
+    const pen = spot.getContext('2d');
+    const light = pen.createRadialGradient(48, 48, 0, 48, 48, 48);
+    stops.forEach(([at, color]) => light.addColorStop(at, color));
+    pen.fillStyle = light;
+    pen.fillRect(0, 0, 96, 96);
+    return spot;
+  };
+  const halo = glow([[0, 'rgba(255, 214, 138, .85)'], [0.22, 'rgba(255, 184, 92, .46)'], [0.55, 'rgba(255, 158, 66, .15)'], [1, 'rgba(255, 150, 60, 0)']]);
+  const core = glow([[0, 'rgba(255, 250, 232, 1)'], [0.34, 'rgba(255, 226, 160, .8)'], [0.7, 'rgba(255, 178, 84, .22)'], [1, 'rgba(255, 160, 70, 0)']]);
+
+  /* pad: 만지는 자리. 이음 그림보다 위에 있어야 하므로 pad가 아니라 장면의 판(.pane)에 놓는다 */
   const finger = (pad) => {
-    const disc = document.createElement('i');
-    disc.className = 'finger';
-    disc.setAttribute('aria-hidden', 'true');
-    pad.closest('.pane').append(disc);
+    const sheet = document.createElement('canvas');
+    sheet.className = 'finger';
+    sheet.width = sheet.height = 1;
+    sheet.setAttribute('aria-hidden', 'true');
+    pad.closest('.pane').append(sheet);
+    const pen = sheet.getContext('2d');
     let shown = 0;
-    let at = null;                       // 지금 자리(pad 안의 비율)
-    const put = () => {
-      disc.style.opacity = shown.toFixed(2);
-      if (!at) return;
-      const view = pad.offsetParent;
-      const [x, y] = [view.offsetLeft + pad.offsetLeft + at[0] * pad.offsetWidth, view.offsetTop + pad.offsetTop + at[1] * pad.offsetHeight];
-      disc.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    let press = 0;                       // 눌린 만큼
+    let t = 0;
+    let trail = [];                      // 지나온 자리와 그때부터 지난 시간. 자리는 pad 안의 비율
+    let sparks = [];
+    let size = [0, 0];
+
+    const clear = () => {
+      pen.setTransform(1, 0, 0, 1, 0, 0);
+      pen.clearRect(0, 0, sheet.width, sheet.height);
+      sheet.classList.remove('on');
+      shown = press = 0;
+      trail = [];
+      sparks = [];
+      now = null;
     };
+    /* 만지는 자리에 맞춰 놓는다 */
+    const seat = () => {
+      const [w, h] = [pad.offsetWidth, pad.offsetHeight];
+      const sharp = Math.min(devicePixelRatio || 1, 1.5);
+      if (size[0] !== w || size[1] !== h) {
+        size = [w, h];
+        Object.assign(sheet, { width: Math.round((w + ROOM * 2) * sharp), height: Math.round((h + ROOM * 2) * sharp) });
+      }
+      Object.entries({ left: pad.offsetParent.offsetLeft + pad.offsetLeft - ROOM, top: pad.offsetParent.offsetTop + pad.offsetTop - ROOM, width: w + ROOM * 2, height: h + ROOM * 2 }).forEach(([name, value]) => { sheet.style[name] = `${value}px`; });
+      pen.setTransform(sharp, 0, 0, sharp, ROOM * sharp, ROOM * sharp);
+    };
+    const stamp = (what, x, y, r, a) => { if (a > 0.004) { pen.globalAlpha = Math.min(1, a); pen.drawImage(what, x - r, y - r, r * 2, r * 2); } };
+    const draw = () => {
+      const [w, h] = size;
+      const r = clamp(innerWidth * 0.013, 13, 20) * (1 - 0.22 * press);
+      pen.clearRect(-ROOM, -ROOM, w + ROOM * 2, h + ROOM * 2);
+      pen.globalCompositeOperation = 'lighter';
+      /* 지나간 길: 이웃한 두 자리 사이를 촘촘히 찍어 끊기지 않게 잇는다 */
+      trail.forEach((one, i) => {
+        const past = trail[i - 1];
+        if (!past) return;
+        const [x0, y0, x1, y1] = [past.x * w, past.y * h, one.x * w, one.y * h];
+        const far = Math.hypot(x1 - x0, y1 - y0);
+        const many = Math.max(1, Math.ceil(far / 3));
+        for (let k = 0; k < many; k++) {
+          const left = clamp(1 - (past.age + (one.age - past.age) * k / many) / TAIL);
+          const [x, y] = [x0 + (x1 - x0) * k / many, y0 + (y1 - y0) * k / many];
+          stamp(halo, x, y, r * (0.8 + 1.5 * left), 0.17 * left * left);
+          stamp(core, x, y, r * (0.14 + 0.38 * left), 0.7 * left ** 1.4);
+        }
+      });
+      sparks.forEach((one) => stamp(core, one.x, one.y, one.r, Math.sin(Math.PI * clamp(one.age / one.long)) * 0.95));
+      const head = trail.at(-1);
+      if (head && shown > 0) {
+        const [x, y] = [head.x * w, head.y * h];
+        stamp(halo, x, y, r * (4.6 + 1.6 * press), shown * (0.8 + 0.08 * Math.sin(t * 2.3)));
+        stamp(core, x, y, r * 1.1, shown * (0.35 + 0.5 * press));
+        /* 작은 ㅇ: 기울어진 채 천천히 돈다 */
+        const thin = 0.62 + 0.38 * Math.abs(Math.cos(t * 1.1));
+        [[r * 0.5, 'rgba(255, 176, 84, .5)'], [r * 0.2, 'rgba(255, 244, 214, 1)']].forEach(([wide, color]) => {
+          pen.globalAlpha = shown;
+          pen.lineWidth = wide;
+          pen.strokeStyle = color;
+          pen.beginPath();
+          pen.ellipse(x, y, r, r * thin, t * 0.7, 0, Math.PI * 2);
+          pen.stroke();
+        });
+      }
+      pen.globalAlpha = 1;
+      pen.globalCompositeOperation = 'source-over';
+    };
+
     return {
       /* 가만히 있은 때(초)로 시범의 어디쯤인지 셈한다. 0이면 쉬는 중, 0보다 크고 1보다 작으면 문지르는 중 */
       turn(idle) {
-        const t = (idle - FIRST) % (LONG + AGAIN);
-        return idle > FIRST && t < LONG ? t / LONG : 0;
+        const t0 = (idle - FIRST) % (LONG + AGAIN);
+        return idle > FIRST && t0 < LONG ? t0 / LONG : 0;
       },
       /* 자리를 옮긴다. spot이 없으면 서서히 물러난다. down: 누르는 모습 */
       show(spot, dt, down = true) {
-        if (!spot && !shown) return;
-        at = spot ?? at;
-        shown = Math.min(1, Math.max(0, shown + (spot ? dt : -dt * 1.6) / FADE));
-        disc.classList.toggle('down', Boolean(spot) && down);
-        put();
+        if (!spot && !shown && !trail.length) return;
+        if (!sheet.classList.contains('on')) sheet.classList.add('on');
+        if (spot && !shown) trail = [];
+        seat();
+        t += dt;
+        shown = clamp(shown + (spot ? dt : -dt * 1.4) / FADE);
+        press += ((spot && down ? 1 : 0) - press) * Math.min(1, dt * 12);
+        trail.forEach((one) => { one.age += dt; });
+        const last = trail.at(-1);
+        if (spot) {
+          trail.push({ x: spot[0], y: spot[1], age: 0 });
+          const [x, y] = [spot[0] * size[0], spot[1] * size[1]];
+          const speed = last ? Math.hypot(x - last.x * size[0], y - last.y * size[1]) / dt : 0;
+          if (Math.random() < dt * (5 + Math.min(16, speed * 0.03))) sparks.push({ x: x + chance(-8, 8), y: y + chance(-8, 8), go: [chance(-14, 14), chance(-26, 4)], r: chance(1.6, 5), age: 0, long: chance(0.6, 1.5) });
+          const area = pad.getBoundingClientRect();
+          now = [area.left + x, area.top + y];
+        } else now = null;
+        while (trail.length > (shown ? 1 : 0) && trail[0].age > TAIL) trail.shift();
+        sparks = sparks.filter((one) => { one.age += dt; one.x += one.go[0] * dt; one.y += one.go[1] * dt; return one.age < one.long; });
+        if (!spot && !shown && !trail.length) { clear(); return; }
+        draw();
       },
       /* 방문자의 손이 닿았거나 장면을 떠났다 */
-      hide() { if (!shown) return; shown = 0; put(); }
+      hide() { if (shown || trail.length) clear(); }
     };
   };
-  Site.finger = finger;
+  Site.finger = Object.assign(finger, { spot: () => now });
 })();

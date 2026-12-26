@@ -26,7 +26,7 @@
       });
     }
     const place = v => [...root.children].forEach((b, i) => View.put(b, v.keys[i]));
-    /* 아무도 안 누르면 키캡이 하나씩 저절로 눌렸다 올라온다 */
+    /* 스위치를 꺼 둔 채 아무도 안 누르면 키캡이 하나씩 저절로 눌렸다 올라온다 */
     function idle(now, on) { if (!last) last = now; if (on && now - last > 5000) { last = now - 1200; LETTERS.forEach((ch, i) => setTimeout(() => flash(i, true), i * 170)); } }
     const listen = on => { open = on; }, tap = ch => { const i = LETTERS.indexOf(ch); flash(i, true); send(ch); };
   return { init, place, idle, listen, tap };

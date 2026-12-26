@@ -65,6 +65,10 @@
   -webkit-mask: url(../../images/05-strap/fist.webp) calc(var(--pose, 0) / 7 * 100%) 0/800% 100%;
   mask: url(../../images/05-strap/fist.webp) calc(var(--pose, 0) / 7 * 100%) 0/800% 100%;
 }
+/* 밤에는 다른 그림자처럼 짙은 남보라라야 구름의 얼룩과 섞이지 않는다 */
+[data-theme="dark"] .strap-fist {
+  background: rgb(58 54 150);
+}
 .strap-grip {
   border-radius: 50%;
   cursor: grab;

@@ -1,6 +1,6 @@
 /* 만지면 바뀌는 장면(2, 3, 4번)의 공통 순서. 손짓을 모아 0에서 1까지 자라게 하고, 다 자란 순간에 문장을 내보내고, 더 만지면 다음 장면으로 데려간다.
    만지지 않고 스크롤만 해도, 그냥 머물러도 같은 순서로 끝난다. 위로 되돌아가면 처음 모습으로 풀린다.
-   들어오면 글자 없는 동그라미가 먼저 문질러 보인다(js/core/finger.js).
+   들어오면 글자 없는 빛 한 알이 먼저 문질러 보인다(js/core/finger.js). 마우스가 지나다니기만 하는 동안에는 시범이 이어진다.
    장면은 얼마나 자랐는지(far)만 받아 그린다. 쓰는 법: Site.touch(장면, { pad, ready, paint, ... }) */
 (() => {
   'use strict';
@@ -11,6 +11,7 @@
   const SCROLL = { from: 0.28, to: 0.86 };   // 머무는 길이의 어디에서 어디까지 스크롤이 대신 키우나. 그 앞은 방문자가 만질 자리
   const ALONE = 11;                          // 아무도 만지지 않고 머물면 저절로 자라기 시작하는 때(초)
   const FLICK = { time: 340, long: 56, calm: 0.7, wait: 240 };   // 가만히 있다가(초) 손가락으로 위아래로 한 번만 짧고 곧게 쓸면(ms, px) 다른 장면으로 가려는 것으로 본다. 곧바로(wait ms) 또 대면 문지르는 중이다
+  const MINE = 1.3;                          // 마우스가 pad 너비의 이만큼을 쉬지 않고 문질러야 만진 것으로 본다. 그 전에는 지나가는 중이라 시범을 거두지 않는다
   const READ = 1.6;                          // 문장이 나온 뒤 다음 장면으로 데려가기까지 적어도 기다리는 때(초)
 
   /* pad: 손이 닿는 자리(요소). ready(): 그릴 준비가 되었나. paint(far, dt, speed): 그리기. speed는 1초에 자라는 만큼
@@ -29,7 +30,9 @@
     let rub = 0;             // 손의 빠르기
     let extra = 0;           // 다 자란 뒤에 더 문지른 길이
     let told = 0;            // 문장이 나온 뒤 지난 때(초)
-    let idle = 0;
+    let idle = 0;            // 방문자가 제대로 만지지 않은 때(초)
+    let busy = 0;            // 요즘 문지른 길이. 쉬면 줄어든다
+    let mine = false;        // 지금 방문자가 제대로 만지고 있나
     let alone = false;
     let hurry = false;
     let back = false;        // 위로 되돌아가는 중
@@ -37,7 +40,7 @@
     let last = 0;
     if (calm.matches) return null;
     const finger = Site.finger(pad);
-    let ghost = null;        // 시범을 보이는 동그라미의 자리
+    let ghost = null;        // 시범을 보이는 빛의 자리
     let own = false;         // 지금 자란 것이 방문자의 손이나 스크롤로 자란 것인가. 아니면 시범이라 도로 돌아간다
     const open = () => now.in === 1 && now.out === 0;
 
@@ -56,9 +59,9 @@
       wake();
     };
 
-    /* 시범: 동그라미가 문지르는 동안 물건이 조금 자랐다가 돌아온다. 혼자 자랄 때도 동그라미가 함께 간다. 시범 중이면 true */
+    /* 시범: 빛이 문지르는 동안 물건이 조금 자랐다가 돌아온다. 혼자 자랄 때도 빛이 함께 간다. 시범이 물건을 움직이고 있으면 true */
     const guide = (dt, want) => {
-      const free = open() && !back && rub < 0.02 && far < 1;
+      const free = open() && !back && !mine && far < 1;
       const x = free && !alone && want < 0.02 ? finger.turn(idle) : 0;
       const before = ghost;
       ghost = x ? path(x, 0) : free && alone ? path(idle * 0.38 % 1, far) : null;
@@ -66,14 +69,18 @@
         const t = (told - 2.2) % 3.6;
         finger.show(told > 2.2 && t < 1.5 ? tap() : null, dt, t > 0.5 && t < 0.95);
       } else finger.show(ghost, dt);
-      if (x && before) move?.(ghost, before, pad.getBoundingClientRect());
-      if (own || alone || want >= 0.02 || !free) return false;
-      far = x ? Math.max(far, trial * ease(x * 1.2)) : Math.max(0, far - dt * trial * 1.1);
+      if (x && before && rub < 0.02) move?.(ghost, before, pad.getBoundingClientRect());
+      if (x) far = Math.max(far, Math.min(trial * ease(x * 1.2), far + dt * trial * 1.2));   // 도중에 손이 스쳐도 튀지 않게 조금씩 따라간다
+      if (own || alone || want >= 0.02 || !free || rub >= 0.02) return false;
+      if (!x) far = Math.max(0, far - dt * trial * 1.1);
       return true;
     };
     const grow = (dt) => {
       const want = now.out > 0 || alone ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
       rub = near(rub, hand / dt, dt * 12);
+      busy = clamp(busy + hand - dt * 0.9, 0, 2.4);
+      if (at.down && hand > 0 || busy > MINE || (far > trial + 0.08 && rub > 0.02)) mine = true;
+      else if (busy === 0 && !at.down) mine = false;
       hand = 0;
       if (now.in < 0.98 || (back && now.hold < 0.02)) { far = speed = 0; own = false; if (now.in === 1) back = false; finger.hide(); return; }
       if (guide(dt, want)) { speed = 0; return; }
@@ -82,7 +89,7 @@
       const to = Math.max(Math.min(fast, rub / reach), pull);
       speed = near(speed, to, dt * (to > speed ? 7 : slow * 2.4));
       far = Math.min(1, far + speed * dt);
-      if (far > 0) own = true;
+      if (mine || pull) own = true;
     };
     const seen = () => now.active && now.in > 0 && now.out < 1;
     const tick = (stamp) => {
@@ -95,15 +102,15 @@
         if (done && el.dataset.told !== 'yes') { say(true); told = extra = 0; }
         if (!done && far < 0.9 && (el.dataset.told ? el.dataset.told === 'yes' : now.in < 0.9)) say(false);
         told += done ? dt : 0;
-        idle = now.in === 1 && rub < 0.02 ? idle + dt : 0;
+        idle = now.in === 1 && !mine ? idle + dt : 0;
         if (idle > ALONE && !done && !back) alone = true;
         el.classList.toggle('touched', far > 0.01);
         paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, at, told: done ? told : 0, now });
         if (done && told > READ && extra > more) go();
         if (far !== before) Site.stage.redraw();
       }
-      rider.step();
-      frame = seen() || rider.going ? requestAnimationFrame(tick) : 0;
+      const riding = rider.step();                   // 도착한 자리를 지키는 동안에도 끝까지 셈한다. 도중에 멎으면 나중에 되돌아왔을 때 그 자리로 끌려간다
+      frame = seen() || riding ? requestAnimationFrame(tick) : 0;
     };
     const wake = () => {
       if (frame || !(seen() || rider.going)) return;
