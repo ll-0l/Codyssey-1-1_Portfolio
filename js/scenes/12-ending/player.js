@@ -16,6 +16,7 @@ Site.ending.PLAYER = (() => {
     seat = [0, 0],
     deck = [0, 0],
     away = 0,
+    seen = false,
     run = 0,
     n = 0,
     pose = { p: 0, x: 0, y: 0, s: 1, l: 3.4 };
@@ -141,7 +142,7 @@ Site.ending.PLAYER = (() => {
     SOUND.click();
     n = 0;
     CASSETTE.play(true);
-    Site.music.play(MAKE.st.song);
+    if (seen) Site.music.play(MAKE.st.song);
     await wait(1000);
     if (me !== run) return;
     MAIL.open();
@@ -184,6 +185,12 @@ Site.ending.PLAYER = (() => {
         e.style.transition = '';
       });
   };
+  /* 엔딩을 떠나면 노래는 멎고 배경음악으로 돌아간다. 카세트를 꽂아 둔 채 돌아오면 고른 노래가 다시 나온다 */
+  const here = (on) => {
+    seen = on;
+    if (!on) Site.music.stop();
+    else if (ROOM.classList.contains('playing')) Site.music.back(MAKE.st.song);
+  };
   /* 숫자와 축은 릴을 따라 돈다 */
   const tick = (dt) => {
     if (!ROOM.classList.contains('seated')) return;
@@ -208,6 +215,7 @@ Site.ending.PLAYER = (() => {
     fit,
     grow,
     ready,
+    here,
     tick,
     insert,
     eject,

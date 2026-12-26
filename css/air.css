@@ -77,6 +77,9 @@
   background-blend-mode: multiply, screen, color, normal;
   clip-path: inset(calc(var(--t) * 7.35) calc(var(--t) * 8.35) round 99px);
 }
+@supports (width: round(1px, 1px)) {        /* ui.css와 같은 까닭: 칸과 칸 사이에 멈추지 않는다 */
+  .site > .ui-toggle::before { background-position: 0 0, 0 0, 0 0, 0 calc(round(var(--ui-f), 1) / 27 * 100%); }
+}
 .site > .ui-round::before,
 .site > .ui-round::after {
   inset: -14px;

@@ -59,7 +59,8 @@
    책 표지에 눌러 낸 홈을 해가 굴러가며 지나간 자리에 글자를 찍는다. 다 구르면 달의 얼굴이 나온다. 28칸 그림. 크기는 --ui-toggle 하나로 바꾼다(높이. 기본 42px) */
 .ui-toggle{--t:calc(var(--ui-toggle,42px)/42);display:inline-block;flex:none;vertical-align:middle;width:calc(var(--t)*92);height:calc(var(--t)*42);border-radius:99px}
 .ui-toggle::before{content:"";position:absolute;left:calc(var(--t)*-8);top:calc(var(--t)*-7);width:calc(var(--t)*108);height:calc(var(--t)*56);
-  background:var(--ui-sun) 0 calc(var(--ui-f)*var(--t)*-56)/100% auto no-repeat;transition:--ui-f .85s cubic-bezier(.5,.02,.22,1)}
+  background:var(--ui-sun) 0 calc(var(--ui-f)/27*100%)/100% auto no-repeat;transition:--ui-f .85s cubic-bezier(.5,.02,.22,1)}
+@supports(width:round(1px,1px)){.ui-toggle::before{background-position:0 calc(round(var(--ui-f),1)/27*100%)}}  /* 정수로 끊어 주지 않는 브라우저에서도 칸과 칸 사이에 멈추지 않는다 */
 .ui-toggle::after{content:"";position:absolute;inset:min(0px,calc((var(--t)*42 - 48px)/2)) -4px;border-radius:99px}  /* 손가락 자리 48px */
 .ui-toggle:active::before{transform:scale(.98)}
 

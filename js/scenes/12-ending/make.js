@@ -112,6 +112,7 @@ Site.ending.MAKE = (() => {
   document.addEventListener('site:sound', ({ detail }) => {
     if (ROOM.dataset.step === 'make') CASSETTE.play(Boolean(detail.song));
     $('opts').querySelectorAll('.end-song').forEach((b) => b.classList.toggle('turning', b.dataset.song === detail.song));
+    if (detail.failed) $('opts').querySelector('.end-mood')?.replaceChildren('노래를 받지 못했어요. 한 번 더 눌러 주세요.');
   });
   const opts = () => {
     const o = $('opts'),
@@ -158,6 +159,7 @@ Site.ending.MAKE = (() => {
   };
   const show = (p) => {
     part = p;
+    if (p === 'song') Site.music.stock([st.song, ...Object.keys(SONGS)]);
     [...$('parts').children].forEach((b) => press(b, b.dataset.p === p));
     opts();
   };
