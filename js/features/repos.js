@@ -20,6 +20,7 @@
     store.set({ status: 'loading', items: [], language: ALL, index: 0, way: 0 });
     try {
       const items = await Site.github.fetchRepos({ again });
+      await Site.repoCard?.keep(items);       // 릴 그림까지 받은 뒤에 보여 준다
       if (mine === turnId) store.set({ status: items.length ? 'success' : 'empty', items, way: 1 });
     } catch (error) {
       if (mine !== turnId) return;

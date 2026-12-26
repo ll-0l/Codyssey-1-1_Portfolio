@@ -11,9 +11,9 @@
   const BGM = 'bgm';
   const LEVEL = { bgm: 0.55, song: 0.9 };
   const RATE = 32000;                     // 풀어 둔 소리의 촘촘함. 곡에 16kHz 위가 거의 없어 자리를 3분의 1 아낀다
-  const store = Site.createStore({ on: false, song: '', hush: false, taping: false, cue: false, held: false });
-  /* 지금 들려야 할 것 하나: 노래 > 배경음악 > 없음 */
-  const heard = ({ on, song, hush, taping, cue, held }) => (taping || cue || held ? '' : song && !hush ? song : on ? BGM : '');
+  const store = Site.createStore({ on: false, song: '', hush: false, taping: false, cue: false, held: false, deck: '' });
+  /* 지금 들려야 할 것 하나: 튼 노래 > 엔딩에 놓인 카세트의 노래 > 배경음악 > 없음. 소리를 끈 방문자에게는 직접 튼 노래만 들린다 */
+  const heard = ({ on, song, hush, taping, cue, held, deck }) => (taping || cue || held ? '' : song && !hush ? song : on ? deck || BGM : '');
   let context = null;
   let now = '';                           // 들려야 할 곡
   let voice = null;                       // 지금 나오는 줄
@@ -158,7 +158,7 @@
     }).catch((error) => {
       console.warn('소리를 틀지 못했어요:', error.message);
       if (now !== next) return;
-      store.set(next === BGM ? { on: false } : { song: '' });
+      store.set(next === BGM ? { on: false } : { song: '', deck: '' });
       if (next !== BGM) Site.tell('sound', { on: store.state.on, song: '', failed: next });
     });
   };
@@ -180,7 +180,7 @@
   let waiting = Site.keep.read(KEY) !== 'off';
   const touch = ({ target }) => {
     if (navigator.userActivation && !navigator.userActivation.isActive) return;
-    if (target.closest?.('[data-sound-key]')) return;   // 플레이어의 단추는 스스로 소리를 켜고 끈다
+    if (target.closest?.('[data-sound-key]')) return;   // 플레이어의 단추와 노래 단추는 스스로 소리를 켜고 끈다
     const own = target.closest?.('[data-sound-toggle]');
     if (waiting) {
       waiting = false;
@@ -232,9 +232,11 @@
       mark();
       store.set({ song: '', cue: false, held: true });
     },
-    play(id) { if (wake()) store.set({ song: id, cue: false, held: false, hush: false }); },
+    play(id) { if (worn && !store.state.taping ? renew() : wake()) store.set({ song: id, cue: false, held: false, hush: false }); },
     /* 준비한 노래를 틀거나, 떠났다 돌아왔을 때 다시 튼다. 그 사이 소리를 껐으면 조용한 채로 둔다 */
     back(id) { if (wake()) store.set({ song: id, cue: false, held: false }); },
+    /* 엔딩에 놓인 카세트의 노래. 배경음악이 켜져 있으면 그 자리에 대신 나온다. ''이면 배경음악으로 돌아간다 */
+    deck(id) { store.set({ deck: id }); },
     stop() {
       spot = null;
       store.set({ song: '', cue: false, held: false });

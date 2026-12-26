@@ -29,6 +29,7 @@
   const byScroll = () => smooth(clamp((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from)));
   /* 스크롤이나 방문자의 손이 바라는 만큼. 그림자 손이 쥐고 나면 아이가 끝까지 당긴다 */
   const want = () => (drag ? drag.want : now.out > 0 || pulled ? 1 : byScroll());
+  const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
   const aim = () => {
     motion.pull.to = hand.holding ? 1 : want();
     if (now.out > 0 || hand.caught) rest();
@@ -114,7 +115,6 @@
     motion.roll.to = clamp(-Math.atan2(x - cx, 940) * 180 / Math.PI, -8, 8);
     motion.pitch.to = drag ? 0 : clamp((y - centre) / 12.5 * 5, -9, 9) * 0.6;
   };
-  const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
   /* 마법의 빛이 가까이 오면 손잡이가 그쪽으로 기운다. 손이 닿아 있을 때는 손을 따른다 */
   document.addEventListener('site:light', ({ detail }) => {
     if (detail.scene !== 5 || !live || hover || drag || hand.caught) return;

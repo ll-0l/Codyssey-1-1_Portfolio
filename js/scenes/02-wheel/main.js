@@ -5,20 +5,18 @@
   const el = document.getElementById('scene-2');
   const pad = document.getElementById('two-clay');
   if (!el || !pad) return;
-  const HINT = { every: 5, long: 1.1, far: 0.05 };   // 가만히 두면 물레가 이따금 혼자 조금 돌아 보인다(초, 초, 자라는 만큼)
   let shown = 0;
   const play = Site.touch(el, {
     pad,
     reach: 7,
     more: 4,
     fast: 0.42,
+    trial: 0.32,
+    path: (x) => { const a = (0.5 - 4 * x) * Math.PI; return [0.5 + 0.26 * Math.cos(a), 0.46 + 0.10 * Math.sin(a)]; },   // 그릇의 앞을 물레가 도는 쪽으로 돈다
     ready: () => Site.film.grows(el),
-    paint(far, dt, speed, { idle, now }) {
-      const x = now.hold < 0.3 && far < 0.01 ? (idle % HINT.every) - (HINT.every - HINT.long) : -1;
-      const nudge = x > 0 ? HINT.far * Math.sin(x / HINT.long * Math.PI) ** 2 : 0;
-      const next = Math.max(far, nudge);
-      if (next === shown) return;
-      shown = next;
+    paint(far) {
+      if (far === shown) return;
+      shown = far;
       Site.stage.redraw();
     }
   });

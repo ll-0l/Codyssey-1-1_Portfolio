@@ -75,12 +75,17 @@
 #six-stage #six-downs img,
 #six-stage #six-hovers img {
   inset: auto;
+  clip-path: var(--cut);
 }
 #six-stage #six-downs img {
   visibility: hidden;
 }
 #six-stage #six-downs img.on {
   visibility: visible;
+}
+/* 이웃한 두 키를 함께 누를 때 */
+#six-stage #six-downs img.on + img.on {
+  clip-path: var(--join);
 }
 #six-stage #six-hovers img {
   opacity: 0;

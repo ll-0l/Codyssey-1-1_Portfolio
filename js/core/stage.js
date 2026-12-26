@@ -303,7 +303,10 @@
     if (target) {
       home = target;
       requestAnimationFrame(() => scrollTo({ top: top(target), behavior: 'instant' }));
-      addEventListener('load', () => setTimeout(stay, 0));   // 다 받은 뒤 브라우저가 # 자리로 한 번 더 옮긴다
+      addEventListener('load', () => {        // 다 받은 뒤 브라우저가 # 자리로 한 번 더 옮긴다. 손대기 전이면 바로 되돌린다
+        addEventListener('scroll', stay, { passive: true });
+        setTimeout(() => removeEventListener('scroll', stay), 1500);
+      }, { once: true });
     }
   }
 })();

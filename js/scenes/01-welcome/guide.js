@@ -1,5 +1,5 @@
 /* 1번의 길잡이: 동그라미(ㅇ) 하나. 유리가 덮인 동안에는 마우스를 대신해 click이 되고, 이름이 드러나면 화면 아래로 내려가 둥둥 뜨며 scroll이 된다.
-   손가락으로 볼 때는 유리 한가운데에 touch로 떠 있다. 화면 낭독기에는 읽히지 않는다(유리와 이야기에 이름이 따로 있다) */
+   손가락으로 볼 때는 유리 한가운데에 touch로 떠 있다가, 손가락이 닿으면 그 자리로 따라오고 떼면 거기서 기다린다. 화면 낭독기에는 읽히지 않는다(유리와 이야기에 이름이 따로 있다) */
 (() => {
   'use strict';
   const scene = document.getElementById('hero');
@@ -30,7 +30,8 @@
 
   /* ---------- 상태 ---------- */
   let mode = 'none';                               // none 숨음, press 누르기, scroll 내리기
-  let hand = null;                                 // 유리 위에 있는 마우스의 자리
+  let hand = null;                                 // 유리 위에 있는 마우스나 손가락의 자리
+  let left = null;                                 // 손가락을 뗀 자리(화면의 비율)
   let at = null;                                   // 지금 자리
   let gone = 0;                                    // 첫 화면에서 스크롤한 만큼
   let active = true;
@@ -45,7 +46,8 @@
       const under = hello.offsetTop + hello.offsetHeight + r + 26;
       return { x: w / 2, y: Math.max(floor, Math.min(under, h - r - 4)) };
     }
-    return hand ?? { x: w * HOME.x, y: h * HOME.y };
+    const home = left ?? HOME;
+    return hand ?? { x: w * home.x, y: h * home.y };
   };
   const put = () => { seat.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`; };
   const step = (now) => {
@@ -67,7 +69,7 @@
     const open = scene.classList.contains('met');
     const next = busy || !scene.classList.contains('ready') || gone > 0.03 ? 'none' : open ? 'scroll' : 'press';
     if (next !== mode) {
-      if (next !== 'none' && mode === 'none') at = null;      // 새로 나올 때는 그 자리에서
+      if (next !== 'none' && mode === 'none') at = left = null;      // 새로 나올 때는 처음 자리에서
       if (next !== 'none') disc.dataset.word = next;          // 사라지는 동안에는 글자를 바꾸지 않는다
       mode = next;
       move();
@@ -79,17 +81,33 @@
 
   /* ---------- 이벤트 ---------- */
   const point = (event) => {
-    if (event.pointerType !== 'mouse') { hand = null; return; }
+    if (event.pointerType === 'mouse') follow(event);
+  };
+  const follow = ({ clientX, clientY }) => {
     const area = stage.getBoundingClientRect();
-    hand = { x: event.clientX - area.left, y: event.clientY - area.top };
+    hand = { x: clientX - area.left, y: clientY - area.top };
     settle();
     move();
   };
   const leave = () => { hand = null; settle(); move(); };
+  /* 손가락: 유리(hand.js)와 같은 touch 이벤트를 따라가 둘이 함께 움직인다 */
+  const touch = ({ touches }) => {
+    box.classList.add('by-hand');
+    follow(touches[0]);
+  };
+  const lift = () => {
+    if (hand) left = { x: hand.x / stage.clientWidth, y: hand.y / stage.clientHeight };
+    leave();
+  };
   cover.addEventListener('pointerenter', point);
   cover.addEventListener('pointermove', point);
-  cover.addEventListener('pointerleave', leave);
-  cover.addEventListener('pointerdown', () => box.classList.add('down'));
+  cover.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') leave(); });
+  ['touchstart', 'touchmove'].forEach((name) => cover.addEventListener(name, touch, { passive: true }));
+  ['touchend', 'touchcancel'].forEach((name) => cover.addEventListener(name, lift));
+  cover.addEventListener('pointerdown', (event) => {
+    box.classList.toggle('by-hand', event.pointerType === 'touch');
+    box.classList.add('down');
+  });
   ['pointerup', 'pointercancel'].forEach((name) => addEventListener(name, () => box.classList.remove('down')));
   /* scroll을 누르면 이야기 쪽으로 한 화면 내려 준다 */
   disc.addEventListener('click', () => scrollBy({ top: innerHeight, behavior: calm.matches ? 'auto' : 'smooth' }));

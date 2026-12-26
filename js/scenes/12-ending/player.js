@@ -128,6 +128,7 @@ Site.ending.PLAYER = (() => {
   const insert = async () => {
     const me = ++run;
     ROOM.dataset.step = 'play';
+    Site.music.deck('');
     $('tilt').style.transform = '';
     SOUND.click();
     ready();
@@ -177,7 +178,7 @@ Site.ending.PLAYER = (() => {
     SOUND.click();
     keys.inert = true;
     reel(false);
-    Site.music.stop();
+    Site.music.hold();
     await wait(220);
     if (me !== run) return;
     ROOM.classList.remove('shut');
@@ -195,6 +196,8 @@ Site.ending.PLAYER = (() => {
     if (me !== run) return;
     ROOM.dataset.step = 'make';
     ready();
+    set();
+    Site.music.stop();
     await ease(
       () => {
         pose = { at: 'home', deck: false };
@@ -210,10 +213,17 @@ Site.ending.PLAYER = (() => {
   /* 엔딩을 떠나면 노래는 멎고 배경음악으로 돌아간다. 카세트를 꽂아 둔 채 돌아오면 고른 노래가 다시 나오고, 정지해 두었으면 조용하다 */
   const here = (on) => {
     seen = on;
-    if (!on) Site.music.stop();
+    if (!on) {
+      set();
+      Site.music.stop();
+    }
     else if (ROOM.classList.contains('playing')) Site.music.back(MAKE.st.song);
     else if (!keys.inert) Site.music.hold();
+    else set();
   };
+  /* 꾸미는 동안에는 골라 둔 노래가 배경음악 자리에 나오고 릴이 돈다. 12번에 왔을 때부터다(js/features/nav.js가 지금 장면을 알려 준다) */
+  const set = () => Site.music.deck(seen && ROOM.dataset.step === 'make' && document.body.dataset.section === ROOM.id ? MAKE.st.song : '');
+  document.addEventListener('site:section', set);
   /* 숫자와 축은 릴을 따라 돈다 */
   const tick = (dt) => {
     if (!ROOM.classList.contains('seated')) return;
@@ -235,6 +245,7 @@ Site.ending.PLAYER = (() => {
     MAIL.place();
   });
   return {
+    set,
     fit,
     grow,
     ready,

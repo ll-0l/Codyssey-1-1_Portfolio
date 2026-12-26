@@ -17,7 +17,7 @@
     tall: { box: [0, 0.40, 1, 0.45], brush: 0.11, cup: [0.52, 0.56, 0.32, 0.17],
       path: [[0.08, 0.55], [0.16, 0.62], [0.30, 0.56], [0.14, 0.68], [0.36, 0.72], [0.62, 0.72], [0.86, 0.68], [0.66, 0.66], [0.40, 0.66], [0.30, 0.62], [0.48, 0.58], [0.30, 0.54], [0.48, 0.50], [0.30, 0.47], [0.50, 0.44], [0.62, 0.43]] }
   };
-  const HINT = { every: 5.5, long: 2.2 };   // 가만히 두면 아직 없는 선이 이따금 한 줄기 비친다(초)
+  const TRIAL = { wide: [0.60, 0.95], tall: [0.62, 1] };   // 시범에서 그어 보이는 길(path)의 처음과 끝. 컵의 없는 반쪽 위다
   const WIPE = 0.72;                        // 이만큼 그리면 남은 자리로 저절로 번져 나간다
   const clamp = (value) => Math.min(1, Math.max(0, value));
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
@@ -88,6 +88,10 @@
     const i = Math.min(path.length - 2, Math.floor(t));
     return path[i].map((v, n) => v + (path[i + 1][n] - v) * (t - i));
   };
+  const outside = ([x, y]) => {           // 그림 안의 점을 만지는 자리(pad) 안의 비율로
+    const [p, v] = [pad.getBoundingClientRect(), view.getBoundingClientRect()];
+    return [(v.left + x * v.width - p.left) / p.width, (v.top + y * v.height - p.top) / p.height];
+  };
   const inside = (box, [x, y]) => [(x - box[0]) / box[2], (y - box[1]) / box[3]];
 
   const light = (a, ink, dt) => {
@@ -118,6 +122,13 @@
     fast: 0.42,
     dive: 3600,
     ready: () => { const [, , picture, ink] = both(); return Boolean(picture && ink); },
+    trial: 0.3,
+    path(x, far) {
+      const { path } = SPOT[art()];
+      const [a, b] = TRIAL[art()];
+      return outside(along(path, far ? far * 1.04 : a + (b - a) * x));
+    },
+    tap() { const { cup } = SPOT[art()]; return outside([cup[0], cup[1]]); },
     press({ x, y }) {
       const { cup } = SPOT[art()];
       const [u, v] = seat(x, y);
@@ -127,7 +138,7 @@
       hand.push([seat(a, b), seat(x, y)]);
       return Math.hypot(x - a, (y - b) * box.height / box.width);
     },
-    paint(far, dt, speed, { idle, before, rub, told, now }) {
+    paint(far, dt, speed, { before, rub, now }) {
       const [a, t, picture, ink] = both();
       const { box, brush, path, cup } = SPOT[a];
       if (kind !== a || theme !== t) {
@@ -170,13 +181,6 @@
         }
       }
       hand = [];
-      /* 가만히 두면 아직 없는 선이 한 줄기 비친다. 다 그린 뒤에는 누를 컵만 은은하게 빛난다 */
-      const x = (idle % HINT.every) - (HINT.every - HINT.long);
-      if (x > 0 && now.out === 0) {
-        const s = x / HINT.long;
-        if (far < 0.01) { const [u, v] = inside(box, along(path, 0.1 + s * 0.75)); warmUp(u, v, r * 1.3, 0.35 * Math.sin(s * Math.PI)); }
-        else if (told > 2) { const [u, v] = inside(box, [cup[0] - 0.06, cup[1] + cup[3] * (0.8 - 1.6 * s)]); warmUp(u, v, r * 1.6, 0.4 * Math.sin(s * Math.PI)); }
-      }
       cover.hidden = bare || now.out > 0;
       if (now.out > 0) hot = 0;
       light(a, ink, dt);

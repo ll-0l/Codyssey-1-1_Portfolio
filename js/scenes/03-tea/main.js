@@ -100,6 +100,8 @@
     more: 2.2,
     fast: 0.45,
     dive: 3600,
+    trial: 0.5,
+    path: (x) => { const a = (0.5 - 4 * x) * Math.PI; return [0.51 + 0.26 * Math.cos(a), 0.36 + 0.15 * Math.sin(a)]; },   // 찻물 위를 두 바퀴 젓는다
     ready: () => live && !surface.lost,
     /* 손이 찻물 가운데를 도는 만큼 젓는다(바퀴 수). 가운데를 돌지 않고 문질러도 조금은 저어진다 */
     move([x, y], [a, b], box) {
@@ -115,7 +117,7 @@
       if (inside && far < 0.95 && long > 0.02 && rest > 0.09) drop(p[0], p[1], Math.min(1, long * 5) * (1 - 0.7 * whirl));
       return Math.max(Math.abs(angle), Math.min(0.12, long / 9));
     },
-    paint(far, dt, speed, { idle, rub, told, now }) {
+    paint(far, dt, speed, { rub, told, now }) {
       whirl = near(whirl, ease(far * 0.9 + 0.1 * Math.min(1, rub)) * (far > 0 ? 1 : 0), dt * 5);
       if (whirl < 0.001) whirl = 0;
       spin = near(spin, way * (whirl * 2.6 + Math.min(3, rub * 1.6) + (now.out > 0 ? 3 : 0)), dt * 3);
@@ -123,8 +125,6 @@
       eye = near(eye, told > 0.4 ? 0.55 + 0.45 * Math.min(1, now.out * 8) : 0, dt * 1.4);
       rest += dt;
       drops.forEach((one) => { one[2] = Math.min(9, one[2] + dt); });
-      /* 가만히 두면 이따금 물방울이 떨어진 듯 물결이 인다 */
-      if (idle > 1.5 && rest > 4.5 && far < 0.01) drop(-0.15 + 0.3 * Math.random(), 0.05 + 0.25 * Math.random(), 0.9);
       draw(now);
     }
   });

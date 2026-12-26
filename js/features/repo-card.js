@@ -35,5 +35,24 @@
       <article>${shell(repo)}${words(repo)}</article>
     </li>`;
 
-  Site.repoCard = { shell, words, card, dateOf };
+  /* 릴 그림을 미리 받아 둔다. 새 카세트가 돌아 나올 때 그림이 이미 있어야 릴이 비어 보이지 않는다.
+     kept에 쥐고 있어야 브라우저가 기억을 비울 때도 남는다. 지금 화면(낮이나 밤)의 그림을 다 받으면 끝나고, 다른 쪽은 이어서 받는다 */
+  const REELS = { TypeScript: 'ts', JavaScript: 'js', Python: 'py', HTML: 'html', CSS: 'css' };   // css/features/repos.css의 --reel과 같다
+  const HOME = new URL('../../images/features/', document.currentScript.src).href;
+  const PATIENCE = 1500;                      // 느린 곳에서는 이만큼만 기다리고 목록부터 보여 준다
+  const kept = new Map();
+  const picture = (src) => {
+    if (!kept.has(src)) kept.set(src, Object.assign(new Image(), { src }));
+    return kept.get(src).decode().catch(() => kept.delete(src));
+  };
+  const keep = async (repos) => {
+    const names = [...new Set(repos.map(({ language }) => REELS[language] ?? 'etc'))];
+    const get = (time) => Promise.all([`tape-${time}`, ...names.map((name) => `reel-${time}-${name}`)].map((name) => picture(`${HOME}${name}.webp`)));
+    const [now, other] = Site.theme?.dark ? ['night', 'day'] : ['day', 'night'];
+    const seen = get(now);
+    seen.then(() => get(other));
+    await Promise.race([seen, new Promise((done) => { setTimeout(done, PATIENCE); })]);
+  };
+
+  Site.repoCard = { shell, words, card, dateOf, keep };
 })();

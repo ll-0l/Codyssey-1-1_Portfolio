@@ -192,6 +192,40 @@
     if ((y - scrollY) * way < 2) return false;
     trip = null; push.leave = true; slide(y); return true;
   };
+  /* 손가락: 쓸기 한 번에 한 자리. 브라우저에 맡기면 손을 뗀 뒤의 미끄러짐이 11번까지 지나치므로, 돋보기에서는 화면이 손가락을 직접 따라가고 놓으면 다음 자리로 넘긴다 */
+  let drag = null;                         // { x, y, from, seats, on, last, time, speed }
+  const grab = ({ touches, target, timeStamp }) => {
+    drag = null;
+    if (touches.length !== 1 || !works.length || root.classList.contains('plain') || !target.closest?.('.reel, #scene-11')) return;
+    if (scrollY < top() - 2 || scrollY > end() + 2) return;
+    const [{ clientX: x, clientY: y }] = touches;
+    drag = { x, y, from: scrollY, on: false, last: y, time: timeStamp, speed: 0, seats: [out(-1), ...now.map((_, i) => top() + i * step()), end()] };
+  };
+  const track = (e) => {
+    if (!drag) return;
+    const [{ clientX: x, clientY: y }] = e.touches, { from, seats } = drag, moved = drag.y - y;
+    if (!drag.on) {
+      if (Math.max(Math.abs(moved), Math.abs(x - drag.x)) < 3) return;
+      const away = moved > 0 && from > seats.at(-1) - 3;   // 11번에서 아래로 가는 것은 12번의 일이라 브라우저에 맡긴다
+      if (away || Math.abs(x - drag.x) > Math.abs(moved) || e.touches.length > 1 || !e.cancelable) { drag = null; return; }
+      drag.on = true; page.classList.add('swiping');
+    }
+    if (e.cancelable) e.preventDefault();
+    const dt = Math.max(1, e.timeStamp - drag.time); drag.speed += ((drag.last - y) / dt - drag.speed) * Math.min(1, dt / 40); drag.last = y; drag.time = e.timeStamp;
+    scrollTo({ top: clamp(from + moved, seats.findLast((s) => s < from - 3) ?? from, seats.find((s) => s > from + 3) ?? from), behavior: 'instant' });
+  };
+  const letGo = (e) => {                   // 휙 쓸었거나 60px 넘게 밀었으면 그쪽 자리로, 아니면 있던 자리로
+    if (!drag?.on) { drag = null; return; }
+    const { from, seats, speed, time } = drag, moved = scrollY - from, fast = e.timeStamp - time < 90 && Math.abs(speed) > .25; drag = null;
+    const way = fast ? (speed * moved > 0 ? Math.sign(speed) : 0) : Math.abs(moved) > 60 ? Math.sign(moved) : 0;
+    const home = seats.findIndex((s) => Math.abs(s - from) <= 3);
+    const to = way > 0 ? seats.findIndex((s) => s > from + 3) : way < 0 ? seats.findLastIndex((s) => s < from - 3) : home;
+    if (to > 0 && to < seats.length - 1) ride(to - 1); else if (to >= 0) slide(seats[to]);
+  };
+  /* 옆 장면에서 쓸어 들어오면 첫 자리까지만: 9번에서 내려오면 첫 작품, 12번에서 올라오면 11번. 남은 미끄러짐이 그 너머로 가면 되돌린다 */
+  let wall = 0;                            // 1: 내려오는 중, -1: 올라오는 중
+  const bar = () => { if (!wall || Site.stage.going) return; const y = wall > 0 ? top() : end(); if ((scrollY - y) * wall > 1) scrollTo({ top: y, behavior: 'instant' }); };
+  const lower = () => { clearTimeout(lower.timer); if (wall) lower.timer = setTimeout(() => { if (finger) lower(); else wall = 0; }, 1000); };   // 1초 동안 조용하면 치운다
   const settle = () => {                   // 스크롤 막대를 끌다 놓는 것처럼 어중간하게 멈추면 가까운 작품으로
     if (Site.stage.going || Site.stage.sizing || page.classList.contains('riding')) return later();     // 메뉴로 지나가거나 창 크기가 막 바뀌었거나 이음을 넘기는 중(js/core/ride.js)에는 붙잡지 않는다
     if (finger || !works.length || !near() || Math.abs(scrollY - end()) < 2) return;   // 다음 장면에 딱 맞게 섰으면 그대로 둔다
@@ -312,11 +346,16 @@
   canvas.addEventListener('pointerleave', () => { still = document.activeElement === canvas && canvas.matches(':focus-visible'); hover = -99; lens.to = 1; dirty = true; });
   root.addEventListener('wheel', wheel, { passive: false });
   Site.reel.wheel = wheel;                 // 9번에서 넘어오는 동안은 9번 위의 휠도 같은 규칙을 따른다(pull.js)
-  addEventListener('touchstart', () => { finger = true; trip = null; }, { passive: true });
+  addEventListener('touchstart', (e) => { finger = true; trip = null; grab(e); wall = !works.length || root.classList.contains('plain') ? 0 : scrollY < top() - 2 ? 1 : scrollY > end() + 2 ? -1 : 0; }, { passive: true });
+  [root, document.getElementById('scene-11')].forEach((el) => el?.addEventListener('touchmove', track, { passive: false }));
   ['touchend', 'touchcancel'].forEach((n) => addEventListener(n, (e) => { finger = e.touches.length > 0; later();
+    if (drag?.on) return letGo(e);
     if (!finger && near() && !pinned() && (heading > 0 ? scrollY > top() + count() * step() + 60 : scrollY < top() - 60)) settle(); }, { passive: true }));
-  const later = () => { clearTimeout(later.timer); later.timer = setTimeout(settle, 170); };
-  addEventListener('scroll', later, { passive: true });
+  const later = () => { clearTimeout(later.timer); later.timer = setTimeout(() => {
+    if (!finger && trip && performance.now() < trip.until && Math.abs(scrollY - top() - trip.to * step()) > 2) return later();   // 화면이 잠깐 굳어 아직 떠나지 못했을 때 되돌리지 않는다
+    if (!finger) page.classList.remove('swiping'); settle();
+  }, 170); };
+  addEventListener('scroll', () => { bar(); lower(); later(); }, { passive: true }); ['wheel', 'keydown', 'click'].forEach((n) => addEventListener(n, () => { wall = 0; }, { passive: true, capture: true }));
   addEventListener('keydown', (e) => {     // 화살표, 스페이스, 페이지 키도 한 작품씩
     const way = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key];
     if (!way || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !works.length || !near() || root.classList.contains('plain')) return;

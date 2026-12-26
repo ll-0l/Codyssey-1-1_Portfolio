@@ -26,6 +26,17 @@ Site.ending.MAKE = (() => {
       who.style.fontFamily = m.font;
     });
   };
+  /* 주소에 담아 온 모습을 입힌다. 주소는 누구나 고칠 수 있으니 목록에 있는 값과 색만 받는다 */
+  const wear = (data) => {
+    const color = (list) => (v) => Object.hasOwn(list, v) || /^#[0-9a-f]{6}$/i.test(v);
+    const one = (list) => (v) => Object.hasOwn(list, v);
+    const { C, SHELL, ART, FONT } = PALETTE;
+    Object.entries({ tape: color(C), reel: color(C), label: color(C), ink: color(C), shell: color(SHELL), art: one(ART), font: one(FONT), song: one(SONGS) })
+      .forEach(([k, fits]) => { if (fits(String(data[k]))) st[k] = String(data[k]); });
+    if (typeof data.text === 'string') who.value = st.text = data.text.slice(0, who.maxLength);
+    paint();
+    opts();
+  };
   const el = (t, c, f) => {
     const e = document.createElement(t);
     if (c) e.className = c;
@@ -72,9 +83,9 @@ Site.ending.MAKE = (() => {
       ).forEach(([id, h, n]) => r.append(swatch(k, id, h, n)));
       r.append(any(k));
     });
-  /* 노래: 고르면 그 자리에서 들려주고 릴이 돈다. 한 번 더 누르면 멈춘다 */
+  /* 노래: 고르면 그 자리에서 들려주고 릴이 돈다. 나오고 있는 노래를 누르면 멈춘다 */
   const listen = (id) => {
-    const again = Site.music.song === id;
+    const again = Site.music.song === id && Site.music.sounding;
     /* 문구를 손대지 않았으면 라벨도 고른 노래의 이름을 따라간다 */
     if (st.text === `${SONGS[st.song].name} 믹스`) {
       who.value = st.text = `${SONGS[id].name} 믹스`;
@@ -82,8 +93,9 @@ Site.ending.MAKE = (() => {
     }
     st.song = id;
     SOUND.click();
-    if (again) Site.music.stop();
+    if (again) Site.music.hold();         // 멈추면 배경음악 없이 조용하다
     else Site.music.play(id);
+    Site.music.deck(id);
     opts();
   };
   const songs = () => {
@@ -95,6 +107,7 @@ Site.ending.MAKE = (() => {
             el('button', 'ui-chip end-song', (b) => {
               b.type = 'button';
               b.dataset.song = id;
+              b.dataset.soundKey = '';
               b.append(el('span', 'end-reel', (i) => i.setAttribute('aria-hidden', 'true')), name);
               press(b, st.song === id);
               b.classList.toggle('turning', Site.music.song === id);
@@ -191,6 +204,17 @@ Site.ending.MAKE = (() => {
       st[KEYS[i]] = v;
     });
     SOUND.click();
+    /* 주사위가 폴짝 뛰어 한 바퀴 구른다 */
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $('mix').firstElementChild.animate(
+        [
+          { transform: 'none' },
+          { transform: 'translateY(-5px) rotate(200deg)', offset: 0.45 },
+          { transform: 'translateY(0) rotate(368deg)', offset: 0.82 },
+          { transform: 'rotate(360deg)' }
+        ],
+        { duration: 520, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' }
+      );
     CASSETTE.kick(9);
     paint();
     opts();
@@ -255,5 +279,5 @@ Site.ending.MAKE = (() => {
     $('tilt').style.transform = '';
     CASSETTE.tip(0, 0);
   });
-  return { st, paint, show, opts };
+  return { st, paint, wear, show, opts };
 })();

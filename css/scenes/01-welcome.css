@@ -310,7 +310,7 @@
   --d: clamp(80px, 6vw, 100px);
   --rest: .84;                                     /* scroll일 때의 크기 */
   --face: url("../../images/01-welcome/guide-day.webp");
-  --fall: drop-shadow(-3px 5px 5px rgba(66, 42, 128, .30)) drop-shadow(-1px 1px 1.5px rgba(66, 42, 128, .32));
+  --shade: url("../../images/01-welcome/guide-shade-day.webp");
   --ink: #2a2263;
   --lip: rgba(255, 255, 252, .95);
   --dip: rgba(20, 10, 70, .35);
@@ -322,7 +322,7 @@
 }
 [data-theme="dark"] #hero .guide {
   --face: url("../../images/01-welcome/guide-night.webp");
-  --fall: drop-shadow(5px -4px 5px rgba(8, 6, 46, .42)) drop-shadow(0 0 12px rgba(255, 190, 120, .26));
+  --shade: url("../../images/01-welcome/guide-shade-night.webp");
   --ink: #221a56;
   --lip: rgba(255, 244, 220, .75);
 }
@@ -330,6 +330,7 @@
   position: absolute;
   top: 0;
   left: 0;
+  will-change: transform;                          /* 따로 떠 있는 층. 움직여도 유리와 종이 위를 다시 칠하지 않는다 */
 }
 .guide-disc {
   position: absolute;
@@ -356,9 +357,8 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
-  background: var(--face) center / contain no-repeat;
-  filter: var(--fall);
+  inset: -40%;                                     /* 그림자까지 담는 크기. 살아 있는 filter 그림자는 지나간 자리에 줄을 남겨, 미리 구운 그림을 깐다 */
+  background: var(--face) center / 55.5556% no-repeat, var(--shade) center / 100% no-repeat;
 }
 .guide-disc > span {
   grid-area: 1/1;
@@ -396,6 +396,10 @@
 .guide.on.down .guide-disc {
   scale: .84;
   transition-duration: .35s, .16s;
+}
+/* 손가락 아래에서는 작아지면 가려지므로, 조금 커져 손끝 둘레로 보인다 */
+.guide.on.by-hand.held .guide-disc {
+  scale: 1.18;
 }
 .guide.on .guide-disc[data-word="scroll"] {
   pointer-events: auto;

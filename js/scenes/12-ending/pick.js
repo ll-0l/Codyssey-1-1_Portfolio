@@ -2,7 +2,7 @@
    고르면 그 자리에서 만들고, 다 되면 완성된 모습 아래에 저장하기와 공유하기가 나온다 */
 (() => {
   'use strict';
-  const { SAVE, SOUND, VIDEO } = Site.ending;
+  const { SAVE, SOUND, VIDEO, MAKE: { st, wear } } = Site.ending;
   const $ = (id) => document.getElementById(`end-${id}`);
   const button = $('save');
   const label = button.querySelector('span');
@@ -92,9 +92,25 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   };
 
+  /* ---------- 앱 안의 화면: 꾸민 카세트를 들고 인터넷 앱으로 ---------- */
+  const leave = (kind) => {
+    shut(true);
+    SOUND.click();
+    note(`${Site.carry.app} 안에서는 파일을 저장할 수 없어서 인터넷 앱으로 옮겨요.`, true);
+    Site.carry.out({ ...st, kind });
+    setTimeout(() => {                    // 아직 여기라면 앱이 막은 것이다. 주소에 카세트가 담겨 있어 메뉴로 옮겨도 따라간다
+      if (document.hidden) note('');
+      else note('옮겨지지 않으면 오른쪽 위 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요.', true);
+    }, 2500);
+  };
+
   /* ---------- 만들기 ---------- */
   const take = async (kind) => {
     if (busy) return;
+    if (Site.carry.inside) {
+      leave(kind);
+      return;
+    }
     busy = true;
     shut(true);
     SOUND.click();
@@ -164,4 +180,19 @@
     shut();
     clear();
   });
+
+  /* 앱 안의 화면에서 들고 온 카세트: 같은 모습으로 꾸미기를 열고, 고른 그림은 바로 만든다. 영상은 노래를 틀어야 해서 한 번 눌러야 한다 */
+  const { kept } = Site.carry;
+  if (kept) {
+    wear(kept);
+    document.getElementById('contact').addEventListener('site:cassette', () => {
+      Site.ending.PLAYER.grow();
+      if (Site.carry.inside) return;
+      if (['jpg', 'png'].includes(kept.kind)) take(kept.kind);
+      else {
+        open();
+        note('이제 저장할 수 있어요. MP4를 눌러 주세요.');
+      }
+    }, { once: true });
+  }
 })();

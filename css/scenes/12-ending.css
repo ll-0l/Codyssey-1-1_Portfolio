@@ -473,6 +473,9 @@
 #end-panel #end-opts {
   width: min(620px, 100%);
 }
+#end-mix {
+  --icon: 22px;
+}
 #end-opts {
   display: grid;
   gap: 10px;
@@ -930,6 +933,20 @@
   font: 600 16px/24px var(--font);
   text-align: center;
   text-shadow: 0 1px 10px var(--sh);
+}
+/* 좁은 화면: 설명을 단추 위로 올리고, 아래 줄들의 간격을 넓힌다 */
+@media (max-width: 1023px) {
+  .end-mood {
+    order: -1;
+  }
+  #end-panel {
+    gap: 18px;
+  }
+}
+@media (max-height: 760px) and (max-width: 700px) {
+  #end-panel {
+    gap: 14px;
+  }
 }
 /* 완성된 카세트와 저장하기, 공유하기 */
 #end-made {
