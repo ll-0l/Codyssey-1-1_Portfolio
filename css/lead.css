@@ -1,45 +1,44 @@
-/* 길을 알려 주는 빛과 "빛을 따라가세요"(js/core/lead.js). 글자는 장면의 문장이 나올 자리에 연하게 떴다가 물러난다 */
+/* 길을 알려 주는 빛과 "빛을 따라가세요"(js/core/lead.js). 작은 글자로 옅게 떠올랐다가 물러난다 */
 .lead-words {
   position: absolute;
   z-index: 4;
   left: var(--side);
   margin: 0;
   color: var(--on-sky);
-  font-family: var(--font-title);
-  font-size: clamp(26px, 2.9vw, 42px);
-  line-height: 1.4;
-  letter-spacing: -.03em;
+  font-weight: 600;
+  font-size: clamp(17px, 1.6vw, 24px);
+  line-height: 1.5;
+  letter-spacing: .02em;
   white-space: nowrap;
-  text-shadow: 0 0 16px rgba(255, 190, 110, .6);
+  text-shadow: 0 0 14px rgba(255, 209, 122, .45);
   pointer-events: none;
   opacity: 0;
-  -webkit-mask: linear-gradient(100deg, #000 40%, transparent 60%) 100% 0 / 260% 100% no-repeat;       /* 오래된 삼성 인터넷은 앞머리가 붙은 이름만 안다 */
-  mask: linear-gradient(100deg, #000 40%, transparent 60%) 100% 0 / 260% 100% no-repeat;
+  -webkit-mask: linear-gradient(100deg, #000 30%, transparent 70%) 100% 0 / 300% 100% no-repeat;       /* 오래된 삼성 인터넷은 앞머리가 붙은 이름만 안다 */
+  mask: linear-gradient(100deg, #000 30%, transparent 70%) 100% 0 / 300% 100% no-repeat;
 }
-/* 첫 화면은 이름 아래 가운데. 깨진 유리 위에서도 읽히게 종이색을 옅게 깐다 */
-.lead-words.middle {
-  left: 50%;
-  bottom: calc(6% + var(--bar, 0px));
-  padding: .5em 2em;
-  transform: translateX(-50%);
-  color: var(--ink);
-  background: radial-gradient(closest-side, var(--ground) 45%, transparent);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--ground) 88%, transparent) 45%, transparent);
-  text-shadow: none;
+/* 5번의 낮은 구름이 밝아, 그 장면의 문장과 같은 짙은 남색으로 */
+[data-theme="light"] #scene-5 .lead-words {
+  color: #1d1a4d;
+}
+/* 첫 화면에서는 작은 인사말과 한 가족으로. 자리는 lead.js가 scroll 동그라미에 맞춘다 */
+#hero .lead-words {
+  color: var(--soft);
+  font-size: clamp(15px, 1.25vw, 19px);
+  letter-spacing: 0;
 }
 /* 빛이 지나가는 만큼 왼쪽부터 드러난다 */
 .lead-words.on {
-  opacity: .82;
+  opacity: .85;
   -webkit-mask-position: 0 0;
   mask-position: 0 0;
-  transition: opacity .3s, -webkit-mask-position var(--sweep, .8s) linear;
-  transition: opacity .3s, -webkit-mask-position var(--sweep, .8s) linear, mask-position var(--sweep, .8s) linear;
+  transition: opacity .8s, -webkit-mask-position var(--sweep, 1.2s) linear;
+  transition: opacity .8s, -webkit-mask-position var(--sweep, 1.2s) linear, mask-position var(--sweep, 1.2s) linear;
 }
 .lead-words.off {
   opacity: 0;
   -webkit-mask-position: 0 0;
   mask-position: 0 0;
-  transition: opacity .6s;
+  transition: opacity .9s;
 }
 .lead-light {
   position: absolute;
@@ -49,7 +48,28 @@
   height: 100%;
   pointer-events: none;
 }
+/* 11번에서 아래로 이끄는 빛(js/core/onward.js). 화면에 붙어 있고, 맨 위로 버튼(30)보다 아래에 놓인다 */
+.onward {
+  position: fixed;
+  z-index: 24;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.onward .lead-light {
+  inset: auto;
+}
+.onward .lead-words {
+  color: var(--soft);
+  font-size: clamp(15px, 1.25vw, 19px);
+  letter-spacing: 0;
+}
+/* 흘러 나간 빛이 화면 밖에서 처음 자리로 돌아가는 동안 */
+.onward-off > .magic.over {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
+  .onward,
   .lead-words,
   .lead-light {
     display: none;

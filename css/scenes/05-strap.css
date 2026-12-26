@@ -52,22 +52,10 @@
   width: 100%;
   height: 100%;
 }
-/* 주먹 그림자: 여덟 칸 그림에서 --pose번째 칸을 벽에 곱한다 */
-.strap-fist {
+/* 시범을 보이는 빛이 지나는 자리. 빛은 js/core/finger.js가 그린다 */
+.strap-path {
   position: absolute;
-  width: var(--size);
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  opacity: 0;
   pointer-events: none;
-  mix-blend-mode: multiply;
-  background: rgb(147 135 185);
-  -webkit-mask: url(../../images/05-strap/fist.webp) calc(var(--pose, 0) / 7 * 100%) 0/800% 100%;
-  mask: url(../../images/05-strap/fist.webp) calc(var(--pose, 0) / 7 * 100%) 0/800% 100%;
-}
-/* 밤에는 다른 그림자처럼 짙은 남보라라야 구름의 얼룩과 섞이지 않는다 */
-[data-theme="dark"] .strap-fist {
-  background: rgb(58 54 150);
 }
 .strap-grip {
   border-radius: 50%;

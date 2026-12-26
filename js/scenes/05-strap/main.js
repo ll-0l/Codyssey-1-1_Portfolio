@@ -19,11 +19,9 @@
   let form = '';
   let pulled = false;                       // 손으로 끝까지 내렸는지
   let drag = null;                          // { from, start }
-  let fist = null;                          // 잡기 전까지 나오는 주먹 그림자
+  let demo = null;                          // 빛이 손잡이를 내려 보이는 시범(hint.js)
+  let led = 0;                              // 시범이 지금 끌어 내린 만큼
   let hover = false;                        // 커서가 고리 위에 있는지
-  let mouse = null;                         // 마우스가 화면의 어디에 있는지. 손가락으로 쓰면 null
-  let beside = false;                       // 주먹 그림자가 마우스를 따라다니는 중인지
-  let ready = 0;                            // 손잡이를 잡을 수 있게 된 뒤 지난 시간(초)
   let waiting = 1;                          // 기다리는 손(1)과 쥐려는 손(0) 사이
   let frame = 0;
   let last = 0;
@@ -34,32 +32,18 @@
   const want = () => (drag ? drag.want : now.out > 0 || pulled ? 1 : byScroll());
   const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
   const aim = () => {
-    motion.pull.to = hand.holding ? 1 : want();
-    if (now.out > 0 || hand.caught) rest();
+    motion.pull.to = hand.holding ? 1 : Math.max(want(), led);
+    if (now.out > 0 || hand.caught || led) rest();
   };
 
-  /* ---------- 주먹 그림자가 나올 자리 ----------
-     잡을 수 있게 되면 고리 아래에 바로 나오고, 마우스가 가까이 오면 움직이는 동안에도 곁을 따라다닌다. 손잡이를 잡으면 사라진다 */
-  const SOON = 0.7;                         // 장면에 들어와 나오기까지(초)
-  const LOW = 0.25;                         // 스크롤로 이만큼 내려오기 전까지는 보인다
-  const NEAR = 2.3;                         // 마우스가 고리 반지름의 몇 배 안에 들어오면 따라다니나
-  const AWAY = 2.8;                         // 이만큼 멀어지면 고리 아래로 돌아간다. 둘 사이를 띄워 경계에서 왔다 갔다 하지 않는다
-  const hint = (gap) => {
-    const free = !drag && !hand.caught && motion.pull.value < LOW && now.in === 1 && now.out === 0;
-    ready = free ? ready + gap : 0;
-    if (ready < SOON) return null;
-    const [home, cy, , outer] = live.ring;
-    const low = cy + motion.pull.value * live.drop;
-    const cx = home - Math.sin(motion.roll.value * Math.PI / 180) * (cy - live.hinge);   // 옆으로 기울면 고리의 가운데도 옮겨 간다
-    const at = mouse && spot(mouse);
-    beside = Boolean(at) && Math.hypot(at.x - home, at.y - low) < outer * (beside ? AWAY : NEAR);
-    const px = live.size[0] / (form === 'phone' ? 390 : 1600);
-    const clear = outer + (form === 'phone' ? 28 : 48) * px;
-    if (!beside) return [cx, low + clear];
-    /* 주황 고리 뒤에 가려지거나 보라 손잡이, 아이의 손과 겹치지 않게 고리의 아래쪽 둘레와 그 오른쪽에서만 움직인다 */
-    const x = Math.max(at.x + 5 * px, home - outer * 0.6);
-    const y = clamp(at.y + 43 * px, low, low + outer * 1.7);
-    return [x, Math.max(y, low + Math.sqrt(Math.max(0, clear ** 2 - (x - cx) ** 2)))];
+  /* ---------- 글자 없는 시범 ---------- */
+  const LOW = 0.12;                         // 스크롤이 손잡이를 이만큼 내리기 전까지 보인다
+  const show = (gap) => {
+    const free = !drag && !hand.caught && !pulled && now.in === 1 && now.out === 0 && byScroll() < LOW;
+    const [cx, cy, inner, outer] = live.ring;
+    const turn = motion.roll.value * Math.PI / 180;
+    const long = cy + (inner + outer) / 2 - live.hinge;      // 끈이 달린 데에서 잡을 자리까지
+    led = demo.step(gap, free, [cx - Math.sin(turn) * long, live.hinge + Math.cos(turn) * long + motion.pull.value * live.drop]);
   };
 
   /* ---------- 그리기 ---------- */
@@ -77,12 +61,12 @@
     const gap = Math.min(0.05, Math.max(0.004, (stamp - last) / 1000 || 0.016));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = stamp;
     hand.tick(gap, motion.pull.value, want());
+    show(gap);
     aim();
-    motion.tick(gap, Boolean(drag), hand.shut);
+    motion.tick(gap, Boolean(drag || led), hand.shut);
     const idle = motion.pull.value > 0.015 || drag ? 0 : 1;
     waiting = clamp(waiting + Math.sign(idle - waiting) * gap / 0.18);
     paint(stamp / 1000);
-    fist.tick(gap, hint(gap));
     /* 이음 도중에 손잡이가 움직이면 ㅇ의 자리도 함께 옮긴다 */
     if (motion.pull.value !== motion.pull.to && (now.in < 1 || now.out > 0)) Site.stage.redraw();
     const seen = now.active && now.in > 0.05 && now.out < 1;
@@ -97,6 +81,7 @@
   /* ---------- 스크롤 ---------- */
   Site.stage.add(scene, (next) => {
     now = next;
+    if (next.in < 1 || next.out > 0) { demo?.stop(); led = 0; }   // 넘어가는 동안에는 시범을 거둔다
     if (next.in < 1) { pulled = false; drag = null; }   // 앞 장면으로 돌아갈 때는 손잡이가 먼저 올라간다
     /* 멀리 건너뛰어 왔을 때는 기다리지 않고 제자리에 둔다 */
     const skipped = next.out > 0 || next.in < 0.05;
@@ -130,12 +115,12 @@
   };
   /* 마법의 빛이 가까이 오면 손잡이가 그쪽으로 기운다. 손이 닿아 있을 때는 손을 따른다 */
   document.addEventListener('site:light', ({ detail }) => {
-    if (detail.scene !== 5 || !live || hover || drag || hand.caught) return;
+    if (detail.scene !== 5 || !live || hover || drag || led || hand.caught) return;
     const away = spot({ clientX: detail.x, clientY: detail.y }).x - live.ring[0];
     const calm = clamp((now.hold - 0.8) / 0.12);   // 떠나기 전에 가만히 서야 6번으로 가는 이음 그림의 첫 장과 겹친다
     motion.roll.to = Math.abs(away) < 420 ? clamp(-Math.atan2(away, 940) * 180 / Math.PI * 0.7, -6, 6) * (1 - calm) : 0;
   });
-  const grab = (y) => { fist.stop(); drag = { from: y, start: motion.pull.value, want: motion.pull.value }; scene.classList.add('held'); wake(); };
+  const grab = (y) => { demo.stop(true); led = 0; drag = { from: y, start: motion.pull.value, want: motion.pull.value }; scene.classList.add('held'); wake(); };
   const move = (y) => {
     const to = drag.start + (y - drag.from) / live.drop;
     /* 끝에서는 고무줄처럼 조금만 더 간다 */
@@ -143,9 +128,10 @@
   };
   const drop = () => {
     if (!drag) return;
+    const moved = drag.want !== drag.start;       // 시범이 내려 둔 것을 누르기만 했으면 도로 올라간다
     drag = null;
     scene.classList.remove('held');
-    pulled = hand.caught || motion.pull.value > ENOUGH;
+    pulled = hand.caught || (moved && motion.pull.value > ENOUGH);
     rest();
     aim();
     wake();
@@ -192,10 +178,6 @@
     });
   };
 
-  /* 주먹 그림자가 따라갈 마우스의 자리. 창 밖으로 나가면 잊는다 */
-  document.addEventListener('pointermove', ({ pointerType, clientX, clientY }) => { mouse = pointerType === 'touch' ? null : { clientX, clientY }; }, { passive: true });
-  page.addEventListener('pointerleave', () => { mouse = null; });
-
   /* ---------- 불러오기: 앞 장면쯤 왔을 때 한 번 ---------- */
   const shape = () => (getComputedStyle(view).getPropertyValue('--art').trim() === 'tall' ? 'phone' : 'desktop');
   const load = async () => {
@@ -209,8 +191,8 @@
     scene.classList.toggle('live', Boolean(live));
     ['enter', 'exit'].forEach((side) => Site.stage.setRing(scene, side, live ? place : null));
     if (!live) { delete scene.dataset.told; return; }
-    fist = Site.strap.hint(kind, live.size);
-    live.box.insertBefore(fist.node, live.box.lastElementChild);   // 주황 손잡이보다 뒤에
+    demo ??= Site.strap.hint(view);
+    demo.seat(kind, live.size, live.ring);
     view.append(live.box);
     listen(live);
     hand.jump(want() >= 1);
@@ -227,6 +209,8 @@
     form = '';
     if (!live) return;
     live.free();
+    demo.stop();
+    led = 0;
     live = null;
     drag = null;
     scene.classList.remove('live', 'caught');

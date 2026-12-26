@@ -44,7 +44,14 @@
       const r = disc.offsetHeight * parseFloat(getComputedStyle(box).getPropertyValue('--rest')) / 2;
       const floor = h - parseFloat(getComputedStyle(box).paddingBottom) - disc.offsetHeight / 2;
       const under = hello.offsetTop + hello.offsetHeight + r + 26;
-      return { x: w / 2, y: Math.max(floor, Math.min(under, h - r - 4)) };
+      const y = Math.max(floor, Math.min(under, h - r - 4));
+      if (y - r > hello.offsetTop + hello.offsetHeight) return { x: w / 2, y };
+      const ends = [...hello.children].map((line) => {      // 눕힌 휴대폰처럼 아래에 자리가 없으면 인사를 가리지 않게 그 오른쪽에 앉는다
+        const letters = document.createRange();
+        letters.selectNodeContents(line);
+        return letters.getBoundingClientRect().right;
+      });
+      return { x: Math.max(...ends) - stage.getBoundingClientRect().left + r + 16, y: Math.min(hello.offsetTop + hello.offsetHeight / 2, h - r - 4) };
     }
     const home = left ?? HOME;
     return hand ?? { x: w * home.x, y: h * home.y };
@@ -65,7 +72,7 @@
     frame = requestAnimationFrame(step);
   };
   const settle = () => {
-    const busy = page.classList.contains('opening') || Boolean(Site.boot?.now) || scene.classList.contains('leading');   // 로딩과 여는 장면이 끝나고, 길을 알려 주는 빛(js/core/lead.js)이 닿은 뒤에 나온다
+    const busy = page.classList.contains('opening') || Boolean(Site.boot?.now);   // 로딩과 여는 장면이 끝난 뒤에 나온다
     const open = scene.classList.contains('met');
     const next = busy || !scene.classList.contains('ready') || gone > 0.03 ? 'none' : open ? 'scroll' : 'press';
     if (next !== mode) {

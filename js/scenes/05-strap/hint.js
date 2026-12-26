@@ -1,60 +1,47 @@
-/* 5번에서 손잡이를 잡기 전까지 나오는 주먹 그림자: 편 손이 톡 나와, 쥐면서 내려갔다가 펴면서 올라온다. 마우스가 움직이면 조금 늦게 따라온다.
-   그림은 images/05-strap/fist.webp(편 손에서 주먹까지 여덟 칸), 모양은 css/scenes/05-strap.css의 .strap-fist */
+/* 5번의 글자 없는 시범: 빛 한 알이 스르륵 와서 주황 고리를 잡고, 조금 끌어 내렸다가 놓는다. 고리는 튕겨 제자리로 돌아간다.
+   마우스가 지나다니는 것으로는 멈추지 않고, 손잡이를 잡으면 물러난다. 빛의 모양은 js/core/finger.js */
 (() => {
   'use strict';
-  const POSES = 8;
-  const POP = 0.32;                     // 톡 나오는 시간(초)
-  const FIRST = 0.42;                   // 처음 내려가기까지
-  const EVERY = 1.5;                    // 내려갔다 올라오는 주기
-  const CHASE = 13;                     // 따라오는 빠르기. 크면 바싹, 작으면 느긋하게(0.15초쯤 늦다)
-  const LEAVE = 0.16;                   // 사라지는 시간
-  /* 손의 크기와 움직이는 거리. 화면 너비가 unit일 때의 px */
-  const FORMS = {
-    desktop: { unit: 1600, size: 90, from: 1, grow: 0.5, rise: 0, travel: 56 },
-    phone: { unit: 390, size: 90, from: 0.8, grow: 0.08, rise: 10, travel: 44 }
-  };
-  const clamp = (value) => Math.min(1, Math.max(0, value));
-  const ease = (value) => { const t = clamp(value); return t * t * (3 - 2 * t); };
-  const pop = (t) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
-  /* 한 주기 안에서 내려간 정도: 0.57초에 내려가고 0.54초에 올라온다 */
-  const down = (time) => {
-    if (time < FIRST) return 0;
-    const turn = ((time - FIRST) / EVERY) % 1;
-    return turn < 0.46 ? ease(turn / 0.38) : 1 - ease((turn - 0.46) / 0.36);
-  };
+  const GRAB = 0.27;                    // 시범의 어디쯤에 고리를 잡나
+  const REACH = 0.72;                   // 다 끌어 내린 때
+  const LEAVE = 0.8;                    // 놓는 때
+  const FAR = 0.5;                      // 이만큼만 내린다. 더 내리면 그림자 손이 잡아 버려 다음 모습을 미리 보이게 된다
+  const REST = 4;                       // 방문자가 잡았다 놓은 뒤에는 이만큼 더 쉬고 다시 보인다(초)
+  /* 빛이 오는 곳: 고리 가운데에서 고리 반지름의 몇 배. 컴퓨터는 기다리는 아이의 손끝에서, 휴대폰은 따라 해도 화면이 스크롤되지 않게 옆에서 온다 */
+  const FROM = { desktop: [-1.3, 1.6], phone: [-1.6, 0.7] };
+  const ease = (value) => { const t = Math.min(1, Math.max(0, value)); return t * t * (3 - 2 * t); };
 
-  /* width, height: 겹 그림의 크기 */
-  const create = (form, [width, height]) => {
-    const { unit, size, from, grow, rise, travel } = FORMS[form];
-    const node = Object.assign(document.createElement('i'), { className: 'strap-fist' });
-    node.setAttribute('aria-hidden', 'true');
-    node.style.setProperty('--size', `${size / unit * 100}%`);
-    const scale = width / unit;         // 화면 px → 그림 px
-    let age = -1;                       // 나온 뒤 지난 시간
-    let left = 1;                       // 사라지는 동안 1 → 0
-    let place = [0, 0];
-    let path = [0, 0];                  // place가 뒤쫓는 자리. 두 번 늦춰서 출발과 멈춤이 모두 부드럽다
-    const chase = (from, to, gap) => from.map((value, i) => value + (to[i] - value) * (1 - Math.exp(-CHASE * gap)));
+  /* view: 그림 상자. 빛은 고리 둘레(pad)에만 그린다 */
+  const create = (view) => {
+    const pad = Object.assign(document.createElement('i'), { className: 'strap-path' });
+    pad.setAttribute('aria-hidden', 'true');
+    view.append(pad);
+    const light = Site.finger(pad);
+    let area = [0, 0, 1, 1];
+    let from = [0, 0];
+    let idle = 0;                       // 방문자가 만지지 않은 때(초)
     return {
-      node,
-      /* spot은 손의 가운데 자리(그림 px). 보일 때가 아니면 null */
-      tick(gap, spot) {
-        if (spot) {
-          [path, place] = age < 0 ? [spot, spot] : [chase(path, spot, gap), chase(place, path, gap)];
-          age = age < 0 ? 0 : age + gap;
-          left = Math.min(1, left + gap / LEAVE);
-        }
-        else if (age >= 0) { left -= gap / LEAVE; if (left <= 0) { age = -1; left = 1; } }
-        if (age < 0) { node.style.opacity = 0; return; }
-        const out = pop(clamp(age / POP));
-        const low = down(age);
-        node.style.left = `${place[0] / width * 100}%`;
-        node.style.top = `${(place[1] + (rise * out + travel * low) * scale) / height * 100}%`;
-        node.style.scale = (from + grow * out).toFixed(3);
-        node.style.setProperty('--pose', Math.round(ease(low * 1.6) * (POSES - 1)));
-        node.style.opacity = (0.95 * clamp(age / 0.12) * clamp(left)).toFixed(3);
+      /* 그림이 바뀌면 자리를 다시 잡는다. size: 그림의 크기, ring: 고리의 가운데와 안팎 반지름(그림 px) */
+      seat(form, [W, H], [cx, cy, , outer]) {
+        from = FROM[form].map((value) => value * outer);
+        area = [cx - outer * 1.8, cy - outer * 0.2, outer * 2.6, outer * 2.4];
+        const [x, y, w, h] = area;
+        Object.entries({ left: x / W, top: y / H, width: w / W, height: h / H }).forEach(([name, value]) => { pad.style[name] = `${value * 100}%`; });
       },
-      stop() { age = -1; left = 1; node.style.opacity = 0; }
+      /* free: 지금 보여도 되나, grip: 고리에서 잡을 자리(그림 px, 고리를 따라 움직인다). 고리를 끌어 내릴 만큼을 돌려준다. 끌지 않을 때는 0 */
+      step(gap, free, [gx, gy]) {
+        idle = free ? idle + gap : Math.min(idle, 0);
+        const t = free ? light.turn(idle) : 0;
+        if (!t || t > LEAVE) { light.show(null, gap); return 0; }
+        const away = 1 - ease(t / GRAB);
+        const bend = Math.sin(Math.PI * away) * 0.16;        // 오는 길은 살짝 휜다
+        const x = gx + from[0] * away + from[1] * bend;
+        const y = gy + from[1] * away - Math.abs(from[0]) * bend;
+        light.show([(x - area[0]) / area[2], (y - area[1]) / area[3]], gap, t > GRAB);
+        return FAR * ease((t - GRAB) / (REACH - GRAB));
+      },
+      /* 방문자가 잡았다(rest) 또는 장면을 떠났다 */
+      stop(rest = false) { idle = rest ? -REST : 0; light.hide(); }
     };
   };
 

@@ -1,16 +1,16 @@
-/* 길을 알려 주는 빛: 마우스에서 빛이 쫙 뻗어 나와 "빛을 따라가세요"를 스치며 만질 곳으로 간다. 첫 화면에서 한 번 보이고,
-   그 뒤 만지는 장면에서 방문자가 아무것도 하지 않고 있으면 한 번 더 보인다. 만지기 시작하면 바로 물러난다.
-   빛의 모양은 js/core/finger.js, 글자와 자리는 css/lead.css. 마우스가 없으면 마법의 빛(js/magic)이 떠 있던 자리에서 나온다 */
+/* 길을 알려 주는 빛: 마우스에서 빛 한 알이 빛가루를 흘리며 나와 "빛을 따라가세요"를 스치고 만질 곳으로 간다.
+   첫 화면에서는 유리가 걷히고 이름과 인사가 나온 뒤 scroll 동그라미로 한 번. 그 뒤 만지는 장면에서 방문자가 아무것도 하지 않고 있으면 한 번 더 보인다.
+   누르거나 만지면 바로 물러난다. 빛의 모양과 색은 방문자의 빛(js/magic)과 같게 옅고, 글자와 자리는 css/lead.css */
 (() => {
   'use strict';
   const WORDS = '빛을 따라가세요';
   const MORE = 1;                        // 첫 화면 뒤에 몇 번 더 보이나
-  const SCENES = [2, 3, 4, 6, 7, 8];     // 한 번 더 보일 수 있는 장면. 5번은 아이 손의 그림자가 알려 준다
+  const SCENES = [2, 3, 4, 5, 6, 7, 8];  // 한 번 더 보일 수 있는 장면
   const CALM = 3.6;                      // 장면에 들어와 이만큼(초) 만지지 않고, 첫 시범도 끝났으면 보인다. 빛이 닿을 즈음 다음 시범이 시작된다
-  const LONG = 1.9;                      // 빛이 날아가는 시간(초)
-  const STAY = 2.9;                      // 빛이 닿은 뒤 글자가 머무는 시간(초)
-  const RAYS = 22;                       // 뻗어 나오는 빛줄기의 수
-  const TAIL = 0.95;                     // 지나간 길이 남는 시간(초). finger.js와 같다
+  const HELLO = 1.5;                     // 첫 화면에서 인사가 다 나오기를 기다리는 시간(초)
+  const LONG = 2.6;                      // 빛이 흘러가는 시간(초)
+  const STAY = 3.2;                      // 빛이 닿은 뒤 글자가 머무는 시간(초)
+  const PUFF = 34;                       // 처음에 번져 나오는 빛가루의 수
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
   const chance = (a, b) => a + (b - a) * Math.random();
@@ -22,6 +22,24 @@
   let mouse = null;                      // 마우스의 자리(창의 점)
   let show = null;                       // 지금 보이는 안내
   addEventListener('pointermove', ({ pointerType, clientX, clientY }) => { if (pointerType === 'mouse') mouse = [clientX, clientY]; }, { passive: true });
+
+  /* 빛가루: 방문자의 빛이 흘리는 것(js/magic/shaders.js의 dust)과 같은 모양 셋과 색 셋. 한 번만 그려 두고 크기를 바꿔 찍는다 */
+  const TINTS = [[255, 209, 122], [255, 153, 158], [184, 153, 255], [236, 142, 30], [226, 84, 128], [126, 84, 232]];      // 뒤의 셋은 첫 화면의 낮: 밝은 종이 위라 조금 짙게
+  const draws = {
+    dot: (pen, color) => { const light = pen.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [0.2, 0.55], [0.5, 0.13], [1, 0]].forEach(([at, a]) => light.addColorStop(at, color(a))); pen.fillStyle = light; pen.fillRect(0, 0, 64, 64); },
+    ring: (pen, color) => [[9, 0.12], [5, 0.25], [2, 0.6]].forEach(([wide, a]) => { pen.lineWidth = wide; pen.strokeStyle = color(a); pen.beginPath(); pen.arc(32, 32, 20, 0, Math.PI * 2); pen.stroke(); }),
+    star: (pen, color) => { draws.dot(pen, (a) => color(a * 0.6)); [[30, 1.6], [1.6, 30]].forEach(([x, y]) => { pen.fillStyle = color(0.8); pen.beginPath(); pen.ellipse(32, 32, x, y, 0, 0, Math.PI * 2); pen.fill(); }); }
+  };
+  const looks = Object.fromEntries(Object.entries(draws).map(([name, draw]) => [name, TINTS.map(([red, green, blue]) => {
+    const one = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+    draw(one.getContext('2d'), (a) => `rgba(${red}, ${green}, ${blue}, ${a})`);
+    return one;
+  })]));
+  const grain = (x, y, go, long, deep) => {
+    const [kind, tint] = [Math.random(), Math.random()];
+    const [name, small, big] = kind > 0.8 ? ['ring', 6, 15] : kind > 0.68 ? ['star', 5, 9] : ['dot', 3, 7];
+    return { x, y, go, long, age: 0, r: chance(small, big), look: looks[name][(tint < 0.55 ? 0 : tint < 0.8 ? 1 : 2) + (deep ? 3 : 0)] };
+  };
 
   /* 점들을 부드럽게 잇는 길. points: [점, 그 점을 지날 때의 방향과 힘]. 0에서 1까지를 길이에 고르게 나눈 자리로 */
   const road = (points) => {
@@ -46,17 +64,16 @@
     return { at, when: (n) => far[n * 40] / far.at(-1) };       // when: n번째 점을 지나는 때
   };
 
-  /* 장면 위에 글자와 빛을 띄운다. slot: 글자가 앉을 자리(장면의 문장이 나올 곳), goal(): 빛이 갈 곳(창의 점), landed: 빛이 닿으면 */
-  const lead = (scene, { slot, goal, landed }) => {
+  /* 장면 위에 글자와 빛을 띄운다. seat(글자, 판의 자리): 글자를 앉힌다, goal(): 빛이 갈 곳(창의 점) */
+  const lead = (scene, { seat, goal }) => {
     const stage = scene.querySelector('.stage');
     const words = Object.assign(document.createElement('p'), { className: 'lead-words', textContent: WORDS });
     const sheet = Object.assign(document.createElement('canvas'), { className: 'lead-light' });
     [words, sheet].forEach((el) => { el.setAttribute('aria-hidden', 'true'); stage.append(el); });
-    words.classList.toggle('middle', scene === hero);
-    if (scene !== hero) words.style.top = `${slot.offsetTop}px`;
     const pen = sheet.getContext('2d');
     const area = stage.getBoundingClientRect();
     const [w, h] = [stage.offsetWidth, stage.offsetHeight];
+    seat(words, area);
     const sharp = Math.min(devicePixelRatio || 1, 1.25);
     Object.assign(sheet, { width: Math.round(w * sharp), height: Math.round(h * sharp) });
     pen.scale(sharp, sharp);
@@ -72,86 +89,67 @@
     const along = right - left;
     const way = road([[from, [(first[0] - from[0]) * 0.8, (first[1] - from[1]) * 0.8]], [first, [along * 1.1, 0]], [second, [along * 1.3, 0]], [to, [(to[0] - second[0]) * 0.6, (to[1] - second[1]) * 1.4]]]);
     const [start, end] = [way.when(1), way.when(2)];
-    const reach = Math.min(w, h) * 0.5;
-    const r = Site.finger.wide();
-    const rays = Array.from({ length: RAYS }, (_, i) => ({ turn: (i + chance(-0.3, 0.3)) / RAYS * Math.PI * 2, far: reach * chance(0.45, 1), long: chance(0.7, 1.15), size: chance(5, 11) }));
-    let sparks = [];
-    let trail = [];
+    const r = Site.finger.wide() * 0.62;
+    const deep = scene === hero && !Site.theme.dark;
+    let dust = Array.from({ length: PUFF }, () => {                     // 처음에 둥글게 번져 나온다
+      const turn = chance(0, Math.PI * 2);
+      const far = Math.min(w, h) * chance(0.12, 0.5);
+      return { ...grain(...from, [Math.cos(turn) * far, Math.sin(turn) * far], chance(1.1, 2.2), deep), slow: 1.5 };
+    });
     let t = 0;
     let last = 0;
     let frame = 0;
     let there = false;                   // 빛이 닿았다
     let gone = 0;                        // 물러나기 시작한 뒤 지난 때
     let spot = null;
+    let here = null;                     // 빛의 자리(판의 점)
     let rest = 0;
 
-    const land = () => { if (there) return; there = true; spot = null; rest = setTimeout(leave, STAY * 1000); landed?.(); };
+    const land = () => { if (there) return; there = true; spot = null; rest = setTimeout(leave, STAY * 1000); };
     const clean = () => { cancelAnimationFrame(frame); clearTimeout(rest); sheet.remove(); };
-    /* 뻗어 나오는 빛줄기. 처음에 빠르고 갈수록 느려진다 */
-    const burst = (dim) => {
-      rays.forEach(({ turn, far, long, size }) => {
-        const k = t / long;
-        if (k >= 1) return;
-        const [head, tail] = [1 - (1 - k) ** 3, 1 - (1 - Math.max(0, k - 0.2)) ** 3];
-        for (let i = 0; i <= 18; i++) {
-          const d = far * (tail + (head - tail) * i / 18) + r;
-          Site.finger.spark(pen, from[0] + Math.cos(turn) * d, from[1] + Math.sin(turn) * d, size * (0.25 + 0.75 * i / 18), (1 - k) ** 1.2 * (0.2 + 0.8 * i / 18) * dim);
-        }
-      });
-    };
-    /* 번져 나가는 ㅇ. 떠난 자리에서는 크게, 닿은 자리에서는 작게 */
-    const ripple = ([x, y], age, wide, dim) => {
-      const k = age / 1.1;
-      if (k <= 0 || k >= 1) return;
-      const far = r + wide * (1 - (1 - k) ** 3);
-      Site.finger.glow(pen, x, y, far * 1.5, (1 - k) ** 2 * 0.75 * dim);
-      [[9, 0.28], [2.5, 0.95]].forEach(([line, a]) => {
-        pen.globalAlpha = (1 - k) ** 1.5 * a * dim;
-        pen.lineWidth = line * (1 - k * 0.6);
-        pen.strokeStyle = 'rgb(255, 214, 140)';
-        pen.beginPath();
-        pen.arc(x, y, far, 0, Math.PI * 2);
-        pen.stroke();
-      });
-    };
     const tick = (now) => {
       const dt = Math.min(0.1, Math.max(0.004, (now - last) / 1000 || 0.016));
       last = now;
       t += dt;
       if (show?.end !== leave) gone += dt;
-      const dim = clamp(1 - gone / 0.3);
-      const u = ease(t / LONG) * 0.35 + clamp(t / LONG) * 0.65;       // 나올 때 힘 있게, 닿을 때 살짝 느리게
-      trail.forEach((one) => { one[2] += dt; });
-      trail = trail.filter((one) => one[2] < TAIL);
+      const dim = clamp(1 - gone / 0.5);
+      const u = ease(t / LONG) * 0.55 + clamp(t / LONG) * 0.45;
       if (!there && !gone) {
         const [px, y] = way.at(u);
         const x = clamp(px, 14, w - 14);
-        trail.push([x, y, 0]);
-        spot = [x + area.left, y + area.top];
-        if (Math.random() < dt * 34) sparks.push({ x: x + chance(-8, 8), y: y + chance(-8, 8), go: [chance(-22, 22), chance(-30, 14)], r: chance(1.8, 5.5), age: 0, long: chance(0.6, 1.5) });
+        const speed = here ? Math.hypot(x - here[0], y - here[1]) / dt : 0;
+        for (let left = dt * (14 + Math.min(46, speed * 0.09)); Math.random() < left; left -= 1) dust.push(grain(x + chance(-5, 5), y + chance(-5, 5), [chance(-16, 16), chance(-20, 10)], chance(0.9, 2.3), deep));
+        here = [x, y];
+        spot = scene === hero ? null : [x + area.left, y + area.top];       // 첫 화면에서는 다른 시간이 비치는 ㅇ이 마우스에 그대로 남는다
         if (u > start) words.classList.add('on');
         if (t >= LONG) land();
       }
-      sparks = sparks.filter((one) => { one.age += dt; one.x += one.go[0] * dt; one.y += one.go[1] * dt; return one.age < one.long; });
+      dust = dust.filter((one) => {
+        const k = one.slow ? Math.exp(-dt * one.slow) : 1;
+        one.age += dt;
+        one.x += one.go[0] * dt;
+        one.y += one.go[1] * dt;
+        one.go = one.go.map((v) => v * k);
+        return one.age < one.long;
+      });
       pen.clearRect(0, 0, w, h);
       pen.globalCompositeOperation = 'lighter';
-      burst(dim);
-      ripple(from, t, reach * 0.6, dim);
-      if (there) ripple(way.at(1), t - LONG, reach * 0.26, dim);
-      Site.finger.streak(pen, trail, r);
-      sparks.forEach((one) => Site.finger.spark(pen, one.x, one.y, one.r, Math.sin(Math.PI * clamp(one.age / one.long)) * dim));
-      if (trail.length && !there && !gone) Site.finger.drop(pen, trail.at(-1)[0], trail.at(-1)[1], r * 1.15, t, clamp(t / 0.12));
-      frame = trail.length || sparks.length || t < LONG + 1.2 && gone < 0.3 ? requestAnimationFrame(tick) : 0;
+      dust.forEach(({ x, y, r: size, age, long, look }) => {
+        pen.globalAlpha = Math.sin(Math.PI * clamp(age / long) ** 0.6) * 0.8 * dim;
+        pen.drawImage(look, x - size, y - size, size * 2, size * 2);
+      });
+      const shown = clamp(t / 0.4) * clamp(1 - (t - LONG) / 0.7) * dim;
+      if (here && shown > 0) Site.finger.drop(pen, ...here, r, t, shown * 0.6);
+      frame = dust.length || t < LONG + 0.7 && gone < 0.5 ? requestAnimationFrame(tick) : 0;
       if (!frame) sheet.remove();
     };
     const leave = () => {
       if (show?.end !== leave) return;
       show = null;
       clearTimeout(rest);
-      if (!there) landed?.();
       words.classList.remove('on');
       words.classList.add('off');
-      setTimeout(() => words.remove(), 700);
+      setTimeout(() => words.remove(), 1000);
       if (document.hidden || !scene.isConnected) clean();
     };
     words.style.setProperty('--sweep', `${Math.max(0.3, (end - start) * LONG).toFixed(2)}s`);
@@ -161,30 +159,42 @@
   };
   const leave = () => show?.end();
 
-  /* ---------- 첫 화면: 로딩과 여는 장면이 끝나면 한 번. 빛이 닿은 자리에서 click 동그라미가 나온다(guide.js가 leading이 빠지기를 기다린다) ---------- */
-  const state = { hero: { active: true, hold: 0 } };
-  let waiting = 0;
-  hero.classList.add('leading');
-  const free = () => hero.classList.remove('leading');
-  const skip = () => { clearTimeout(waiting); watch.disconnect(); if (show?.scene !== hero) free(); };
-  const ready = () => hero.classList.contains('ready') && !page.classList.contains('opening') && !Site.boot?.now;
-  const greet = () => {
-    if (hero.classList.contains('met') || state.hero.hold > 0.03 || !state.hero.active) { skip(); return; }
-    if (!ready() || waiting) return;
-    waiting = setTimeout(() => {
-      watch.disconnect();
-      if (hero.classList.contains('met') || state.hero.hold > 0.03) { free(); return; }
-      const area = hero.querySelector('.stage').getBoundingClientRect();
-      lead(hero, { slot: hero.querySelector('.hello'), goal: () => [area.left + area.width / 2, area.top + area.height / 2], landed: free });
-    }, 300);
+  /* ---------- 첫 화면: 유리가 걷히고 인사가 나온 뒤 한 번. 빛은 scroll 동그라미로 간다 ---------- */
+  const disc = () => hero.querySelector('.guide-disc')?.getBoundingClientRect();
+  const front = { active: true, hold: 0, wait: 0, done: false };
+  const still = () => hero.classList.contains('met') && !page.classList.contains('opening') && !Site.boot?.now && front.active && front.hold < 0.03 && !main.inert && !document.hidden;
+  /* 인사와 동그라미 사이가 넉넉하면 그 가운데, 납작한 창이면 동그라미 왼쪽. 눕힌 휴대폰처럼 동그라미가 인사 옆에 앉으면 인사 바로 아래 */
+  const beside = (words, area) => {
+    const to = disc();
+    const top = hero.querySelector('.hello').getBoundingClientRect().bottom;
+    const [wide, tall] = [words.offsetWidth, words.offsetHeight];
+    const room = to.top - top - tall;
+    const [x, y] = to.top < top ? [area.left + (area.width - wide) / 2, Math.min(top + 1, area.bottom - tall - 2)]
+      : room > 30 ? [to.left + to.width / 2 - wide / 2, top + room * 0.56] : [to.left - wide - 22, to.top + (to.height - tall) / 2];
+    Object.assign(words.style, { left: `${x - area.left}px`, top: `${y - area.top}px` });
   };
-  const watch = new MutationObserver(greet);
-  [hero, page].forEach((el) => watch.observe(el, { attributes: true, attributeFilter: ['class'] }));
+  const greet = (late = HELLO, was = null) => {
+    clearTimeout(front.wait);
+    if (front.done || !still()) return;
+    front.wait = setTimeout(() => {
+      const y = hero.querySelector('.guide-seat')?.getBoundingClientRect().top;
+      if (front.done || show || !still() || !disc()?.width) return;
+      if (was === null || Math.abs(y - was) > 1) { greet(0.15, y); return; }      // 동그라미가 다 내려와 앉기를 기다린다
+      front.done = true;
+      watch.disconnect();
+      lead(hero, { seat: beside, goal: () => { const { left, top, width, height } = disc(); return [left + width / 2, top + height / 2]; } });
+    }, late * 1000);
+  };
+  const watch = new MutationObserver(() => greet());
+  watch.observe(hero, { attributes: true, attributeFilter: ['class'] });
+  watch.observe(page, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('site:lift', () => setTimeout(greet));
-  Site.stage.add(hero, (now) => {
-    state.hero = now;
-    if (show?.scene === hero && (now.hold > 0.03 || !now.active)) leave();
-    else if (!show) greet();
+  Site.stage.add(hero, ({ active, hold }) => {
+    const was = front.active && front.hold < 0.03;
+    Object.assign(front, { active, hold });
+    const now = active && hold < 0.03;
+    if (!now && show?.scene === hero) leave();
+    if (now !== was) greet();
   });
 
   /* ---------- 만지는 장면: 아무것도 하지 않고 있으면 한 번 더 ---------- */
@@ -192,7 +202,7 @@
   let here = null;                       // 다 들어와 멈춰 있는 장면
   let wait = 0;
   /* 제대로 만지고 있거나 이미 다 만든 장면인가 */
-  const busy = (el) => el.dataset.told === 'yes' || el.classList.contains('handled') || (el.id === 'scene-7' && (Site.seven?.growth?.clay ?? 0) > 0.02);
+  const busy = (el) => el.dataset.told === 'yes' || el.matches('.handled, .held') || (el.id === 'scene-7' && (Site.seven?.growth?.clay ?? 0) > 0.02);
   const again = (calm = CALM) => {
     clearTimeout(wait);
     if (!here || !left) return;
@@ -201,7 +211,7 @@
       if (!Site.finger.first(here) || Site.finger.spot()) { again(0.3); return; }      // 첫 시범이 다 끝나기를 기다린다
       left -= 1;
       const el = here;
-      lead(el, { slot: el.querySelector('.line'), goal: () => Site.finger.first(el) });
+      lead(el, { seat: (words) => { words.style.top = `${el.querySelector('.line').offsetTop}px`; }, goal: () => Site.finger.first(el) });
       const done = new MutationObserver(() => { if (busy(el)) leave(); if (show?.scene !== el) done.disconnect(); });
       done.observe(el, { attributes: true, attributeFilter: ['class', 'data-told'] });
     }, calm * 1000);
@@ -217,10 +227,11 @@
       if (!seat && show?.scene === el) leave();
     });
   });
-  const touched = () => { leave(); again(); };
+  const touched = () => { leave(); greet(); again(); };
   ['pointerdown', 'keydown'].forEach((name) => addEventListener(name, touched, { passive: true, capture: true }));
-  Site.stage.size(() => { leave(); again(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); again(); });
+  Site.stage.size(touched);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); greet(); again(); });
 
-  Site.lead = { get spot() { return show?.spot ?? null; } };
+  /* js/core/onward.js의 아래로 흐르는 빛도 같은 빛가루와 길을 쓴다 */
+  Site.lead = { WORDS, grain, road, get spot() { return show?.spot ?? Site.onward?.spot ?? null; } };
 })();
