@@ -24,7 +24,6 @@
     const n = Number(el.dataset.scene);
     return { n, el, now: { in: 0, hold: 0, out: 0, active: false }, view: el.querySelector('.view'), pinned: el.classList.contains('scene'), set: scenes[n], reply: reply[n] };
   });
-  const FLAT = { kind: -1, rings: [], depth: [2, 0, 0.62], open: 0.135 };
   let light = null;
   let here = null;                        // 지금 장면
   let host = null;                        // 캔버스가 놓인 자리
@@ -75,13 +74,12 @@
   };
 
   /* ---------- 장면 들어가기 ---------- */
+  const nameOf = (scene) => `${scene.n}-${art(scene)}${scene.reply?.early?.() ? '-early' : ''}`;
   const files = (scene, kind) => {
     const { art: name, extras = [] } = { ...scene.set.common, ...scene.set[kind] };
-    const flat = scene.reply?.flat?.();                  // 낮과 밤 그림만 있는 장면
     const tail = kind === 'wide' ? '' : `-${kind}`;
-    const own = scene.reply?.pictures?.(tail) ?? ['day', 'night'].map((time) => `images/${name}/${time}${tail}.webp`);
-    if (flat) return { day: own[0], night: own[1] };
-    return { day: own[0], night: own[1], ...Object.fromEntries(['map', ...extras].map((one) => [one, `images/magic/${scene.n}-${kind}-${one}.webp`])) };
+    const [day, night] = ['day', 'night'].map((time) => `images/${name}/${time}${tail}.webp`);
+    return { day, night, ...Object.fromEntries(['map', ...extras].map((one) => [one, `images/magic/${scene.n}-${kind}-${one}.webp`])) };
   };
   const enter = async (scene) => {
     if (!light) return;                                  // 느린 기기에서 마법을 거둔 뒤
@@ -90,14 +88,18 @@
     const kind = scene ? art(scene) : 'wide';
     const spec = scene?.set?.[kind];
     light.enter(null, null);
+    want = scene ? nameOf(scene) : '';
     if (!spec) return;
-    const name = want = `${scene.n}-${kind}${scene.reply?.phase?.() ?? ''}`;
+    const early = scene.reply?.early?.() ?? false;       // 아직 다 만들지 않았다
+    const values = { ...scene.set.common, ...spec, ...(early ? { rings: [] } : {}) };
+    const name = want;
+    if (early || !values.art) { light.enter(values, null); return; }   // 그림을 받지 않는 장면은 빛만 돈다
     try {
       const kit = await light.kit(name, files(scene, kind));
       if (turn !== asked || !light) return;             // 받는 동안 장면이 바뀌었거나 마법을 거두었다
       if (ready && ready !== name) light.drop(ready);
       ready = name;
-      light.enter({ ...scene.set.common, ...spec, ...(scene.reply?.flat?.() ? FLAT : {}) }, kit);
+      light.enter(values, kit);
     } catch (error) {
       console.warn('마법의 그림을 받지 못했어요:', error.message);
     }
@@ -112,7 +114,7 @@
     last = time;
     const join = joining();
     const scene = join ? (join.t < 0.5 ? join.from : join.to) : resting();
-    if (scene !== here || (here?.reply?.phase && !join && `${here.n}-${art(here)}${here.reply.phase()}` !== want)) enter(scene);
+    if (scene !== here || (here?.reply?.early && !join && nameOf(here) !== want)) enter(scene);
     if (!scene) return;
     mount(join ? null : scene);
     light.dark(Site.theme.dark);
@@ -130,7 +132,6 @@
       const area = show && canvas.getBoundingClientRect();
       light.lead(area?.width ? [(show[0] - area.left) / area.width, (show[1] - area.top) / area.height] : null, 1, 24);
       light.plain(scene.reply?.busy?.(scene.now, light) ?? false);
-      light.loose(scene.reply?.flat?.() || scene.reply?.loose?.() || false);
       light.halo(scene.reply?.halo?.(canvas.getBoundingClientRect()) ?? []);
       scene.reply?.play?.(light, dt, canvas.getBoundingClientRect());
     }
@@ -191,6 +192,13 @@
     all.forEach((scene) => Site.stage.add(scene.el, (now) => { scene.now = now; if (now.active) wake(); }));
     page.classList.add('magical');
     wake();
+  };
+  /* 빛이 지금 떠 있는 자리(창의 점). 꺼져 있으면 null */
+  Site.magic.spot = () => {
+    const area = light && canvas.isConnected ? canvas.getBoundingClientRect() : null;
+    if (!area?.width) return null;
+    const [x, y] = light.seen();
+    return [area.left + x * area.width, area.top + y * area.height];
   };
   /* 첫 화면이 다 뜬 뒤에 시작한다 */
   const start = () => setTimeout(begin, 600);

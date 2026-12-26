@@ -65,7 +65,7 @@
     frame = requestAnimationFrame(step);
   };
   const settle = () => {
-    const busy = page.classList.contains('opening') || Boolean(Site.boot?.now);   // 로딩과 여는 장면이 끝난 뒤에 나온다
+    const busy = page.classList.contains('opening') || Boolean(Site.boot?.now) || scene.classList.contains('leading');   // 로딩과 여는 장면이 끝나고, 길을 알려 주는 빛(js/core/lead.js)이 닿은 뒤에 나온다
     const open = scene.classList.contains('met');
     const next = busy || !scene.classList.contains('ready') || gone > 0.03 ? 'none' : open ? 'scroll' : 'press';
     if (next !== mode) {

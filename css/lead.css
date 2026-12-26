@@ -1,0 +1,57 @@
+/* 길을 알려 주는 빛과 "빛을 따라가세요"(js/core/lead.js). 글자는 장면의 문장이 나올 자리에 연하게 떴다가 물러난다 */
+.lead-words {
+  position: absolute;
+  z-index: 4;
+  left: var(--side);
+  margin: 0;
+  color: var(--on-sky);
+  font-family: var(--font-title);
+  font-size: clamp(26px, 2.9vw, 42px);
+  line-height: 1.4;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+  text-shadow: 0 0 16px rgba(255, 190, 110, .6);
+  pointer-events: none;
+  opacity: 0;
+  -webkit-mask: linear-gradient(100deg, #000 40%, transparent 60%) 100% 0 / 260% 100% no-repeat;       /* 오래된 삼성 인터넷은 앞머리가 붙은 이름만 안다 */
+  mask: linear-gradient(100deg, #000 40%, transparent 60%) 100% 0 / 260% 100% no-repeat;
+}
+/* 첫 화면은 이름 아래 가운데. 깨진 유리 위에서도 읽히게 종이색을 옅게 깐다 */
+.lead-words.middle {
+  left: 50%;
+  bottom: calc(6% + var(--bar, 0px));
+  padding: .5em 2em;
+  transform: translateX(-50%);
+  color: var(--ink);
+  background: radial-gradient(closest-side, var(--ground) 45%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ground) 88%, transparent) 45%, transparent);
+  text-shadow: none;
+}
+/* 빛이 지나가는 만큼 왼쪽부터 드러난다 */
+.lead-words.on {
+  opacity: .82;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  transition: opacity .3s, -webkit-mask-position var(--sweep, .8s) linear;
+  transition: opacity .3s, -webkit-mask-position var(--sweep, .8s) linear, mask-position var(--sweep, .8s) linear;
+}
+.lead-words.off {
+  opacity: 0;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  transition: opacity .6s;
+}
+.lead-light {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lead-words,
+  .lead-light {
+    display: none;
+  }
+}

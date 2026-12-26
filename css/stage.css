@@ -101,6 +101,10 @@
 .staged .scene > .stage:not(.wait) {
   pointer-events: auto !important;
 }
+/* 다 끝난 장면은 어디를 눌러도 다음 장면으로 넘어간다(js/core/tap.js) */
+.tap-on main * {
+  cursor: pointer !important;
+}
 /* 보이는 장면의 판은 이음 전부터 제 크기로 칠해 두고, 이음에서는 그 그림을 키우기만 한다 */
 .stage.warm,
 .stage.warm .pane,

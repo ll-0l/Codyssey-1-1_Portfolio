@@ -6,6 +6,7 @@
   const ease = (t) => 1 - (1 - t) ** 3, mixTo = (a, b, k) => a + (b - a) * k, part = (k, f) => 1 - (1 - k) ** f;   // part: 60분의 1초에 k만큼 가던 것을 지난 시간 f에 맞춘 값
   const FIRST = 'first', ALL = 'all', HANG = .1;   // HANG: 꽂힌 전선이 처지는 힘. 8에서 9로 넘어가는 그림의 전선과 맞춘 값
   const calm = Site.isCalm();
+  const lit = () => document.getElementById('scene-8').dataset.told === 'yes';
 
   class Wires extends EventTarget {
     constructor(cords, box, stage) {
@@ -92,7 +93,7 @@
 
     drop(e, color) {
       const h = this.held; if (!h || h.w.color !== color) return; this.held = null; this.buttons[color].classList.remove('held');
-      if (!h.moved) { this.toggle(h.w); return; }
+      if (!h.moved) { if (!lit()) this.toggle(h.w); return; }   // 불이 켜진 뒤에는 끌어야 뽑힌다. 누르면 다음 장면으로 간다(js/core/tap.js)
       const w = h.w; if (h.near < this.place.unit * .30) { this.plugIn(w, 220); return; }
       w.home = this.aside(w.color, {x: w.tx, y: w.ty}); w.moved = true;
     }

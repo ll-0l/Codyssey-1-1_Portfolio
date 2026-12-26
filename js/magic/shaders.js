@@ -18,7 +18,6 @@ in vec2 v; out vec4 o;
 uniform sampler2D here, other, fine, trace;     // 지금 시간의 그림, ㅇ 안의 다른 시간의 그림, 촘촘한 거리, 깨어나는 자리(빨강: 어디, 초록: 언제)
 uniform vec4 fit; uniform vec2 px;
 uniform vec3 L, C, axis; uniform float R, wake, bloom, open, t, size, reach, dark, show;
-uniform float loose;                               // 1이면 물건이 그림과 달라진 때(만져서 자란 뒤). ㅇ 안의 다른 시간만 남기고, 바깥에는 그림을 덮지 않는다
 uniform int kind; uniform vec4 eyes[2]; uniform vec2 stir;   // eyes: 그림 없는 장면의 ㅇ(x, y, 반지름, 방식) stir: 깨어난 만큼
 ${space}
 /* 촘촘한 거리: 두 칸에 나눠 담은 값을 둘레 네 점에서 읽어 고르게 잇는다 */
@@ -53,9 +52,9 @@ void main(){
   vec3 D = mix(base, then, inside);
 
   /* 겉면에 내려앉는 빛 */
-  float land = step(.02, d) * show * mix(1., inside, loose);
+  float land = step(.02, d) * show;
   vec3 warm = vec3(1., .66, .30), violet = vec3(.52, .30, 1.), pink = vec3(1., .38, .50);
-  vec3 light = vec3(0.), drawn = vec3(0.);
+  vec3 light = vec3(0.);
   if (land > 0.) {
     vec3 P = place(q, max(exact(q, d), .02)), N = bend(q), l = L - P;
     float r = length(l), fall = 1. / (1. + pow(r / (reach * .42), 2.)); fall *= smoothstep(reach * 2.6, reach * .6, r);
@@ -81,24 +80,11 @@ void main(){
       float flow = .55 + .45 * sin(atan(A.y, A.x) * 2. - t * 1.7);
       light += lin(texture(here, q).rgb) * glass * wake * flow * mix(6.5, 3., inside) * smoothstep(1.9, 1.2, rad);
       for (int i = 0; i < 2; i++) { float k = fract(t * .18 + float(i) / 2.), w = mix(1.3, 2.7, k); light += mix(violet, pink, k) * exp(-pow((rad - w) / .05, 2.)) * (1. - k) * wake * .22 * (1. - glass); }
-    } else if (kind == 1 && rad < 1.06 && up < .06 && up > -.92) {   // 그릇의 손자국을 따라 감겨 오르는 빛
-      float turn = atan(flat_.x, dot(flat_, cross(axis, vec3(1., 0., 0.)))) / 6.2832;
-      float w = fract(up * 6. / .92 + turn - t * .30);
-      float line = smoothstep(.0, .5, w) * smoothstep(1., .62, w), climb = smoothstep(0., .25, bloom * 1.5 - (up + .92) / .92 * .9);
-      light += mix(pink, warm, smoothstep(-.9, 0., up)) * pow(line, 3.) * climb * wake * 1.5;
-      light += warm * exp(-pow(up / .035, 2.)) * wake * smoothstep(.55, 1., bloom) * 2.2;
-    } else if (kind == 1 || kind == 2) {               // 바닥 위로 번져 나가는 ㅇ. 잔에서는 테두리도 함께 데워진다
-      if (rad < 2.45) for (int i = 0; i < 3; i++) { float k = fract(t * .16 + float(i) / 3.), w = mix(1., 2.4, k); light += mix(warm, violet, k) * exp(-pow((rad - w) / .045, 2.)) * (1. - k) * wake * mix(.9, .5, float(kind - 1)) * smoothstep(.5, .1, abs(up) - (kind == 2 ? 1.2 : 0.)); }
-      if (kind == 2) light += warm * exp(-pow((rad - .97) / .06, 2.) - pow(up / .07, 2.)) * wake * 1.8;
-    } else if (kind == 5) {                            // 고리 조명: 빛이 고리를 한 바퀴 돈다
-      float turn = fract(atan(A.y, A.x) / 6.2832 - t * .22);
-      light += mix(pink, warm, turn) * exp(-pow((rad - 1.) / .05, 2.)) * smoothstep(.35, .05, abs(up)) * (.25 + 1.9 * pow(turn, 5.)) * wake * 1.5;
     }
-    if (kind == 3 || kind == 4) {                      // 도면의 선이 그려지고, 창문에 차례로 불이 켜진다
+    if (kind == 4) {                                   // 창문에 차례로 불이 켜진다
       vec2 k = texture(trace, q).rg;
       float on = smoothstep(k.g, k.g + .05, bloom * 1.06);
-      if (kind == 4) light += vec3(1., .70, .30) * k.r * on * (2.6 + .5 * sin(t * 1.3 + k.g * 40.)) * smoothstep(0., .06, bloom);
-      else drawn = mix(vec3(1., .62, .20), vec3(1., .80, .42), k.g) * k.r * (on * .72 * wake + 1.3 * exp(-pow((bloom * 1.06 - k.g) / .05, 2.))) * smoothstep(0., .06, bloom);   // 파란 선은 곱해서는 밝아지지 않아 금빛으로 물들인다
+      light += vec3(1., .70, .30) * k.r * on * (2.6 + .5 * sin(t * 1.3 + k.g * 40.)) * smoothstep(0., .06, bloom);
     }
   }
   float gain = mix(mix(.34, .75, dark), mix(mix(1.05, .62, noon), .42, dark), inside);   // 낮에는 여리게, 밤에는 또렷하게
@@ -107,7 +93,7 @@ void main(){
   vec3 sum = lin(D) * (1. + light) + light * light * .008;
   float top = max(sum.r, max(sum.g, sum.b)), room = max(.72, max(D.r, max(D.g, D.b)) * max(D.r, max(D.g, D.b)));
   if (top > room) sum = mix(sum, vec3(top), .25 * smoothstep(room, 3., top)) * (room + (1.03 - room) * (1. - exp(-(top - room) / .9))) / top;   // 하얗게 날아가지 않게
-  D = sqrt(max(sum, 0.)); { float ink = max(drawn.r, max(drawn.g, drawn.b)); D = mix(D, drawn / max(ink, .001) * vec3(1., .96, .9) + .10 * max(0., ink - .8), clamp(ink, 0., .92)); }
+  D = sqrt(max(sum, 0.));
 
   /* 빛 한 알: 아주 작은 ㅇ. 물건 뒤로 가면 가려진다 */
   float hide = mix(1., smoothstep(-.02, .06, -depth.x / -max(d, .02) + L.z + reach * .02), show * step(.02, d));
@@ -121,7 +107,7 @@ void main(){
   vec3 prism = exp(-pow((k - vec3(.985, .965, .945)) / vec3(.030, .030, .034), vec3(2.))) * vec3(1., .82, .95);
   D = mix(D, 1. - (1. - D) * (1. - prism * .50), lip);
   D *= 1. - mix(.16, .06, noon) * exp(-pow((k - 1.035) / .035, 2.)) * lip;
-  float cover = max(max(inside, smoothstep(1.13, 1.05, k) * step(.004, open) * (1. - loose)), min(1., dot(light + drawn, vec3(1.)) * 4.) * land);
+  float cover = max(max(inside, smoothstep(1.13, 1.05, k) * step(.004, open)), min(1., dot(light, vec3(1.)) * 4.) * land);
   /* 그림 없이 빛만 얹는 장면: 렌즈는 속이 환해지고, 릴에는 빛이 감긴다 */
   for (int i = 0; i < 2; i++) if (eyes[i].z > 0. && stir[i] > .002) {
     vec2 z = (v - eyes[i].xy) * px / min(px.x, px.y) / eyes[i].z; float r = length(z), turn = atan(z.y, z.x) / 6.2832;

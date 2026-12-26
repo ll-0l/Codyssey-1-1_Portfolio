@@ -11,6 +11,7 @@
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const chance = (a, b) => a + (b - a) * Math.random();
   let now = null;                        // 지금 보이는 시범의 자리(창의 점). js/magic/main.js가 방문자의 빛을 여기로 데려온다
+  const first = new WeakMap();           // 장면마다 시범이 시작한 자리. js/core/lead.js의 빛이 여기로 온다
 
   /* 번지는 빛 한 점. 한 번만 그려 두고 크기를 바꿔 찍는다 */
   const glow = (stops) => {
@@ -25,6 +26,35 @@
   };
   const halo = glow([[0, 'rgba(255, 214, 138, .85)'], [0.22, 'rgba(255, 184, 92, .46)'], [0.55, 'rgba(255, 158, 66, .15)'], [1, 'rgba(255, 150, 60, 0)']]);
   const core = glow([[0, 'rgba(255, 250, 232, 1)'], [0.34, 'rgba(255, 226, 160, .8)'], [0.7, 'rgba(255, 178, 84, .22)'], [1, 'rgba(255, 160, 70, 0)']]);
+
+  const stamp = (pen, what, x, y, r, a) => { if (a > 0.004) { pen.globalAlpha = Math.min(1, a); pen.drawImage(what, x - r, y - r, r * 2, r * 2); } };
+  /* 지나간 길: 이웃한 두 자리 [x, y, 지난 때(초)] 사이를 촘촘히 찍어 끊기지 않게 잇는다 */
+  const streak = (pen, path, r) => path.forEach(([x1, y1, age], i) => {
+    if (!i) return;
+    const [x0, y0, past] = path[i - 1];
+    const many = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3));
+    for (let k = 0; k < many; k++) {
+      const left = clamp(1 - (past + (age - past) * k / many) / TAIL);
+      const [x, y] = [x0 + (x1 - x0) * k / many, y0 + (y1 - y0) * k / many];
+      stamp(pen, halo, x, y, r * (0.8 + 1.5 * left), 0.17 * left * left);
+      stamp(pen, core, x, y, r * (0.14 + 0.38 * left), 0.7 * left ** 1.4);
+    }
+  });
+  /* 빛 한 알: 기울어진 채 천천히 도는 작은 ㅇ */
+  const drop = (pen, x, y, r, t, shown, press = 0) => {
+    stamp(pen, halo, x, y, r * (4.6 + 1.6 * press), shown * (0.8 + 0.08 * Math.sin(t * 2.3)));
+    stamp(pen, core, x, y, r * 1.1, shown * (0.35 + 0.5 * press));
+    const thin = 0.62 + 0.38 * Math.abs(Math.cos(t * 1.1));
+    [[r * 0.5, 'rgba(255, 176, 84, .5)'], [r * 0.2, 'rgba(255, 244, 214, 1)']].forEach(([wide, color]) => {
+      pen.globalAlpha = shown;
+      pen.lineWidth = wide;
+      pen.strokeStyle = color;
+      pen.beginPath();
+      pen.ellipse(x, y, r, r * thin, t * 0.7, 0, Math.PI * 2);
+      pen.stroke();
+    });
+  };
+  const wide = () => clamp(innerWidth * 0.013, 13, 20);      // 빛 한 알의 크기(px)
 
   /* pad: 만지는 자리. 이음 그림보다 위에 있어야 하므로 pad가 아니라 장면의 판(.pane)에 놓는다 */
   const finger = (pad) => {
@@ -61,43 +91,15 @@
       Object.entries({ left: pad.offsetParent.offsetLeft + pad.offsetLeft - ROOM, top: pad.offsetParent.offsetTop + pad.offsetTop - ROOM, width: w + ROOM * 2, height: h + ROOM * 2 }).forEach(([name, value]) => { sheet.style[name] = `${value}px`; });
       pen.setTransform(sharp, 0, 0, sharp, ROOM * sharp, ROOM * sharp);
     };
-    const stamp = (what, x, y, r, a) => { if (a > 0.004) { pen.globalAlpha = Math.min(1, a); pen.drawImage(what, x - r, y - r, r * 2, r * 2); } };
     const draw = () => {
       const [w, h] = size;
-      const r = clamp(innerWidth * 0.013, 13, 20) * (1 - 0.22 * press);
+      const r = wide() * (1 - 0.22 * press);
       pen.clearRect(-ROOM, -ROOM, w + ROOM * 2, h + ROOM * 2);
       pen.globalCompositeOperation = 'lighter';
-      /* 지나간 길: 이웃한 두 자리 사이를 촘촘히 찍어 끊기지 않게 잇는다 */
-      trail.forEach((one, i) => {
-        const past = trail[i - 1];
-        if (!past) return;
-        const [x0, y0, x1, y1] = [past.x * w, past.y * h, one.x * w, one.y * h];
-        const far = Math.hypot(x1 - x0, y1 - y0);
-        const many = Math.max(1, Math.ceil(far / 3));
-        for (let k = 0; k < many; k++) {
-          const left = clamp(1 - (past.age + (one.age - past.age) * k / many) / TAIL);
-          const [x, y] = [x0 + (x1 - x0) * k / many, y0 + (y1 - y0) * k / many];
-          stamp(halo, x, y, r * (0.8 + 1.5 * left), 0.17 * left * left);
-          stamp(core, x, y, r * (0.14 + 0.38 * left), 0.7 * left ** 1.4);
-        }
-      });
-      sparks.forEach((one) => stamp(core, one.x, one.y, one.r, Math.sin(Math.PI * clamp(one.age / one.long)) * 0.95));
+      streak(pen, trail.map(({ x, y, age }) => [x * w, y * h, age]), r);
+      sparks.forEach((one) => stamp(pen, core, one.x, one.y, one.r, Math.sin(Math.PI * clamp(one.age / one.long)) * 0.95));
       const head = trail.at(-1);
-      if (head && shown > 0) {
-        const [x, y] = [head.x * w, head.y * h];
-        stamp(halo, x, y, r * (4.6 + 1.6 * press), shown * (0.8 + 0.08 * Math.sin(t * 2.3)));
-        stamp(core, x, y, r * 1.1, shown * (0.35 + 0.5 * press));
-        /* 작은 ㅇ: 기울어진 채 천천히 돈다 */
-        const thin = 0.62 + 0.38 * Math.abs(Math.cos(t * 1.1));
-        [[r * 0.5, 'rgba(255, 176, 84, .5)'], [r * 0.2, 'rgba(255, 244, 214, 1)']].forEach(([wide, color]) => {
-          pen.globalAlpha = shown;
-          pen.lineWidth = wide;
-          pen.strokeStyle = color;
-          pen.beginPath();
-          pen.ellipse(x, y, r, r * thin, t * 0.7, 0, Math.PI * 2);
-          pen.stroke();
-        });
-      }
+      if (head && shown > 0) drop(pen, head.x * w, head.y * h, r, t, shown, press);
       pen.globalAlpha = 1;
       pen.globalCompositeOperation = 'source-over';
     };
@@ -126,6 +128,7 @@
           if (Math.random() < dt * (5 + Math.min(16, speed * 0.03))) sparks.push({ x: x + chance(-8, 8), y: y + chance(-8, 8), go: [chance(-14, 14), chance(-26, 4)], r: chance(1.6, 5), age: 0, long: chance(0.6, 1.5) });
           const area = pad.getBoundingClientRect();
           now = [area.left + x, area.top + y];
+          if (!last) first.set(pad.closest('[data-scene]'), now);
         } else now = null;
         while (trail.length > (shown ? 1 : 0) && trail[0].age > TAIL) trail.shift();
         sparks = sparks.filter((one) => { one.age += dt; one.x += one.go[0] * dt; one.y += one.go[1] * dt; return one.age < one.long; });
@@ -136,5 +139,5 @@
       hide() { if (shown || trail.length) clear(); }
     };
   };
-  Site.finger = Object.assign(finger, { spot: () => now });
+  Site.finger = Object.assign(finger, { spot: () => now ?? Site.lead?.spot ?? null, first: (scene) => first.get(scene) ?? null, streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
 })();

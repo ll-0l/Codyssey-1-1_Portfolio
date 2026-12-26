@@ -34,6 +34,7 @@
   let held = null;                      // 지금 멈춰 있는 자리: { stop, way, from }
   let glide = null;                     // 이음을 넘기는 중: { from, to, way, start, time, fast, y }. fast는 떠날 때의 빠르기, y는 지금 자리
   let touch = null;                     // 멈춰 있는 동안 닿은 손가락의 높이
+  let cut = null;                       // 넘기던 이음을 손가락이 세운 것: { way, y }
   let was = scrollY;
   let pace = { at: 0, now: 0 };         // 스크롤이 움직이는 빠르기(px/ms)와 잰 때
 
@@ -134,14 +135,18 @@
     else if (event.cancelable) event.preventDefault();
   };
   addEventListener('touchstart', ({ touches }) => {
-    if (glide) halt();
+    cut = glide && { way: glide.way, y: scrollY };
+    halt();
     if (!held) return;
     if (early()) touch = touches[0].clientY;
     else free();
   }, { passive: true, capture: true });
   ['touchend', 'touchcancel'].forEach((name) => addEventListener(name, () => {
     touch = null;
-    finish();                                                // 이음 도중에 손을 떼면 미끄러짐을 기다리지 않고 바로 넘긴다
+    const { way, y } = cut ?? {};
+    cut = null;
+    if (way && !push.finger && Math.abs(scrollY - y) < NEAR) Site.pause.turn(way);           // 톡 건드리기만 했으면 가던 쪽으로 마저 넘긴다
+    else finish();                                           // 이음 도중에 손을 떼면 미끄러짐을 기다리지 않고 바로 넘긴다
   }, { passive: true }));
   addEventListener('keydown', (event) => {
     if (push.leaps(event)) { free(); halt(); return; }
@@ -279,6 +284,8 @@
     get on() { return Boolean(held); },
     /* 막 멈춰서 새로 밀어도 아직 놓아주지 않는 동안인가 */
     get early() { return Boolean(held) && early(); },
+    /* 문장을 읽고 그림까지 다 본 장면인가. 이때부터는 눌러서도 넘어간다(js/core/tap.js) */
+    done(el) { return told.has(el) && now() >= seen(el); },
     /* 보여 줄 자리. 스크롤이 미끄러져 어긋나도 이 자리를 보여 준다. 스크롤을 그대로 따라가면 null */
     get y() { return glide?.y ?? held?.stop.y() ?? null; },
     /* 장면의 길이를 잴 때마다. rest: 장면이 제자리에 서는 스크롤 값을 주는 함수 */
