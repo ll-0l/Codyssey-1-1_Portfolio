@@ -1,0 +1,90 @@
+/* 솜구름 글자(puff): 하늘에 뜬 문구에 구름과 같은 결을 준다. 해 쪽이 밝고 반대쪽에 그늘이 지며, 필름처럼 가장자리가 아주 살짝 번진다.
+   만드는 방식은 letters.css와 같다. 하늘 그림은 건드리지 않는다 */
+
+/* ---------- 1. 색: 낮과 밤 ---------- */
+.puff-sun { flood-color: #fffdf6; flood-opacity: .95; }
+.puff-shade { flood-color: #7fadd6; flood-opacity: .4; }
+.puff-near { flood-color: #ffe9d2; flood-opacity: .2; }
+/* 낮 하늘은 밝아서, 글자 둘레의 하늘을 한 톤 깊게 해 대비를 지킨다 */
+.puff-far { flood-color: #14569a; flood-opacity: .42; }
+.puff-under { flood-color: #0b3a74; flood-opacity: .46; }
+[data-theme="dark"] .puff-sun { flood-color: #fffaf0; flood-opacity: .95; }
+[data-theme="dark"] .puff-shade { flood-color: #a86f6c; flood-opacity: .5; }
+[data-theme="dark"] .puff-near { flood-color: #ffc98a; flood-opacity: .36; }
+[data-theme="dark"] .puff-far { flood-color: #5f7fc4; flood-opacity: .3; }
+[data-theme="dark"] .puff-under { flood-color: #02041c; flood-opacity: .6; }
+
+/* ---------- 2. 솜구름 글자: 하늘에 뜬 문구. 2~8번의 문장(.line)과 12번의 인사(#end-gift) ---------- */
+:is(.line, #end-gift) > span {
+  width: fit-content;
+  background: currentColor url(../../images/features/ink-sky-day.webp) 0 0/256px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: url(#puff-small);
+}
+[data-theme="dark"] :is(.line, #end-gift) > span {
+  background-image: url(../../images/features/ink-sky-night.webp);
+}
+/* 작은 줄은 읽기 쉽게 결을 반쯤 덮고, 볼륨 없이 필름의 번짐만 준다 */
+:is(.line > .sub, #end-gift > span + span) {
+  background-image: linear-gradient(rgb(255 253 247 / .55) 0 0), url(../../images/features/ink-sky-day.webp);
+  filter: url(#puff-tiny);
+}
+[data-theme="dark"] :is(.line > .sub, #end-gift > span + span) {
+  background-image: linear-gradient(rgb(255 243 220 / .55) 0 0), url(../../images/features/ink-sky-night.webp);
+}
+#contact:not(.live) #end-gift > span {
+  margin-inline: auto;
+}
+/* 5번의 낮: 구름 그늘 위의 남색 글씨라, 하늘빛 대신 솜에 눌린 잉크로 둔다 */
+:root:not([data-theme="dark"]) #scene-5 .line > .main {
+  background-image: url(../../images/features/ink-paper-day.webp);
+  background-size: 128px;
+  filter: url(#cut-r-small);
+}
+:root:not([data-theme="dark"]) #scene-5 .line > .sub {
+  background-image: none;
+  filter: none;
+}
+/* 문구가 나타나고 물러나는 동안 글자를 다시 칠하지 않고, 칠해 둔 한 겹의 짙기만 바꾼다 */
+.stage.warm > .line {
+  will-change: opacity, translate;
+}
+
+/* ---------- 3. 태블릿과 컴퓨터: 글자가 큰 만큼 더 도톰하게 ---------- */
+@media (min-width: 768px) {
+  :is(.line > .main, #end-gift > span:first-child) {
+    filter: url(#puff);
+  }
+  :root:not([data-theme="dark"]) #scene-5 .line > .main {
+    filter: url(#cut-r);
+  }
+}
+
+/* ---------- 4. 사파리: 까닭은 letters.css의 5와 같다 ---------- */
+@supports (font: -apple-system-body) {
+  :is(.line, #end-gift) > span,
+  :is(.line > .main, #end-gift > span:first-child),
+  :is(.line > .sub, #end-gift > span + span) {
+    filter: drop-shadow(-1px 1.4px 1.6px rgb(11 58 116 / .46)) drop-shadow(0 0 5px rgb(20 86 154 / .3));
+  }
+  [data-theme="dark"] :is(.line, #end-gift) > span {
+    filter: drop-shadow(0 0 1.2px rgb(255 201 138 / .4)) drop-shadow(0 0 5px rgb(95 127 196 / .35));
+  }
+  :root:not([data-theme="dark"]) #scene-5 .line > .main {
+    background-image: linear-gradient(color-mix(in srgb, #0a0628 62%, transparent) 0 0), url(../../images/features/ink-paper-day.webp);
+    text-shadow: -.05em .062em .02em rgb(205 196 255 / .26);
+    filter: drop-shadow(-.022em .032em .3px rgb(255 253 246 / .95));
+  }
+}
+
+/* 사용자가 고른 색만 쓰는 고대비 화면 */
+@media (forced-colors: active) {
+  :root :is(.line, #end-gift) > span {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+}

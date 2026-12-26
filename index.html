@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="css/features/repos.css">
   <link rel="stylesheet" href="css/features/form.css">
   <link rel="stylesheet" href="css/features/letters.css">
+  <link rel="stylesheet" href="css/features/letters-sky.css">
   <link rel="stylesheet" href="css/magic.css">
 
   <!-- 바탕 → 과제 필수 기능 → 장면 틀 → 장면 -->
@@ -491,6 +492,33 @@
     <feGaussianBlur in="SourceAlpha" stdDeviation=".29"/><feOffset dx="-1.15" dy="1.44" result="cut-wall-a"/><feComposite in="SourceAlpha" in2="cut-wall-a" operator="out" result="cut-wall-b"/><feFlood class="cut-wall"/><feComposite in2="cut-wall-b" operator="in" result="cut-wall"/>
     <feGaussianBlur in="SourceAlpha" stdDeviation=".22"/><feOffset dx=".58" dy="-.72" result="cut-lit-a"/><feComposite in="SourceAlpha" in2="cut-lit-a" operator="out" result="cut-lit-b"/><feFlood class="cut-lit"/><feComposite in2="cut-lit-b" operator="in" result="cut-lit"/>
     <feMerge><feMergeNode in="cut-dent"/><feMergeNode in="cut-rim"/><feMergeNode in="cut-lip"/><feMergeNode in="SourceGraphic"/><feMergeNode in="cut-cast"/><feMergeNode in="cut-wall"/><feMergeNode in="cut-lit"/></feMerge>
+  </filter>
+</svg>
+<!-- 하늘 문구의 필터. 색은 css/features/letters-sky.css -->
+<svg class="sr" aria-hidden="true">
+  <filter id="puff" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.4"/><feOffset dx="-1.5" dy="2" result="puff-under-a"/><feFlood class="puff-under"/><feComposite in2="puff-under-a" operator="in" result="puff-under"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dx="0" dy="0" result="puff-far-a"/><feFlood class="puff-far"/><feComposite in2="puff-far-a" operator="in" result="puff-far"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.3"/><feOffset dx="0" dy="0" result="puff-near-a"/><feFlood class="puff-near"/><feComposite in2="puff-near-a" operator="in" result="puff-near"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation=".36" result="soft"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.5"/><feOffset dx="1.6" dy="-2" result="puff-shade-a"/><feComposite in="SourceAlpha" in2="puff-shade-a" operator="out" result="puff-shade-b"/><feFlood class="puff-shade"/><feComposite in2="puff-shade-b" operator="in" result="puff-shade"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".5"/><feOffset dx="-.8" dy="1" result="puff-sun-a"/><feComposite in="SourceAlpha" in2="puff-sun-a" operator="out" result="puff-sun-b"/><feFlood class="puff-sun"/><feComposite in2="puff-sun-b" operator="in" result="puff-sun"/>
+    <feMerge><feMergeNode in="puff-under"/><feMergeNode in="puff-far"/><feMergeNode in="puff-near"/><feMergeNode in="soft"/><feMergeNode in="puff-shade"/><feMergeNode in="puff-sun"/></feMerge>
+  </filter>
+  <filter id="puff-small" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.44"/><feOffset dx="-.9" dy="1.2" result="puff-under-a"/><feFlood class="puff-under"/><feComposite in2="puff-under-a" operator="in" result="puff-under"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.6"/><feOffset dx="0" dy="0" result="puff-far-a"/><feFlood class="puff-far"/><feComposite in2="puff-far-a" operator="in" result="puff-far"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".78"/><feOffset dx="0" dy="0" result="puff-near-a"/><feFlood class="puff-near"/><feComposite in2="puff-near-a" operator="in" result="puff-near"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation=".22" result="soft"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".9"/><feOffset dx=".96" dy="-1.2" result="puff-shade-a"/><feComposite in="SourceAlpha" in2="puff-shade-a" operator="out" result="puff-shade-b"/><feFlood class="puff-shade"/><feComposite in2="puff-shade-b" operator="in" result="puff-shade"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".3"/><feOffset dx="-.48" dy=".6" result="puff-sun-a"/><feComposite in="SourceAlpha" in2="puff-sun-a" operator="out" result="puff-sun-b"/><feFlood class="puff-sun"/><feComposite in2="puff-sun-b" operator="in" result="puff-sun"/>
+    <feMerge><feMergeNode in="puff-under"/><feMergeNode in="puff-far"/><feMergeNode in="puff-near"/><feMergeNode in="soft"/><feMergeNode in="puff-shade"/><feMergeNode in="puff-sun"/></feMerge>
+  </filter>
+  <filter id="puff-tiny" x="-8%" y="-45%" width="116%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.6"/><feOffset dx="-.7" dy="1" result="puff-under-a"/><feFlood class="puff-under"/><feComposite in2="puff-under-a" operator="in" result="puff-under"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="4"/><feOffset dx="0" dy="0" result="puff-far-a"/><feFlood class="puff-far"/><feComposite in2="puff-far-a" operator="in" result="puff-far"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation=".2" result="soft"/>
+    <feMerge><feMergeNode in="puff-under"/><feMergeNode in="puff-far"/><feMergeNode in="soft"/></feMerge>
   </filter>
 </svg>
 </body>

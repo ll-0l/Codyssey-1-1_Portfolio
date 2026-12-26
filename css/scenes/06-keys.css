@@ -89,7 +89,7 @@
 #six-stage #six-hovers img.on {
   opacity: 1;
 }
-/* 문장: 자리와 크기는 재기획-v01/글자-기준. 위 60px은 메뉴 자리 */
+/* 문장: 자리와 크기는 css/style.css의 공통 값. 위 60px은 메뉴 자리 */
 #six-stage #six-phone,
 #six-stage #six-mac,
 #six-stage #six-air,
