@@ -193,7 +193,7 @@
     trip = null; push.leave = true; slide(y); return true;
   };
   const settle = () => {                   // 스크롤 막대를 끌다 놓는 것처럼 어중간하게 멈추면 가까운 작품으로
-    if (Site.stage.going || page.classList.contains('riding')) return later();     // 메뉴로 지나가거나 이음을 넘기는 중(js/core/ride.js)에는 붙잡지 않는다
+    if (Site.stage.going || Site.stage.sizing || page.classList.contains('riding')) return later();     // 메뉴로 지나가거나 창 크기가 막 바뀌었거나 이음을 넘기는 중(js/core/ride.js)에는 붙잡지 않는다
     if (finger || !works.length || !near() || Math.abs(scrollY - end()) < 2) return;   // 다음 장면에 딱 맞게 섰으면 그대로 둔다
     if (!pinned()) { const low = scrollY < top(), y = heading > 0 ? (low ? top() : out(1)) : (low ? out(-1) : top() + count() * step()); if (Math.abs(y - scrollY) > 2) slide(y); return; }   // 가던 쪽으로 마저 간다
     const at = (scrollY - top()) / step(); if (Math.abs(at - Math.round(at)) * step() > 1.5) ride(clamp(Math.round(at), 0, count()));
@@ -277,9 +277,8 @@
   const measure = () => {
     const next = upright.matches ? TALL : WIDE;
     if (next !== form) { form = next; glide = null; hover = -99; lens.to = lens.z = 1; old = now; cut = 0; base = 0; }
-    const keep = pinned() ? Math.round(gone) : -1, size = step(); root.style.setProperty('--step', `${size}px`); root.style.setProperty('--run', `${count() * size}px`);
+    const size = step(); root.style.setProperty('--step', `${size}px`); root.style.setProperty('--run', `${count() * size}px`);
     stops.replaceChildren(...now.map((_, i) => { const b = document.createElement('b'); b.style.top = `${i * size}px`; return b; }));   // 스크롤이 멈추는 자리
-    if (keep > 0) scrollTo({ top: top() + clamp(keep, 0, count()) * size, behavior: 'instant' });   // 화면을 돌려도 보던 작품에 머문다
     const p = place(); [['x', p.x], ['y', p.y], ['r', p.r]].forEach(([k, v]) => page.style.setProperty(`--lens-${k}`, `${v.toFixed(1)}px`));
     settleText(); fetchPlates(); follow(); dirty = true;
   };
@@ -346,7 +345,7 @@
       works = (await Site.works.ready).map((w) => ({ ...w, lens: `${HOME}lens-${w.id}.webp` })); if (!works.length) throw new Error('작품 자료가 없습니다');
       now = old = works.map((w, i) => i); build();
       form = upright.matches ? TALL : WIDE; night = isDark() ? 1 : 0;
-      new ResizeObserver(measure).observe(stage); addEventListener('scroll', follow, { passive: true });
+      new ResizeObserver(measure).observe(stage); Site.stage.size(measure); addEventListener('scroll', follow, { passive: true });   // 창 크기가 바뀌면 길이를 먼저 고치고, 보던 작품의 자리는 js/core/stage.js가 지킨다
       new MutationObserver(() => { fetchPlates(); if (artReady) needNotes().then(() => { dirty = true; }); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       new IntersectionObserver((seen) => { visible = seen.at(-1).isIntersecting; dirty = true; if (visible) wake(); }).observe(stage);
       document.addEventListener('visibilitychange', () => { if (visible) wake(); });

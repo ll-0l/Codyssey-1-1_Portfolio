@@ -1,0 +1,229 @@
+/* 윗줄의 이름표, 토글, 단추가 지금 장면의 빛과 색을 머금는다. 모양과 그림은 공용 부품 그대로 두고 색과 그림자만 바꾼다.
+   js/core/air.js가 보고 있는 장면의 번호를 data-air에 적으면, 아래 표의 값으로 천천히 옮겨 간다
+   --air-cast  천 전체에 드는 빛의 색(곱하기)
+   --air-dye   낮: 천에 배는 둘레의 색(밝기는 그대로 두고 색만)
+   --air-glow  밤: 어두운 천에 더해지는 둘레의 빛. 달과 글자의 금빛은 그대로 남는다
+   --air-fall  바닥에 지는 그림자의 색
+   -l은 왼쪽의 이름표, -r은 오른쪽의 토글과 단추. 장면의 왼쪽과 오른쪽은 빛이 다르다 */
+@property --air-cast-l { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --air-cast-r { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --air-dye-l { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --air-dye-r { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --air-glow-l { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --air-glow-r { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --air-fall-l { syntax: "<color>"; inherits: true; initial-value: rgba(46,34,52,.4); }
+@property --air-fall-r { syntax: "<color>"; inherits: true; initial-value: rgba(46,34,52,.4); }
+
+/* 그림의 주소를 여기에 다시 적는다. 변수에 담긴 주소는 쓰는 파일에서 세어 읽혀, ui.css의 것을 그대로 쓰면 찾지 못한다 */
+.site {
+  --air-name-day: url(../ui/img/name-day-r.webp);
+  --air-name-night: url(../ui/img/name-night-r.webp);
+  --air-round-day: url(../ui/img/round-day-r.webp);
+  --air-round-night: url(../ui/img/round-night-r.webp);
+  --air-roll: url(../ui/img/toggle-r.webp);
+  --air-lean: 1;                      /* 그림자가 지는 쪽. 빛이 오른쪽이면 왼쪽(1), 왼쪽이면 오른쪽(-1) */
+  transition: --air-cast-l .9s, --air-cast-r .9s, --air-dye-l .9s, --air-dye-r .9s, --air-glow-l .9s, --air-glow-r .9s, --air-fall-l .9s, --air-fall-r .9s;
+}
+.site[data-light="left"] {
+  --air-name-day: url(../ui/img/name-day-l.webp);
+  --air-name-night: url(../ui/img/name-night-l.webp);
+  --air-round-day: url(../ui/img/round-day-l.webp);
+  --air-round-night: url(../ui/img/round-night-l.webp);
+  --air-roll: url(../ui/img/toggle-l.webp);
+  --air-lean: -1;
+}
+.site > .ui-name {
+  --air-cast: var(--air-cast-l);
+  --air-dye: var(--air-dye-l);
+  --air-glow: var(--air-glow-l);
+  --air-fall: var(--air-fall-l);
+}
+.site > :is(.ui-toggle, .ui-round) {
+  --air-cast: var(--air-cast-r);
+  --air-dye: var(--air-dye-r);
+  --air-glow: var(--air-glow-r);
+  --air-fall: var(--air-fall-r);
+}
+/* 그림에 함께 구워진 회색 그림자는 천의 가장자리에서 오려 내고(가장자리 밑에는 천의 색을 깔아 틈이 비치지 않게 한다), 장면의 색으로 부드럽게 다시 놓는다. 가까운 것은 진하고 먼 것은 옅다 */
+.site > :is(.ui-name, .ui-toggle, .ui-round):not(:focus-visible) {
+  box-shadow:
+    calc(var(--air-lean) * -1px) 1.5px 1.5px var(--air-more, 0px) var(--air-fall),
+    calc(var(--air-lean) * -2.5px) 4px 7px var(--air-more, 0px) var(--air-fall),
+    1px 0 9px var(--air-halo, transparent);
+}
+.site > .ui-round {
+  --air-disc: calc((var(--d) + 28px) * .3295);           /* 그림 속 단추의 반지름. 상자(--d)보다 조금 크다 */
+  --air-more: calc(var(--air-disc) - var(--d) / 2);      /* 그만큼 그림자도 넓힌다 */
+}
+[data-theme="dark"] .site > .ui-toggle {
+  --air-cloth: #6b638f;
+  --air-halo: rgba(255,212,150,.2);   /* 밤에는 달빛이 토글 밖으로 조금 번진다 */
+}
+.site > .ui-name::before,
+.site > .ui-name::after {
+  background: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-name-day) center/100% 100% no-repeat #ecdfc8;
+  background-blend-mode: multiply, screen, color, normal;
+  clip-path: inset(calc(var(--t) * 7.35) calc(var(--t) * 8.35) round 99px);
+}
+.site > .ui-name::after {
+  background-image: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-name-night);
+  background-color: #42407f;
+}
+.site > .ui-toggle::before {
+  background-image: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-roll);
+  background-color: var(--air-cloth, #ecdfc8);
+  background-position: 0 0, 0 0, 0 0, 0 calc(var(--ui-f) / 27 * 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% auto;
+  background-blend-mode: multiply, screen, color, normal;
+  clip-path: inset(calc(var(--t) * 7.35) calc(var(--t) * 8.35) round 99px);
+}
+.site > .ui-round::before,
+.site > .ui-round::after {
+  inset: -14px;
+  border: 0;
+  padding: 0;
+  background: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-round-day) center/100% 100% no-repeat #efe2ca;
+  background-blend-mode: multiply, screen, color, normal;
+  clip-path: circle(var(--air-disc));
+}
+.site > .ui-round::after {
+  background-image: linear-gradient(var(--air-cast) 0 0), linear-gradient(var(--air-glow) 0 0), linear-gradient(var(--air-dye) 0 0), var(--air-round-night);
+  background-color: #3f3769;
+}
+@media (forced-colors: active) {
+  .site > :is(.ui-name, .ui-toggle, .ui-round) { box-shadow: none; }
+}
+
+/* 가로 화면에서 잰 값 */
+.site[data-air="1"]:not(.open) {
+  --air-cast-l: #fff9fc; --air-dye-l: rgba(217,199,207,.22); --air-glow-l: transparent; --air-fall-l: rgba(68,61,67,.46);
+  --air-cast-r: #fff8ee; --air-dye-r: rgba(217,193,161,.22); --air-glow-r: transparent; --air-fall-r: rgba(73,65,60,.46);
+}
+.site[data-air="2"]:not(.open) {
+  --air-cast-l: #eaeff3; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46);
+  --air-cast-r: #edf1f4; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,59,.46);
+}
+.site[data-air="3"]:not(.open) {
+  --air-cast-l: #eaeff3; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46);
+  --air-cast-r: #edf1f5; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,60,.46);
+}
+.site[data-air="4"]:not(.open) {
+  --air-cast-l: #eaeff3; --air-dye-l: rgba(144,183,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(43,48,59,.46);
+  --air-cast-r: #edf1f5; --air-dye-r: rgba(148,186,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(44,49,60,.46);
+}
+.site[data-air="5"]:not(.open) {
+  --air-cast-l: #eef3f6; --air-dye-l: rgba(144,190,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(44,51,60,.46);
+  --air-cast-r: #ebf0f3; --air-dye-r: rgba(138,184,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(42,49,59,.46);
+}
+.site[data-air="6"]:not(.open) {
+  --air-cast-l: #eef3f6; --air-dye-l: rgba(146,184,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(45,50,61,.46);
+  --air-cast-r: #f2f6f9; --air-dye-r: rgba(151,188,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(47,52,62,.46);
+}
+.site[data-air="7"]:not(.open) {
+  --air-cast-l: #ebf0f3; --air-dye-l: rgba(136,183,217,.05); --air-glow-l: transparent; --air-fall-l: rgba(42,49,60,.46);
+  --air-cast-r: #ecf1f4; --air-dye-r: rgba(137,183,217,.05); --air-glow-r: transparent; --air-fall-r: rgba(43,49,60,.46);
+}
+.site[data-air="8"]:not(.open) {
+  --air-cast-l: #e6e8eb; --air-dye-l: rgba(173,194,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(42,43,51,.46);
+  --air-cast-r: #e6e8eb; --air-dye-r: rgba(173,194,217,.06); --air-glow-r: transparent; --air-fall-r: rgba(42,43,51,.46);
+}
+.site[data-air="9"]:not(.open) {
+  --air-cast-l: #fefaff; --air-dye-l: rgba(213,200,217,.22); --air-glow-l: transparent; --air-fall-l: rgba(65,59,67,.46);
+  --air-cast-r: #fff8ec; --air-dye-r: rgba(217,193,155,.22); --air-glow-r: transparent; --air-fall-r: rgba(73,64,58,.46);
+}
+.site[data-air="10"]:not(.open) {
+  --air-cast-l: #f3d6d8; --air-dye-l: rgba(217,118,124,.30); --air-glow-l: transparent; --air-fall-l: rgba(68,42,47,.46);
+  --air-cast-r: #ecced0; --air-dye-r: rgba(217,112,118,.32); --air-glow-r: transparent; --air-fall-r: rgba(64,38,43,.46);
+}
+.site[data-air="11"]:not(.open) {
+  --air-cast-l: #ffedec; --air-dye-l: rgba(217,157,154,.22); --air-glow-l: transparent; --air-fall-l: rgba(68,51,54,.46);
+  --air-cast-r: #ffedec; --air-dye-r: rgba(217,157,154,.22); --air-glow-r: transparent; --air-fall-r: rgba(68,51,54,.46);
+}
+.site[data-air="12"]:not(.open) {
+  --air-cast-l: #b8c2cd; --air-dye-l: rgba(82,149,217,.07); --air-glow-l: transparent; --air-fall-l: rgba(14,28,49,.46);
+  --air-cast-r: #d3dae0; --air-dye-r: rgba(96,157,217,.07); --air-glow-r: transparent; --air-fall-r: rgba(30,38,53,.46);
+}
+[data-theme="dark"] .site[data-air="1"]:not(.open) {
+  --air-cast-l: #f2f3ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #272734; --air-fall-l: rgba(13,13,26,.62);
+  --air-cast-r: #edf0ff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #121b33; --air-fall-r: rgba(8,11,26,.62);
+}
+[data-theme="dark"] .site[data-air="2"]:not(.open) {
+  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
+  --air-cast-r: #eceeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #010203; --air-fall-r: rgba(4,4,14,.62);
+}
+[data-theme="dark"] .site[data-air="3"]:not(.open) {
+  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
+  --air-cast-r: #eceeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000101; --air-fall-r: rgba(4,4,13,.62);
+}
+[data-theme="dark"] .site[data-air="4"]:not(.open) {
+  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
+  --air-cast-r: #ecedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000001; --air-fall-r: rgba(4,4,13,.62);
+}
+[data-theme="dark"] .site[data-air="5"]:not(.open) {
+  --air-cast-l: #f2f1ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #0f0c08; --air-fall-l: rgba(7,7,15,.62);
+  --air-cast-r: #ededff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #010000; --air-fall-r: rgba(4,4,13,.62);
+}
+[data-theme="dark"] .site[data-air="6"]:not(.open) {
+  --air-cast-l: #ecedff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
+  --air-cast-r: #ecedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000102; --air-fall-r: rgba(4,4,13,.62);
+}
+[data-theme="dark"] .site[data-air="7"]:not(.open) {
+  --air-cast-l: #ebecfe; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,13,.62);
+  --air-cast-r: #ebecfe; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000001; --air-fall-r: rgba(4,4,13,.62);
+}
+[data-theme="dark"] .site[data-air="8"]:not(.open) {
+  --air-cast-l: #ebebfc; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(4,4,12,.62);
+  --air-cast-r: #ebebfc; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #000000; --air-fall-r: rgba(4,4,12,.62);
+}
+[data-theme="dark"] .site[data-air="9"]:not(.open) {
+  --air-cast-l: #f1f0ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #171321; --air-fall-l: rgba(9,9,21,.62);
+  --air-cast-r: #edeeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0a0d22; --air-fall-r: rgba(6,7,21,.62);
+}
+[data-theme="dark"] .site[data-air="10"]:not(.open) {
+  --air-cast-l: #fff0fe; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #3c0e14; --air-fall-l: rgba(18,7,18,.62);
+  --air-cast-r: #f9ecff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #1e0004; --air-fall-r: rgba(11,3,14,.62);
+}
+[data-theme="dark"] .site[data-air="11"]:not(.open) {
+  --air-cast-l: #f6edff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #1d040e; --air-fall-l: rgba(11,5,16,.62);
+  --air-cast-r: #f6edff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #1d030e; --air-fall-r: rgba(11,5,16,.62);
+}
+[data-theme="dark"] .site[data-air="12"]:not(.open) {
+  --air-cast-l: #dde1f1; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #000000; --air-fall-l: rgba(1,2,7,.62);
+  --air-cast-r: #f7f6ff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0b0700; --air-fall-r: rgba(6,6,9,.62);
+}
+
+/* 세로 화면은 그림이 달라 윗줄 뒤의 색도 다르다 */
+@media (max-aspect-ratio: 1/1) {
+  .site[data-air="1"]:not(.open) {
+    --air-cast-l: #fff8f1; --air-dye-l: rgba(217,195,171,.22); --air-glow-l: transparent; --air-fall-l: rgba(74,66,63,.46);
+    --air-cast-r: #fff8ee; --air-dye-r: rgba(217,192,161,.22); --air-glow-r: transparent; --air-fall-r: rgba(74,65,61,.46);
+  }
+  .site[data-air="5"]:not(.open) {
+    --air-cast-l: #f7fbfd; --air-dye-l: rgba(163,197,217,.06); --air-glow-l: transparent; --air-fall-l: rgba(49,54,62,.46);
+    --air-cast-r: #eef2f6; --air-dye-r: rgba(151,183,217,.06); --air-glow-r: transparent; --air-fall-r: rgba(46,50,61,.46);
+  }
+  .site[data-air="9"]:not(.open) {
+    --air-cast-l: #fff9f2; --air-dye-l: rgba(217,196,174,.22); --air-glow-l: transparent; --air-fall-l: rgba(73,65,64,.46);
+    --air-cast-r: #fff7ee; --air-dye-r: rgba(217,192,161,.22); --air-glow-r: transparent; --air-fall-r: rgba(74,65,61,.46);
+  }
+  .site[data-air="10"]:not(.open) {
+    --air-cast-l: #d5bfc6; --air-dye-l: rgba(217,130,159,.27); --air-glow-l: transparent; --air-fall-l: rgba(42,28,36,.46);
+    --air-cast-r: #c6b3c0; --air-dye-r: rgba(217,137,192,.25); --air-glow-r: transparent; --air-fall-r: rgba(30,21,29,.46);
+  }
+  [data-theme="dark"] .site[data-air="1"]:not(.open) {
+    --air-cast-l: #eef0ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #121832; --air-fall-l: rgba(8,10,25,.62);
+    --air-cast-r: #edefff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #101832; --air-fall-r: rgba(7,10,25,.62);
+  }
+  [data-theme="dark"] .site[data-air="5"]:not(.open) {
+    --air-cast-l: #f5f3ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #1b150e; --air-fall-l: rgba(10,9,16,.62);
+    --air-cast-r: #efedff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #080308; --air-fall-r: rgba(6,5,15,.62);
+  }
+  [data-theme="dark"] .site[data-air="9"]:not(.open) {
+    --air-cast-l: #eeeeff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #0f0e23; --air-fall-l: rgba(7,7,22,.62);
+    --air-cast-r: #edeeff; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #0d0d22; --air-fall-r: rgba(7,7,21,.62);
+  }
+  [data-theme="dark"] .site[data-air="10"]:not(.open) {
+    --air-cast-l: #faf0ff; --air-dye-l: rgba(130,130,200,0); --air-glow-l: #190400; --air-fall-l: rgba(10,5,12,.62);
+    --air-cast-r: #f3edfd; --air-dye-r: rgba(130,130,200,0); --air-glow-r: #090000; --air-fall-r: rgba(6,3,10,.62);
+  }
+}

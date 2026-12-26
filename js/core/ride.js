@@ -9,14 +9,23 @@
   const LEAST = 500;                    // 조금만 남았어도 이보다 급하게 넘기지는 않는다(ms)
 
   const rider = ({ span, time }) => {
-    let trip = null;                    // 넘기는 중: { from, to, start, time }
+    let trip = null;                    // 넘기는 중: { from, to, start, time, line }. line은 떠날 때의 구간
     const stop = () => {
       if (trip) page.classList.remove('riding');
       trip = null;
     };
+    /* 넘기는 도중에 창 크기가 바뀌어 구간이 달라지면, 옛 자리로 끌고 가지 않게 새 구간의 같은 곳으로 고친다 */
+    const refit = () => {
+      const [a, b] = trip.line;
+      const [start, end] = span();
+      if (Math.abs(start - a) < 1 && Math.abs(end - b) < 1) return;
+      const same = (y) => start + (y - a) / Math.max(1, b - a) * (end - start);
+      trip = { ...trip, from: same(trip.from), to: same(trip.to), line: [start, end] };
+    };
     /* 시간이 간 만큼 스크롤한다. 아직 넘기는 중이면 true */
     const step = () => {
       if (!trip) return false;
+      refit();
       const x = Math.min(1, (performance.now() - trip.start) / trip.time);
       scrollTo({ top: trip.from + (trip.to - trip.from) * smooth(x), behavior: 'instant' });
       if (x === 1) stop();
@@ -31,7 +40,7 @@
       const far = Math.abs(to - scrollY);
       if (far < NEAR) return false;
       page.classList.add('riding');     // 스크롤이 멈추는 자리(.reel-stops)가 붙잡지 않게
-      trip = { from: scrollY, to, start: performance.now(), time: Math.max(LEAST, time * far / (end - start)) };
+      trip = { from: scrollY, to, start: performance.now(), time: Math.max(LEAST, time * far / (end - start)), line: [start, end] };
       return true;
     };
     ['touchstart', 'pointerdown'].forEach((event) => addEventListener(event, stop, { passive: true }));

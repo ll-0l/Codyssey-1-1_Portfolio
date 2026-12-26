@@ -85,7 +85,7 @@
     [...scenes, ...others].sort((a, b) => a.top - b.top).flatMap((scene, i, all) => {
       const { top, height, stage, in: inside, hold } = scene;
       if (stage && !calm.matches) return [Math.ceil(top + inside), Math.ceil(scene.seat), Math.floor(top + inside + hold)];
-      if (rests(scene)) return [top - view, top - view + Math.min(view, height), top].map(Math.ceil);    // 11→12 뒤집기의 처음과 끝, 제자리
+      if (rests(scene)) return [top - view + 1, top - view + Math.min(view, height), top].map(Math.ceil);    // 11→12 뒤집기의 처음과 끝, 제자리. 앞 장면의 자리와 겹치면 앞 장면으로 치게 1을 더한다
       return rests(all[i + 1]) ? [Math.ceil(top)] : [Math.ceil(top), Math.floor(top + height - view)];
     }).concat(page.scrollHeight - view).forEach((y) => list.push(Math.max(list.at(-1), y)));
     return list;
@@ -98,7 +98,7 @@
   const there = ({ i, part }, list) => Math.ceil(list[i] + (list[i + 1] - list[i]) * part);
   let seen = scrollY;                   // 마지막으로 본 스크롤 자리. 창이 작아지며 브라우저가 멋대로 옮긴 자리는 치지 않는다
   let spot = null;                      // 기억한 자리와, 그 자리로 옮겨 둔 스크롤 값
-  let sized = -1e4;                     // 창 크기가 마지막으로 바뀐 때
+  let sized = -1e4;                     // 창 크기가 마지막으로 바뀐 때. 그 뒤 잠깐(sizing)은 자리를 지키는 때라 돋보기가 스스로 붙잡지 않는다
   const settle = () => {
     seen = spot.y = there(spot, lines);
     shown = seen;
@@ -286,14 +286,14 @@
   /* 창 크기를 따라 늦게 자리를 잡는 것(저장소 목록 등)이 있어도 기억한 자리를 지킨다 */
   new ResizeObserver(() => {
     measure();
-    if (performance.now() - sized < 900 && Math.abs(seen - spot.y) < 1.5) settle();
+    if (Site.stage.sizing && Math.abs(seen - spot.y) < 1.5) settle();
     else stay();
   }).observe(main);
 
   /* 캔버스에 글자를 그릴 때도 css/fonts.css의 글꼴을 쓴다 */
   Site.font = getComputedStyle(page).getPropertyValue('--font').trim();
 
-  Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); } };
+  Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get sizing() { return performance.now() - sized < 900; } };
   measure();
   update(scrollY);
   /* 주소에 #장면이 있으면 그 자리에서 시작한다 */
