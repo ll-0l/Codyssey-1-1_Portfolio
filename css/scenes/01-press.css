@@ -1,0 +1,46 @@
+/* 1번 보라 유리 ㅇ을 누르는 자리(js/scenes/01-welcome/press.js). 이름이 드러난 뒤에만 있다 */
+#one-press {
+  position: absolute;
+  left: 32.9%;
+  top: 34.2%;
+  width: 18.4%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  translate: -50% -50%;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#hero:not(.met) #one-press,
+.opening #one-press {
+  display: none;
+}
+#one-press:focus-visible {
+  outline: 3px solid #ffcf4d;
+  outline-offset: 4px;
+}
+@media (max-aspect-ratio: 74/100) {
+  #one-press {
+    left: 41.3%;
+    top: 27.1%;
+    width: 21.5%;
+  }
+}
+@media (max-aspect-ratio: 20/39) {
+  #one-press {
+    left: 37.5%;
+    top: 26.7%;
+    width: 30%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #one-press {
+    display: none;
+  }
+}

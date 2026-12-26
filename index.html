@@ -16,7 +16,10 @@
   <link rel="stylesheet" href="css/stage.css">
   <!-- 장면마다 하나 -->
   <link rel="stylesheet" href="css/scenes/01-welcome.css">
+  <link rel="stylesheet" href="css/scenes/01-press.css">
   <link rel="stylesheet" href="css/scenes/02-story.css">
+  <link rel="stylesheet" href="css/touch.css">
+  <link rel="stylesheet" href="css/scenes/03-tea.css">
   <link rel="stylesheet" href="css/scenes/05-strap.css">
   <link rel="stylesheet" href="css/scenes/06-keys.css">
   <link rel="stylesheet" href="css/scenes/07-world.css">
@@ -58,6 +61,7 @@
   <script src="js/core/pause.js" defer></script>
   <script src="js/core/stage.js" defer></script>
   <script src="js/core/light.js" defer></script>
+  <script src="js/core/touch.js" defer></script>
   <script src="js/scenes/01-welcome/scenes.js" defer></script>
   <script src="js/scenes/01-welcome/glass.js" defer></script>
   <script src="js/scenes/01-welcome/shards.js" defer></script>
@@ -67,6 +71,10 @@
   <script src="js/scenes/01-welcome/light.js" defer></script>
   <script src="js/scenes/01-welcome/gleam.js" defer></script>
   <script src="js/scenes/01-welcome/main.js" defer></script>
+  <script src="js/scenes/01-welcome/press.js" defer></script>
+  <script src="js/scenes/03-tea/places.js" defer></script>
+  <script src="js/scenes/03-tea/water.js" defer></script>
+  <script src="js/scenes/03-tea/main.js" defer></script>
   <script src="js/scenes/05-strap/motion.js" defer></script>
   <script src="js/scenes/05-strap/hint.js" defer></script>
   <script src="js/scenes/05-strap/hand.js" defer></script>
@@ -158,6 +166,7 @@
           <picture class="night"><source media="(max-aspect-ratio: 20/39)" srcset="images/01-welcome/night-tall.webp"><source media="(max-aspect-ratio: 74/100)" srcset="images/01-welcome/night-short.webp"><img src="images/01-welcome/night.webp" alt="밤의 종이 위에서 유리 고리가 빛나는 이름 의령" width="2560" height="1600" loading="lazy"></picture>
           <canvas aria-hidden="true"></canvas>
           <button class="cover" type="button" aria-label="이름 의령을 덮은 유리 조각" aria-pressed="false" hidden></button>
+          <button id="one-press" type="button" aria-label="이름의 보라 유리 ㅇ. 누르면 그 안의 세계로 들어가요."></button>
         </div>
       </div>
       <div class="words hello">
@@ -184,19 +193,21 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-3" data-scene="3" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="50.2 48.9 22 11 5" data-film="34" data-film-sets="tall-day tall-night wide-day wide-night">
+    <article class="scene" id="scene-3" data-scene="3" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="50.2 48.9 22 11 5" data-film="34" data-film-sets="tall-day tall-night wide-day wide-night" data-stay data-pause>
       <div class="stage">
         <div class="pane">
           <div class="view">
             <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-tall.webp"><img src="images/03-mugs/day.webp" alt="구름 위에 놓인 노란 찻잔과 유리컵, 접시와 숟가락" width="1600" height="1000" loading="lazy"></picture>
             <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-tall.webp"><img src="images/03-mugs/night.webp" alt="달빛 아래 구름 위에 놓인 노란 찻잔과 유리컵, 접시와 숟가락" width="1600" height="1000" loading="lazy"></picture>
+            <button class="touch-pad" id="three-tea" type="button" aria-label="찻잔에 담긴 차. 누르면 소용돌이가 생겨요."></button>
           </div>
+          <canvas id="three-water" aria-hidden="true" hidden></canvas>
         </div>
         <h3 class="line"><span class="sub">더 다양한 재료와 방법으로 <i>일상에서 필요한 것들을</i></span> <span class="main">만들어 보고 싶었어요.</span></h3>
       </div>
     </article>
 
-    <article class="scene" id="scene-4" data-scene="4" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="52 48.7 22 11 5" data-film="45" data-film-sets="tall-day tall-night wide-day wide-night">
+    <article class="scene" id="scene-4" data-scene="4" data-ring="62.9 45.3 15.4 6.25 7" data-ring-tall="52 48.7 22 11 5" data-film="45" data-film-sets="tall-day tall-night wide-day wide-night" data-pause>
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -208,7 +219,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-5" data-scene="5" data-ring="74.4 51.7 7.2" data-ring-tall="83.1 51.8 12.4" data-film="56" data-film-sets="tall-day tall-night wide-day wide-night" data-pause>
+    <article class="scene" id="scene-5" data-scene="5" data-ring="74.4 51.7 7.2" data-ring-tall="83.1 51.8 12.4" data-film="56" data-film-sets="tall-day tall-night wide-day wide-night" data-stay data-pause>
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -220,7 +231,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-6" data-scene="6" data-film="67" data-film-sets="tall-day tall-night wide-day wide-night" data-pause>
+    <article class="scene" id="scene-6" data-scene="6" data-film="67" data-film-sets="tall-day tall-night wide-day wide-night" data-stay data-pause>
       <div class="stage">
         <div class="pane">
           <div id="six-stage">
@@ -261,7 +272,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-7" data-scene="7" data-ring="66.2 67.9 21.7 10.1 -20" data-ring-tall="50.5 57.1 49.1 22.3 -20" data-film="78" data-film-sets="tall-day tall-night wide-day wide-night" data-pause>
+    <article class="scene" id="scene-7" data-scene="7" data-ring="66.2 67.9 21.7 10.1 -20" data-ring-tall="50.5 57.1 49.1 22.3 -20" data-film="78" data-film-sets="tall-day tall-night wide-day wide-night" data-stay data-pause>
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -275,7 +286,7 @@
       </div>
     </article>
 
-    <article class="scene" id="scene-8" data-scene="8" data-leave="out" data-rewind="out" data-ring="66 55.07 14.17" data-ring-tall="56.56 68.19 29.53" data-ring-tab="62.3 69.52 25.55" data-film="89" data-film-sets="tall-day tall-night wide-day wide-night" data-pause>
+    <article class="scene" id="scene-8" data-scene="8" data-leave="out" data-rewind="out" data-ring="66 55.07 14.17" data-ring-tall="56.56 68.19 29.53" data-ring-tab="62.3 69.52 25.55" data-film="89" data-film-sets="tall-day tall-night wide-day wide-night" data-stay data-pause>
       <div class="stage">
         <div class="pane">
           <div class="view">
@@ -300,7 +311,7 @@
   </section>
 
   <!-- 3. Skills: 역량 (장면 9) -->
-  <section class="scene last" id="skills" data-scene="9" data-rewind="in"  data-pull-sets="tall-night wide-night" data-stop=".08" aria-labelledby="skills-title">
+  <section class="scene last" id="skills" data-scene="9" data-rewind="in"  data-pull-sets="tall-night wide-night" data-stop=".08" data-stay aria-labelledby="skills-title">
     <div class="stage">
       <div class="pane">
         <h2 class="sr" id="skills-title" lang="en">Ryeong's Skills</h2>

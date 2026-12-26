@@ -1,0 +1,33 @@
+/* 만지는 자리의 공통 모양. 순서는 js/core/touch.js, 장면마다의 자리는 css/scenes/02-wheel.css, 03-tea.css, 04-drawing.css */
+.scene:has(.touch-pad) .line {
+  pointer-events: none;
+}
+/* 그림 상자 안의 자리(%): 가운데(--px, --py)와 크기(--pw, --ph) */
+.touch-pad {
+  position: absolute;
+  left: calc(var(--px) - var(--pw) / 2);
+  top: calc(var(--py) - var(--ph) / 2);
+  width: var(--pw);
+  height: var(--ph);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-pad:active {
+  cursor: grabbing;
+}
+.touch-pad:focus-visible {
+  outline: 3px solid #ffcf4d;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .touch-pad {
+    display: none;
+  }
+}

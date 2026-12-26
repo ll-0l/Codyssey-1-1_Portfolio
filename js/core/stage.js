@@ -44,6 +44,11 @@
     const wide = view.offsetWidth;
     return { x: view.offsetLeft + x / 100 * wide, y: view.offsetTop + y / 100 * view.offsetHeight, rx: rx / 100 * wide, ry: ry / 100 * wide, tilt: tilt * Math.PI / 180 };
   };
+  /* 장면이 다 들어와 서는 자리(장면의 처음부터 잰 길이). data-stop: 머무는 길이의 어디에 설지. 없으면 다 들어온 바로 뒤 */
+  const seat = ({ el, in: inside, hold }) => {
+    const stop = Number(el.dataset.stop);
+    return inside + (stop ? hold * stop : Math.min(hold * 0.04, 24));
+  };
   /* 이음 동안 화면에 붙어 있는 장면(data-rest, 12번)은 지금 보이는 자리 대신 main의 맨 아래가 제자리다 */
   const main = document.querySelector('main');
   const rest = (el) => {
@@ -62,6 +67,7 @@
       scene.in = length(scene.el, '--in') * H;
       scene.hold = length(scene.el, '--hold') * H;
       scene.out = length(scene.el, '--out') * H;
+      scene.seat = scene.top + seat(scene);
       scene.art = null;
     });
     ask();
@@ -154,7 +160,7 @@
     last = time;
     const far = scrollY - shown;
     shown = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? scrollY : shown + far * (1 - Math.exp(-gap * 13));
-    if (!calm.matches) shown = Site.pause.at(shown, scenes);          // 문장이 나올 때까지 한 번 머문다
+    if (!calm.matches) shown = Site.pause.at(shown, scenes);          // 만질 틈과 문장이 나올 때까지 한 번씩 머문다
     update(shown);
     frame = shown === scrollY && !Site.pause.on ? 0 : requestAnimationFrame(tick);
   };
@@ -170,8 +176,7 @@
     const scene = find(el);
     const place = rest(scene?.el ?? el);
     if (!scene?.in || calm.matches) return Math.round(place);
-    const stop = Number(scene.el.dataset.stop);       // 머무는 길이의 어디에 설지. 없으면 다 들어온 바로 뒤
-    return Math.round(place + scene.in + (stop ? scene.hold * stop : Math.min(scene.hold * 0.04, 24)));
+    return Math.round(place + seat(scene));
   };
   /* 메뉴로 가는 중(going)에는 돋보기처럼 스스로 멈추는 장면이 붙잡지 않는다.
      도착한 뒤 위쪽 장면의 길이가 바뀌면(늦게 온 저장소 목록 등) 손대기 전까지는 그 자리를 지킨다 */

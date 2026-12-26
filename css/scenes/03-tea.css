@@ -1,0 +1,30 @@
+/* 3번 찻물: 젓는 자리와, 그림과 이음 그림 위에 얹는 겉면(water.js) */
+#scene-3 {
+  --hold: 1.2;
+}
+#three-tea {
+  --px: 62.4%;
+  --py: 51%;
+  --pw: 33%;
+  --ph: 37%;
+}
+#three-water {
+  position: absolute;
+  z-index: 3;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  pointer-events: none;
+}
+#three-water[hidden] {
+  display: none;
+}
+@media (max-aspect-ratio: 4/5) {
+  #three-tea {
+    --px: 50%;
+    --py: 51%;
+    --pw: 48%;
+    --ph: 17%;
+  }
+}
