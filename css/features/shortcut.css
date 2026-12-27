@@ -1,0 +1,185 @@
+/* 작업 바로보기: 첫 장면의 오른쪽 끝에 걸린 반달(css/scenes/01-welcome.css)이 이야기(2~8번)에서는 두께가 있는 맑은 유리판으로 서 있다.
+   유리는 3D로 만든 판을 찍은 것이다. 옆면과 모서리에는 그 장면의 풍경이 실제로 휘어 비친 것이 담겨 있고, 장면이 바뀌면 그림도 바뀐다(js/features/shortcut.js).
+   가운데는 비어 있어 뒤의 장면이 그대로 비치고, 두께가 있는 가장자리에서만 휘어 보인다. 글자는 샌딩을 친 면이라 옅고 뿌옇다.
+   판은 화면 밖으로 조금 더 이어져 있어, 고를 때 안쪽으로 살짝 미끄러져 나와도 끝이 보이지 않는다. 
+   높이는 화면에서 재어 정했다. 휴대폰은 2번과 6번 문장의 마지막 글자와 5px 떨어지면서 글자 뒤가 가장 고른 170px */
+.shortcut.half-moon {
+  --lit: 255, 240, 214;                  /* 가장자리에 맺히는 장면의 빛 */
+  --shade: 34, 44, 110;                  /* 글자의 그늘 */
+  --thick: .82;                          /* 유리가 보이는 세기 */
+  position: fixed;
+  z-index: 30;
+  top: 170px;
+  right: -6px;
+  width: 56px;
+  height: 88px;
+  padding: 0 8px 0 5px;
+  border-radius: 50px 0 0 50px / 50% 0 0 50%;
+  background: linear-gradient(118deg, rgba(var(--lit), .13), rgba(var(--lit), .03) 62%);   /* 유리 앞면에 고르게 비치는 옅은 빛 */
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -.02em;
+  text-shadow: none;
+  transform: translateX(101%);
+  visibility: hidden;
+  transition: transform .5s cubic-bezier(.3, .7, .3, 1), visibility .5s;
+}
+.shortcut.half-moon::before { content: none; }
+.shortcut i,
+.shortcut .run::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+/* 유리 두 장이 번갈아 떠올라, 장면이 바뀌면 옆면에 비친 풍경도 스르륵 바뀐다 */
+.shortcut .wall {
+  background: 0 0 / 100% 100% no-repeat;
+  opacity: 0;
+  transition: opacity 1.1s;
+}
+.shortcut .wall.on { opacity: var(--thick); }
+/* 고르면 빛이 테두리를 타고 한 번 흐른다 */
+.shortcut .run {
+  overflow: hidden;
+  -webkit-mask: url("../../images/features/pane/rim.webp") 0 0 / 100% 100%;
+  mask: url("../../images/features/pane/rim.webp") 0 0 / 100% 100%;
+}
+.shortcut .run::before {
+  content: "";
+  background: radial-gradient(70% 26% at 30% 50%, #fff, rgba(var(--lit), .9) 40%, rgba(var(--lit), 0));
+  transform: translateY(72%);
+  opacity: 0;
+}
+/* 샌딩을 친 글자: 고운 모래 자국이 있는 옅은 면. 유리 두께만큼 아래로 아주 옅은 그림자가 진다 */
+.shortcut span {
+  background: rgba(238, 236, 248, .66) url("../../images/features/sand.png") 0 0 / 48px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 .8px rgba(var(--shade), .5)) drop-shadow(1px 1.6px .8px rgba(var(--shade), .34));
+  transition: background-color .5s, filter .5s;
+}
+[data-section="about"] .site:not(.open)~.shortcut {
+  transform: none;
+  visibility: visible;
+}
+/* 손가락이나 마우스로 고르는 동안: 글자가 빛을 머금는다. 휴대폰은 여기까지 */
+.shortcut.half-moon:is(:focus-visible, :active, [data-finger]) { outline-color: rgb(var(--lit)); }
+[data-section] .shortcut.half-moon:is(:focus-visible, :active, [data-finger]) span {
+  background-color: rgba(255, 255, 255, .96);
+  filter: drop-shadow(0 0 .9px rgba(var(--shade), .85)) drop-shadow(0 .5px 3px rgba(var(--shade), .55)) drop-shadow(0 0 5px rgba(var(--lit), .6));
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-section="about"] .site:not(.open)~.shortcut:hover { transform: translateX(-5px); }
+  [data-section] .shortcut.half-moon:hover span {
+    background-color: rgba(255, 255, 255, .96);
+    filter: drop-shadow(0 0 .9px rgba(var(--shade), .85)) drop-shadow(0 .5px 3px rgba(var(--shade), .55)) drop-shadow(0 0 5px rgba(var(--lit), .6));
+  }
+  .shortcut:hover .run::before { animation: pane-run 1.1s cubic-bezier(.4, .1, .4, 1); }
+}
+@keyframes pane-run {
+  25%, 70% { opacity: 1; }
+  to { transform: translateY(-72%); opacity: 0; }
+}
+
+/* 장면마다 유리에 닿는 빛과 두께 속의 색 */
+.shortcut[data-at="3"] { --lit: 255, 224, 172; }
+.shortcut[data-at="4"] { --lit: 255, 224, 214; }
+.shortcut[data-at="5"] { --lit: 255, 250, 255; --shade: 96, 84, 158; }
+.shortcut[data-at="6"] { --lit: 255, 232, 240; }
+.shortcut[data-at="7"] { --lit: 255, 224, 206; }
+.shortcut[data-at="8"] { --lit: 255, 212, 146; --shade: 8, 16, 58; }
+/* 글자 뒤가 밝은 구름, 해, 달인 장면에서는 샌딩한 면이 뒤보다 조금 어둡게 뿌옇다 */
+[data-theme="light"] .shortcut:is([data-at="5"], [data-at="6"]) span {
+  background-color: rgba(92, 82, 150, .78);
+  filter: drop-shadow(1px 1.4px .8px rgba(255, 255, 255, .24));
+}
+[data-theme="dark"] .shortcut[data-at="6"] span {
+  background-color: rgba(88, 64, 104, .78);
+  filter: drop-shadow(1px 1.4px .8px rgba(255, 238, 208, .24));
+}
+/* 휴대폰의 6번은 "바"가 모니터의 어두운 모서리에 걸쳐, 글자 둘레에 옅은 빛을 둘러 양쪽에서 읽히게 한다 */
+@media (max-aspect-ratio: 4/5) {
+  [data-section] .shortcut[data-at="6"] span { filter: drop-shadow(0 0 1px rgba(255, 246, 232, .7)) drop-shadow(0 0 2.5px rgba(255, 246, 232, .55)); }
+}
+@media (min-aspect-ratio: 4/5) {
+  [data-theme="light"] .shortcut:is([data-at="3"], [data-at="4"]) span {
+    background-color: rgba(84, 76, 146, .8);
+    filter: drop-shadow(1px 1.4px .8px rgba(255, 255, 255, .24));
+  }
+  /* 8번은 전구가 켜지면 뒤의 구름이 하얘진다. 노란 솜 앞에서도 읽히게 조금 더 짙다 */
+  [data-theme="light"] .lamp-on[data-at="8"] span {
+    background-color: rgba(56, 46, 112, .86);
+    filter: drop-shadow(1px 1.4px .8px rgba(255, 255, 255, .24));
+  }
+  [data-theme="dark"] .shortcut[data-at="5"] span {
+    background-color: rgba(88, 56, 92, .78);
+    filter: drop-shadow(1px 1.4px .8px rgba(255, 230, 190, .24));
+  }
+}
+[data-theme="dark"] .shortcut.half-moon { --shade: 14, 14, 58; }
+[data-theme="dark"] .shortcut[data-at="5"] { --shade: 70, 42, 86; }
+
+/* 장면마다 찍은 유리(images/features/pane): 세로 화면과 가로 화면, 낮과 밤 */
+.shortcut [data-pane="2"] { background-image: url("../../images/features/pane/tall-2-day.webp"); }
+[data-theme="dark"] .shortcut [data-pane="2"] { background-image: url("../../images/features/pane/tall-2-night.webp"); }
+.shortcut [data-pane="3"] { background-image: url("../../images/features/pane/tall-3-day.webp"); }
+[data-theme="dark"] .shortcut [data-pane="3"] { background-image: url("../../images/features/pane/tall-3-night.webp"); }
+.shortcut [data-pane="4"] { background-image: url("../../images/features/pane/tall-4-day.webp"); }
+[data-theme="dark"] .shortcut [data-pane="4"] { background-image: url("../../images/features/pane/tall-4-night.webp"); }
+.shortcut [data-pane="5"] { background-image: url("../../images/features/pane/tall-5-day.webp"); }
+[data-theme="dark"] .shortcut [data-pane="5"] { background-image: url("../../images/features/pane/tall-5-night.webp"); }
+.shortcut [data-pane="6"] { background-image: url("../../images/features/pane/tall-6-day.webp"); }
+[data-theme="dark"] .shortcut [data-pane="6"] { background-image: url("../../images/features/pane/tall-6-night.webp"); }
+.shortcut [data-pane="7"] { background-image: url("../../images/features/pane/tall-7-day.webp"); }
+[data-theme="dark"] .shortcut [data-pane="7"] { background-image: url("../../images/features/pane/tall-7-night.webp"); }
+.shortcut [data-pane="8"] { background-image: url("../../images/features/pane/tall-8-day.webp"); }
+[data-theme="dark"] .shortcut [data-pane="8"] { background-image: url("../../images/features/pane/tall-8-night.webp"); }
+@media (min-aspect-ratio: 4/5) {
+  .shortcut [data-pane="2"] { background-image: url("../../images/features/pane/wide-2-day.webp"); }
+  [data-theme="dark"] .shortcut [data-pane="2"] { background-image: url("../../images/features/pane/wide-2-night.webp"); }
+  .shortcut [data-pane="3"] { background-image: url("../../images/features/pane/wide-3-day.webp"); }
+  [data-theme="dark"] .shortcut [data-pane="3"] { background-image: url("../../images/features/pane/wide-3-night.webp"); }
+  .shortcut [data-pane="4"] { background-image: url("../../images/features/pane/wide-4-day.webp"); }
+  [data-theme="dark"] .shortcut [data-pane="4"] { background-image: url("../../images/features/pane/wide-4-night.webp"); }
+  .shortcut [data-pane="5"] { background-image: url("../../images/features/pane/wide-5-day.webp"); }
+  [data-theme="dark"] .shortcut [data-pane="5"] { background-image: url("../../images/features/pane/wide-5-night.webp"); }
+  .shortcut [data-pane="6"] { background-image: url("../../images/features/pane/wide-6-day.webp"); }
+  [data-theme="dark"] .shortcut [data-pane="6"] { background-image: url("../../images/features/pane/wide-6-night.webp"); }
+  .shortcut [data-pane="7"] { background-image: url("../../images/features/pane/wide-7-day.webp"); }
+  [data-theme="dark"] .shortcut [data-pane="7"] { background-image: url("../../images/features/pane/wide-7-night.webp"); }
+  .shortcut [data-pane="8"] { background-image: url("../../images/features/pane/wide-8-day.webp"); }
+  [data-theme="dark"] .shortcut [data-pane="8"] { background-image: url("../../images/features/pane/wide-8-night.webp"); }
+}
+
+/* 세로 태블릿의 6번 밤은 유리가 달 옆의 짙은 하늘에 서서, 글자를 도로 밝게 한다 */
+@media (min-width: 768px) and (max-aspect-ratio: 4/5) {
+  [data-theme="dark"] .shortcut[data-at="6"] span {
+    background-color: rgba(238, 236, 248, .66);
+    filter: drop-shadow(0 0 .8px rgba(var(--shade), .5)) drop-shadow(1px 1.6px .8px rgba(var(--shade), .34));
+  }
+}
+@media (min-width: 768px) {
+  .shortcut.half-moon {
+    top: 220px;
+    right: -9px;
+    width: 87px;
+    height: 156px;
+    padding: 0 18px 0 7px;
+    border-radius: 78px 0 0 78px / 50% 0 0 50%;
+    font-size: 14px;
+  }
+}
+/* 가로 화면: 창 높이마다 글자 뒤가 가장 고른 자리를 1픽셀씩 재어 찾은 식. 625px에서 148, 800px에서 218, 937px에서 273 */
+@media (min-width: 768px) and (min-aspect-ratio: 4/5) {
+  .shortcut.half-moon { top: clamp(120px, 40vh - 102px, 480px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shortcut.half-moon,
+  .shortcut span,
+  .shortcut .wall { transition-duration: .01ms; }
+  .shortcut:hover .run::before { animation: none; }
+}
