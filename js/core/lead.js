@@ -1,16 +1,31 @@
-/* 길을 알려 주는 "빛을 따라가세요": 처음 만지는 2번에서 빛 한 알이 만지는 길을 시범으로 보이기 시작하면(js/core/finger.js) 문장이 나올 자리에 옅게 떠오른다.
-   한 번 따라 해 보면 아는 것이라 3~8번에서는 빛만 시범을 보인다. 시범이 두 번 지나도 만지지 않으면 그때 한 번만 더 나온다(다녀가는 동안 한 번).
-   1번으로 돌아가 새로 시작하면('site:restart') 처음부터 다시 센다.
-   그때 빛이 한 번 둥글게 번져 나와 어디를 볼지 알린다. 만지기 시작하거나 스크롤로 넘어가면 물러나고, 다 만지면 그 자리에 문장이 나온다.
-   글자의 색과 질감은 css/lead.css가 장면의 빛에 맞춘다 */
+/* 만지는 장면(2~8번)에서 할 동작을 짧게 알려 준다. 빛 한 알이 만지는 길을 시범으로 보이기 시작하면(js/core/finger.js) 그 물건 곁에 옅게 빛나는 글자가 떠오른다.
+   장면마다 하는 일이 달라 글자도 장면마다 다르다. 처음 만지는 2번에서는 빛이 한 번 둥글게 번져 나와 어디를 볼지 알린다.
+   들어오면 나와서 만질 때까지 떠 있다. 만진 것은 물건이 실제로 반응한 것만 친다. 마우스가 지나가거나, 빈 곳을 누르거나, 스크롤한 것은 아니다.
+   살짝 스친 것으로는 물러나지 않는다. 장면이 5분의 1쯤 나아간 때부터 서서히 옅어지고, 끝내지 않고 멈추면 다시 나온다. 장면이 다 만들어지거나 저절로 만들어지기 시작하면 더 나오지 않는다.
+   글자의 색과 빛은 css/lead.css가 장면에 맞춘다 */
 (() => {
   'use strict';
-  const WORDS = '빛을 따라가세요';
-  const SCENES = [2, 3, 4, 5, 6, 7, 8];
-  const FIRST = 'scene-2';               // 글자가 나오는 곳
-  const MORE = 2;                        // 시범이 이만큼 지나도 만지지 않으면 한 번 더
+  /* 글자와 자리. 자리는 빛이 지나는 물건의 상자(Site.finger.box) 안의 비율로, 글자의 가운데가 놓일 곳. tall은 세로로 긴 화면, wide는 가로로 넓은 화면 */
+  const ASK = {
+    2: { words: '흙을 문질러 보세요', tall: [0.41, 0], wide: [0.34, 0.16] },
+    3: { words: '찻물을 저어 보세요', tall: [0.21, -0.12], wide: [0.42, 0] },
+    4: { words: '컵을 문질러 보세요', tall: [0.38, -0.03], wide: [0.5, 0] },
+    5: { words: '손잡이를 당겨 보세요', tallWords: '손잡이를\n당겨 보세요', tall: [0.74, 1.06], wide: [0.72, 1], flat: [0.86, 1] },   // 기다리는 아이의 손 그림자 오른쪽
+    6: { words: '키보드를 눌러 보세요', tall: [1.57, -1.02], wide: [0.5, -0.2] },   // 휴대폰은 컴퓨터 위쪽 하늘(의령 12/27 17:14)
+    7: { words: '물레를 돌려 보세요', tall: [0.33, -1.2], wide: [0.336, -1.05] },
+    8: { words: '전선을 연결해 보세요', tall: [0.5, 0], wide: [0.5, 0] }
+  };
+  const EDGE = { side: 14, top: 72, bottom: 72 };   // 화면 가장자리, 머리글, 아래 버튼에서 떨어질 거리(px)
+  const upright = matchMedia('(max-aspect-ratio: 4/5)');      // 세로 그림을 쓰는 때(css/stage.css)
+  const low = matchMedia('(max-height: 500px)');              // 눕힌 휴대폰. 그림에 견주어 글자가 커서 자리를 따로 둔다
+  const FIRST = 'scene-2';               // 빛이 번져 나오는 곳
   const PUFF = 26;                       // 처음에 번져 나오는 빛가루의 수
-  const AWAY = 0.2;                      // 머무는 길이의 이만큼 스크롤했으면 만지지 않고 넘어가려는 것이다
+  const AWAY = 0.3;                      // 머무는 길이의 이만큼 스크롤하면 스크롤이 대신 만들기 시작한다
+  const ENOUGH = 0.2;                    // 만져서 이만큼 나아가야 옅어진다
+  const READ = 2;                        // 나온 뒤 적어도 이만큼은 떠 있다(초)
+  const REST = 3;                        // 만지다 멈춘 뒤 다시 나올 때까지(초)
+  const TRY = 8;                         // 저절로 만들어지기 시작하고도 이만큼 지나도록 끝나지 않으면 다시 알려 준다(초)
+  const KEYS = '#six-keys button';       // 6번은 한 번 누르면 곧 끝나므로 누른 때를 만진 때로 친다
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const chance = (a, b) => a + (b - a) * Math.random();
   const main = document.querySelector('main');
@@ -64,59 +79,87 @@
   };
 
   /* ---------- 때 ---------- */
-  let show = null;                       // 지금 보이는 안내: { el, words, kind }
+  let show = null;                       // 지금 보이는 안내: { el, words }
   let here = null;                       // 다 들어와 멈춰 있는 장면
   let wait = 0;
-  let left = { first: true, more: true };   // 아직 남은 안내
-  let shown = 0;                         // 만지지 않은 채 지나간 시범의 수
-  let trial = false;                     // 지금 시범을 보이는 중인가
-  /* 제대로 만지고 있거나 이미 다 만든 장면인가 */
-  const busy = (el) => el.dataset.told === 'yes' || el.matches('.handled, .held') || (el.id === 'scene-7' && (Site.seven?.growth?.clay ?? 0) > 0.02);
-  /* unread: 읽을 새 없이 거두었으면(창 크기가 바뀌거나 메뉴가 열림) 다음 시범 때 다시 나온다 */
-  const leave = (unread = false) => {
+  let fresh = true;                      // 2번의 빛이 아직 번져 나오지 않았나
+  let known = false;                     // 물건의 자리를 아나. 이 장면의 첫 시범이 알려 준다
+  let touched = false;                   // 이 장면에서 만진 적이 있나
+  let quiet = 0;                         // 만지지 않은 때(초)
+  let grown = 0;                         // 방문자가 만들어 놓은 만큼
+  let last = 0;
+  /* 방문자가 만져서 장면이 얼마나 나아갔나(0~1). 시범이 잠깐 움직여 보인 것은 넣지 않는다 */
+  const far = (el) => {
+    const n = Number(el.dataset.scene);
+    if (n === 5) return Site.strap?.far?.() ?? 0;
+    if (n === 7) { const { clay = 0, whole = 0 } = Site.seven?.growth ?? {}; return (clay + whole) / 2; }
+    if (n === 8) return Math.max(0, (Number(el.dataset.count) || 1) - 1) / 3;       // 넷 가운데 하나는 처음부터 꽂혀 있다
+    return Site.touch?.far?.(el) ?? 0;
+  };
+  const feel = () => { touched = true; quiet = 0; };
+  const start = () => { known = touched = false; quiet = 0; grown = here ? far(here) : 0; last = performance.now(); };
+  const leave = () => {
     if (!show) return;
-    const { words, kind } = show;
+    const { el, words } = show;
     show = null;
-    if (unread) left[kind] = true;
     words.classList.replace('on', 'off');
-    setTimeout(() => words.remove(), 900);
+    setTimeout(() => { words.remove(); if (show?.el !== el) el.classList.remove('leading'); }, 900);
+  };
+  /* 물건 곁에 놓되 화면 밖이나 버튼 밑으로는 나가지 않게 한다 */
+  const seat = (words, stage, [x, y]) => {
+    const [area, thing] = [stage.getBoundingClientRect(), Site.finger.box()];
+    const [w, h] = [words.offsetWidth, words.offsetHeight];
+    const left = clamp(thing.left - area.left + x * thing.width - w / 2, EDGE.side, area.width - EDGE.side - w);
+    const top = clamp(thing.top - area.top + y * thing.height - h / 2, EDGE.top, area.height - EDGE.bottom - h);
+    Object.entries({ left, top }).forEach(([name, value]) => { words.style[name] = `${Math.round(value)}px`; });
+  };
+  /* 지금 떠 있어야 하나 */
+  const due = () => {
+    if (here.dataset.told === 'yes' || main.inert || document.hidden || hold > AWAY) return false;
+    if (touched && quiet < REST) return false;
+    return quiet < Site.finger.ALONE || quiet > Site.finger.ALONE + TRY;
   };
   const look = () => {
     clearTimeout(wait);
     if (!here) return;
     wait = setTimeout(look, 120);
+    const now = performance.now();
+    if (!document.hidden) quiet += Math.min(0.5, (now - last) / 1000);
+    last = now;
+    const more = far(here);
+    if (more > grown + 0.002 && quiet < Site.finger.ALONE) { quiet = 0; touched ||= more >= ENOUGH; }      // 저절로 만들어지는 것은 만진 것이 아니다
+    grown = more;
     const spot = Site.finger.spot();
-    const starts = Boolean(spot) && !trial;
-    if (trial && !spot) shown += 1;
-    trial = Boolean(spot);
-    if (show) { if (busy(here) || main.inert) leave(main.inert); return; }
-    if (!starts || busy(here) || main.inert || document.hidden || hold > AWAY) return;      // 시범이 시작하기를 기다린다
-    const kind = here.id === FIRST && left.first ? 'first' : here.id !== FIRST && left.more && shown >= MORE ? 'more' : null;
-    if (!kind) return;
-    left[kind] = false;
+    if (spot && !known) { known = true; quiet = 0; }      // 그림이 늦게 와 기다린 때는 세지 않는다
+    if (!due()) { if (here.dataset.told === 'yes' || main.inert || !show || now - show.at > READ * 1000) leave(); return; }
+    if (show || !known) return;
+    const ask = ASK[here.dataset.scene];
+    const at = upright.matches ? 'tall' : 'wide';
     const stage = here.querySelector('.stage');
     const words = Object.assign(document.createElement('p'), { className: 'lead-words' });
-    words.append(Object.assign(document.createElement('span'), { textContent: WORDS }));
+    const text = Object.assign(document.createElement('span'), { textContent: ask[`${at}Words`] ?? ask.words });
+    text.dataset.words = text.textContent;             // 글자 위를 지나가는 빛이 같은 글자를 한 번 더 그린다
+    words.append(text);
     words.setAttribute('aria-hidden', 'true');
-    words.style.top = `${here.querySelector('.line').offsetTop}px`;
     stage.append(words);
+    seat(words, stage, low.matches && !upright.matches && ask.flat || ask[at]);
     words.getBoundingClientRect();
     words.classList.add('on');
-    show = { el: here, words, kind };
-    puff(stage, spot);
+    here.classList.add('leading');      // 저절로 다 만들어지면 이 글자가 곧바로 비킨다(css/lead.css)
+    show = { el: here, words, at: now };
+    if (here.id === FIRST && fresh && spot) { fresh = false; puff(stage, spot); }
   };
   let hold = 0;
-  SCENES.map((n) => document.getElementById(`scene-${n}`)).filter(Boolean).forEach((el) => {
+  Object.keys(ASK).map((n) => document.getElementById(`scene-${n}`)).filter(Boolean).forEach((el) => {
     Site.stage.add(el, (now) => {
       const seat = now.in === 1 && now.out === 0;
       if (seat) hold = now.hold;
-      if (seat && here !== el) { here = el; shown = 0; trial = false; look(); }
+      if (seat && here !== el) { here = el; start(); look(); }
       else if (!seat && here === el) { here = null; clearTimeout(wait); }
-      if (show?.el === el && (!seat || hold > AWAY)) leave();
+      if (show?.el === el && !seat) leave();
     });
   });
-  ['pointerdown', 'keydown'].forEach((name) => addEventListener(name, () => { shown = 0; leave(); }, { passive: true, capture: true }));
-  Site.stage.size(() => leave(true));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(true); });
-  document.addEventListener('site:restart', () => { leave(); left = { first: true, more: true }; shown = 0; });
+  ['pointerdown', 'click'].forEach((name) => addEventListener(name, ({ target }) => { if (here?.contains(target) && target.closest?.(KEYS)) feel(); }, { passive: true, capture: true }));
+  Site.stage.size(() => { leave(); known = false; });      // 물건의 자리가 바뀐다. 다음 시범이 새 자리를 알려 주면 다시 나온다
+  document.addEventListener('site:restart', () => { leave(); fresh = true; start(); });
 })();

@@ -10,7 +10,7 @@
 
   class Wires extends EventTarget {
     constructor(cords, box, stage) {
-      super(); this.cords = cords; this.box = box; this.stage = stage; this.lit = 0; this.list = []; this.held = null; this.led = null; this.touched = false;
+      super(); this.cords = cords; this.box = box; this.stage = stage; this.lit = 0; this.list = []; this.held = null; this.led = null;
       this.buttons = Object.fromEntries(Object.keys(NAMES).map((c) => [c, this.makeButton(c)]));
     }
 
@@ -72,7 +72,7 @@
     makeButton(color) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'plug'; b.setAttribute('aria-label', `${NAMES[color]} 전선`); this.box.append(b);
       const mine = () => this.list.find((w) => w.color === color);
-      b.addEventListener('pointerdown', (e) => { if (e.button) return; const w = mine(), p = this.point(e); b.setPointerCapture(e.pointerId); this.touched = true; w.fly = null; w.rest = undefined; this.held = {w, sx: p.x, sy: p.y, dx: w.x - p.x, dy: w.y - p.y, moved: false, wasIn: w.in}; b.classList.add('held'); });
+      b.addEventListener('pointerdown', (e) => { if (e.button) return; const w = mine(), p = this.point(e); b.setPointerCapture(e.pointerId); w.fly = null; w.rest = undefined; this.held = {w, sx: p.x, sy: p.y, dx: w.x - p.x, dy: w.y - p.y, moved: false, wasIn: w.in}; b.classList.add('held'); });
       b.addEventListener('pointermove', (e) => this.move(e, color));
       const up = (e) => this.drop(e, color); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
       b.addEventListener('click', (e) => { if (e.detail === 0) this.toggle(mine()); });   // 키보드
@@ -98,7 +98,7 @@
       w.home = this.aside(w.color, {x: w.tx, y: w.ty}); w.moved = true;
     }
 
-    toggle(w) { this.touched = true; if (w.in) { this.pull(w); w.home = pt(this.place.start[w.color]); w.moved = false; w.rest = this.place.start[w.color][6]; } else this.plugIn(w, calm ? 0 : 620); }
+    toggle(w) { if (w.in) { this.pull(w); w.home = pt(this.place.start[w.color]); w.moved = false; w.rest = this.place.start[w.color][6]; } else this.plugIn(w, calm ? 0 : 620); }
 
     /* ---- 꽂고 빼기 ---- */
     plugIn(w, ms) {

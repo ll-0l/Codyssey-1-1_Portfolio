@@ -21,6 +21,7 @@
   let drag = null;                          // { from, start }
   let demo = null;                          // 빛이 손잡이를 내려 보이는 시범(hint.js)
   let led = 0;                              // 시범이 지금 끌어 내린 만큼
+  let still = 0;                            // 방문자가 만지지 않은 때(초). 오래되면 저절로 끝까지 내려간다
   let hover = false;                        // 커서가 고리 위에 있는지
   let waiting = 1;                          // 기다리는 손(1)과 쥐려는 손(0) 사이
   let frame = 0;
@@ -43,8 +44,12 @@
     const [cx, cy, inner, outer] = live.ring;
     const turn = motion.roll.value * Math.PI / 180;
     const long = cy + (inner + outer) / 2 - live.hinge;      // 끈이 달린 데에서 잡을 자리까지
+    still = free ? still + gap : 0;
     led = demo.step(gap, free, [cx - Math.sin(turn) * long, live.hinge + Math.cos(turn) * long + motion.pull.value * live.drop]);
+    if (still > Site.finger.ALONE && !led) pulled = true;      // 시범 도중에 내려가면 시범이 완성한 것처럼 보인다
   };
+
+  Site.strap.far = () => (drag || pulled ? clamp(motion.pull.value) : 0);      // 방문자가 끌어 내린 만큼. js/core/lead.js가 본다
 
   /* ---------- 그리기 ---------- */
   const paint = (time) => {
@@ -94,6 +99,7 @@
   /* 첫 화면으로 돌아갔다(js/core/restart.js) */
   document.addEventListener('site:restart', () => {
     pulled = hover = false;
+    still = 0;
     drag = null;
     led = 0;
     hand.jump(false);

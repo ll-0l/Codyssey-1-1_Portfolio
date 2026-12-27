@@ -7,9 +7,11 @@
   const AGAIN = 2.6;                     // 아무도 만지지 않으면 이만큼 쉬고 다시 보인다(초)
   const FADE = 0.35;                     // 나타나고 사라지는 시간(초)
   const TAIL = 0.95;                     // 지나간 길이 빛으로 남는 시간(초)
+  const ALONE = 9;                       // 두 번 보여 주어도 아무도 만지지 않으면 장면이 저절로 완성되기 시작하는 때(초). 만지는 장면이 모두 같이 쓴다
   const ROOM = 90;                       // 만지는 자리 밖으로 빛이 번질 여백(px)
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const chance = (a, b) => a + (b - a) * Math.random();
+  let where = null;                      // 그 빛이 지나는 물건의 자리(창의 상자). js/core/lead.js가 문구를 그 곁에 놓는다
   let now = null;                        // 지금 보이는 시범의 자리(창의 점). js/magic/main.js가 방문자의 빛을 여기로 데려온다
 
   /* 번지는 빛 한 점. 한 번만 그려 두고 크기를 바꿔 찍는다 */
@@ -126,6 +128,7 @@
           const speed = last ? Math.hypot(x - last.x * size[0], y - last.y * size[1]) / dt : 0;
           if (Math.random() < dt * (5 + Math.min(16, speed * 0.03))) sparks.push({ x: x + chance(-8, 8), y: y + chance(-8, 8), go: [chance(-14, 14), chance(-26, 4)], r: chance(1.6, 5), age: 0, long: chance(0.6, 1.5) });
           const area = pad.getBoundingClientRect();
+          where = area;
           now = [area.left + x, area.top + y];
         } else now = null;
         while (trail.length > (shown ? 1 : 0) && trail[0].age > TAIL) trail.shift();
@@ -137,5 +140,5 @@
       hide() { if (shown || trail.length) clear(); }
     };
   };
-  Site.finger = Object.assign(finger, { spot: () => now, streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
+  Site.finger = Object.assign(finger, { ALONE, spot: () => now, box: () => where, streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
 })();

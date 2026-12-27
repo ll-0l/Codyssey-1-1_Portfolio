@@ -8,16 +8,21 @@
   const FLICK = { time: 340, long: 56, calm: 700, wait: 240 };  // js/core/touch.js와 같은 셈: 가만히 있다가(ms) 짧고(ms) 곧게(px) 쓸고, 곧바로(ms) 또 대지 않았다
   const pad = document.createElement('div');
   pad.id = 'seven-grip';
-  const parts = ['pond', 'clay'].map((name) => ({ name, spot: document.createElement('i') }));
+  const WIDE = 1.35;                                            // 가로 그림에서는 시범의 빛이 도는 길보다 이만큼 넓게 잡힌다
+  const parts = ['pond', 'clay', 'orbit'].map((name) => ({ name, spot: document.createElement('i') }));
   pad.append(...parts.map(({ spot }) => spot));
 
   Site.seven.grip = {
     pad,
-    /* box: 그림이 화면에 놓인 자리, floor: 시범의 빛이 내려갈 수 있는 아래 끝. 판이 화면 아래로 잘리는 창에서는 빛이 지나는 데까지 자리를 올린다 */
-    place(box, scene, floor) {
+    /* box: 그림이 화면에 놓인 자리, orbit: 시범의 빛이 그릇 둘레를 도는 길(없으면 null), floor: 시범의 빛이 내려갈 수 있는 아래 끝. 판이 화면 아래로 잘리는 창에서는 빛이 지나는 데까지 자리를 올린다 */
+    place(box, scene, floor, orbit) {
       parts.forEach(({ name, spot }) => {
-        const [x, y, rx, ry] = scene[name];
-        const [w, h] = [rx * EDGE * box.w, ry * EDGE * box.h];
+        const round = name === 'orbit';
+        spot.hidden = round && !orbit;
+        if (spot.hidden) return;
+        const [x, y, rx, ry] = round ? orbit : scene[name];
+        const edge = round ? WIDE : EDGE;
+        const [w, h] = [rx * edge * box.w, ry * edge * box.h];
         const top = Math.min(box.y + y * box.h - h, floor - ABOVE);
         Object.entries({ left: box.x + x * box.w - w, top, width: w * 2, height: box.y + y * box.h + h - top }).forEach(([side, value]) => { spot.style[side] = `${value}px`; });
       });

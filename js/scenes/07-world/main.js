@@ -14,7 +14,7 @@
   const SCROLL = { from: 0.32, to: 0.74 };  // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 물레를 돌리나. 그 앞은 방문자가 만질 자리
   const RAISE = 0.3;                        // 자라는 동안 그릇이 떠오르는 데 쓰는 몫
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
-  const ALONE = 24;                         // 아무도 만지지 않고 머물면 저절로 자라기 시작하는 때(초). js/core/touch.js와 같다. 시범을 몇 번은 보고 만져 볼 틈을 준다
+  const LAP = { in: 0.6, out: 1.6 };        // 가로 그림에서 그릇 둘레를 크게 돌리는 손: 시범의 빛이 도는 길의 몇 배 안쪽부터 몇 배 바깥까지
   const MEANT = 1.1;                        // 누르지 않은 마우스는 이만큼(바퀴 수) 이어서 문질러야 만진 것으로 본다. 그냥 지나가는 마우스에는 물레만 조금 돈다
   const SIDE = 40;                          // 막 들어왔을 때 댄 손가락이 물레를 돌리는 것으로 보일 만큼 옆으로 움직인 길이(px)
   const LONG = 700;                         // 또는 이만큼 대고 있으면(ms)
@@ -109,7 +109,7 @@
     const vane = stage.sweep >= 1 && at.on && scene.sails.some(([x, y, r]) => Math.hypot((u - x) * scene.ratio, v - y) < r * scene.ratio * 1.25);
     gust = near(gust, vane ? 7 : 1, dt * (vane ? 3 : 0.8));
     const [px, py, prx, pry] = scene.pond;
-    canvas.classList.toggle('touchable', hit ? state !== 'done' : within(u, v, [px, py, prx * RIM, pry * RIM]));
+    canvas.classList.toggle('touchable', hit ? state !== 'done' : within(u, v, [px, py, prx * RIM, pry * RIM]) || laps(u, v));
     canvas.classList.toggle('alive', vane);
     if (at.on) {
       hand[0] = near(hand[0], u, dt * 14);
@@ -139,7 +139,7 @@
       /* 빛이 물레를 돌려 보이는 동안 그릇의 입술도 조금 피어났다 가라앉는다 */
       const t = light.turn(idle);
       swell = near(swell, here() && t > 0.25 && stage.loaded[side()] ? 0.32 : 0, dt * (t > 0.25 ? 2.4 : 1.6));
-      alone = idle > ALONE && !t;                                    // 시범 도중에 자라기 시작하면 시범이 완성한 것처럼 보인다
+      alone = idle > (Site.finger.ALONE ?? 9) && !t;                                    // 시범 도중에 자라기 시작하면 시범이 완성한 것처럼 보인다
     } else {
       const left = Math.ceil(stage.turn * scene.turns) / scene.turns - stage.turn;
       stage.turn += Math.min(left, dt * 0.1);
@@ -253,7 +253,7 @@
     box = { x: view.offsetLeft, y: view.offsetTop, w: view.offsetWidth, h: view.offsetHeight };
     stage.size(canvas, pane.clientWidth, pane.clientHeight, box);
     demo.place(box, scene, pane.clientHeight - 40);
-    grip.place(box, scene, pane.clientHeight - 40);
+    grip.place(box, scene, pane.clientHeight - 40, demo.orbit);
   };
   const shape = () => (getComputedStyle(view).getPropertyValue('--art').trim() === 'tall' ? 'p' : 'd');
   /* 반대쪽(낮이면 밤) 그림은 장면에 들어온 뒤에 파일만 받아 둔다. 바꿀 때 그래픽 메모리에 올린다 */
@@ -330,18 +330,31 @@
     const z = m[2] * u + m[5] * v + m[8];
     return Math.atan2((m[1] * u + m[4] * v + m[7]) / z, (m[0] * u + m[3] * v + m[6]) / z) / (2 * Math.PI);
   };
-  /* 손이 a에서 b로 지나간 만큼 물레를 민다. 판 위에서는 판을 잡고 돌리듯, 흙과 세계 위에서는 앞면을 옆으로 밀듯 */
+  /* 그릇 둘레를 크게 도는 손인가, 그 둘레의 어느 쪽(바퀴 수)인가. 판의 각도와 같은 쪽으로 커진다 */
+  const laps = (u, v) => {
+    if (!demo.orbit || (state !== 'spin' && state !== 'grow')) return false;
+    const [x, y, rx, ry] = demo.orbit;
+    const far = Math.hypot((u - x) / rx, (v - y) / ry);
+    return far > LAP.in && far < LAP.out;
+  };
+  const round = (u, v) => {
+    const [x, y, rx, ry] = demo.orbit;
+    return -Math.atan2((v - y) / ry, (u - x) / rx) / (2 * Math.PI);
+  };
+  /* 손이 a에서 b로 지나간 만큼 물레를 민다. 판 위에서는 판을 잡고 돌리듯, 흙과 세계 위에서는 앞면을 옆으로 밀듯. 그릇 둘레를 크게 돌면 돈 만큼 */
   const turn = (a, b, shown = false) => {
     const [x, y, rx, ry] = scene.pond;
-    const over = within(...b, scene.world) || (growth.clay < 0.6 && within(...b, scene.clay));
-    if (!over && !within(...b, [x, y, rx * RIM, ry * RIM])) return;
+    const lap = laps(...b);
+    const over = !lap && (within(...b, scene.world) || (growth.clay < 0.6 && within(...b, scene.clay)));
+    if (!lap && !over && !within(...b, [x, y, rx * RIM, ry * RIM])) return;
     const plain = Math.hypot(b[0] - a[0], (b[1] - a[1]) / scene.ratio) / (2 * Math.PI * scene.clay[2]);
-    if (!shown) { rubbed += plain; pause = 0; }
+    if (!shown) { rubbed += lap ? Math.abs(spin(round(...b) - round(...a))) * 1.8 : plain; pause = 0; }      // 크게 도는 손은 반 바퀴 남짓이면 만진 것으로 본다
     if (state === 'spin' && !shown && meant() && stage.loaded[side()]) state = 'grow';
-    const way = over ? plain * Math.sign(b[0] - a[0]) * (Math.abs(b[0] - a[0]) * scene.ratio > Math.abs(b[1] - a[1]) * 0.3) : angle(...b) - angle(...a);
-    const turns = over ? way : way - Math.round(way);
+    const way = over ? plain * Math.sign(b[0] - a[0]) * (Math.abs(b[0] - a[0]) * scene.ratio > Math.abs(b[1] - a[1]) * 0.3) : lap ? round(...b) - round(...a) : angle(...b) - angle(...a);
+    const turns = over ? way : spin(way);
     wheel.push(Math.abs(turns) > plain * 0.3 ? turns : 0, plain * 0.6);
   };
+  const spin = (way) => way - Math.round(way);
   const point = (event) => {
     const area = pane.getBoundingClientRect();
     const x = event.clientX - area.left;

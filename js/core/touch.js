@@ -9,9 +9,11 @@
   const near = (value, to, k) => value + (to - value) * Math.min(1, k);
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
   const SCROLL = { from: 0.28, to: 0.86 };   // 머무는 길이의 어디에서 어디까지 스크롤이 대신 키우나. 그 앞은 방문자가 만질 자리
-  const ALONE = 24;                          // 아무도 만지지 않고 머물면 저절로 자라기 시작하는 때(초)
   const FLICK = { time: 340, long: 56, calm: 0.7, wait: 240 };   // 가만히 있다가(초) 손가락으로 위아래로 한 번만 짧고 곧게 쓸면(ms, px) 다른 장면으로 가려는 것으로 본다. 곧바로(wait ms) 또 대면 문지르는 중이다
+  const HOVER = 0.5;                         // 누르지 않고 마우스만 지나간 것은 절반만 친다. 다른 데로 가던 마우스가 장면을 끝내 버리지 않게
+  const NEAR = 0.92;                         // 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 거의 다 된 채로 멈춰 있지 않게
   const MINE = 1.3;                          // 마우스가 pad 너비의 이만큼을 쉬지 않고 문질러야 만진 것으로 본다. 그 전에는 지나가는 중이라 시범을 거두지 않는다
+  const made = new Map();                    // 장면마다 방문자가 키워 놓은 만큼. js/core/lead.js가 문구를 거둘 때를 정한다
   const READ = 1.6;                          // 문장이 나온 뒤 다음 장면으로 데려가기까지 적어도 기다리는 때(초)
 
   /* pad: 손이 닿는 자리(요소). ready(): 그릴 준비가 되었나. paint(far, dt, speed): 그리기. speed는 1초에 자라는 만큼
@@ -77,7 +79,7 @@
       return true;
     };
     const grow = (dt) => {
-      const want = now.out > 0 || alone ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
+      const want = now.out > 0 || alone || (own && !back && far > NEAR) ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
       rub = near(rub, hand / dt, dt * 12);
       busy = clamp(busy + hand - dt * 0.9, 0, 2.4);
       if (at.down && hand > 0 || busy > MINE || (far > trial + 0.08 && rub > 0.02)) mine = true;
@@ -105,7 +107,7 @@
         if (!done && far < 0.9 && (el.dataset.told ? el.dataset.told === 'yes' : now.in < 0.9)) say(false);
         told += done ? dt : 0;
         idle = now.in === 1 && !mine ? idle + dt : 0;
-        if (idle > ALONE && !done && !back) alone = true;
+        if (idle > Site.finger.ALONE && !done && !back) alone = true;
         el.classList.toggle('touched', far > 0.01);
         el.classList.toggle('handled', at.down || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다
         paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, demo: Boolean(ghost) && !alone, led, at, told: done ? told : 0, now });
@@ -156,7 +158,7 @@
       const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
       if (at.seen) {
         const long = move ? move([x, y], [at.x, at.y], box) : Math.hypot(x - at.x, (y - at.y) * box.height / box.width);
-        const step = Math.min(0.6, long);
+        const step = Math.min(0.6, long) * (at.down ? 1 : HOVER);
         hand += step;
         if (far >= 1) extra += step;
         if (step > 0.004) back = false;
@@ -197,8 +199,9 @@
       if (far >= 1) go(); else alone = true;
       wake();
     });
+    made.set(el, () => (own ? far : 0));
     return { go, get far() { return far; } };
   };
 
-  Site.touch = touch;
+  Site.touch = Object.assign(touch, { far: (el) => made.get(el)?.() ?? 0 });
 })();

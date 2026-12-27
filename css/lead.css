@@ -1,49 +1,171 @@
-/* 길을 알려 주는 "빛을 따라가세요"(js/core/lead.js). 문장이 나올 자리에 작은 글자로 옅게 떠올랐다가 물러난다.
-   글자는 시범을 보이는 빛과 같은 금빛이고, 화면의 필름 알갱이(print.png)가 글자에도 묻어 장면에 찍힌 것처럼 보인다 */
+/* 만지는 장면에서 할 동작을 짧게 알려 주는 글자(js/core/lead.js). 시범을 보이는 빛 곁에 옅게 떠올라 은은하게 빛나다가, 만지면 물러난다.
+   빛은 겹겹이다: 글자의 속(--core), 해나 달이 있는 쪽에서 천천히 지나가는 빛(--ray), 글자에 바로 닿은 테두리(--rim), 둘레로 번지는 빛(--glow), 멀리 퍼지는 그 장면의 색(--air).
+   화면의 필름 알갱이(print.png)가 글자에도 묻어 장면에 찍힌 것처럼 보인다 */
 .lead-words {
-  --gold: #ffe0a3;
-  --halo: rgba(255, 184, 92, .5);
+  --core: #fff6de;
+  --ray: #fff;
+  --rim: rgba(255, 212, 134, .95);
+  --glow: rgba(255, 190, 104, .85);
+  --air: rgba(255, 150, 120, .7);
+  --bloom: rgba(255, 196, 120, .26);
+  --sun: 105deg;
   position: absolute;
   z-index: 4;
-  left: var(--side);
   margin: 0;
-  color: var(--gold);
+  color: var(--core);
   font-weight: 600;
-  font-size: clamp(16px, 1.45vw, 22px);
-  line-height: 1.5;
-  letter-spacing: .02em;
-  white-space: nowrap;
-  text-shadow: 0 0 12px var(--halo), 0 0 3px var(--halo);
+  font-size: clamp(16px, 1.5vw, 23px);
+  line-height: 1.45;
+  letter-spacing: .03em;
+  text-align: center;
+  white-space: pre;
+  text-shadow: 0 0 2px var(--rim), 0 0 5px var(--rim), 0 0 13px var(--glow), 0 0 26px var(--glow), 0 0 40px var(--air);
   pointer-events: none;
   opacity: 0;
-  -webkit-mask: linear-gradient(100deg, #000 30%, transparent 70%) 100% 0 / 300% 100% no-repeat;       /* 오래된 삼성 인터넷은 앞머리가 붙은 이름만 안다 */
-  mask: linear-gradient(100deg, #000 30%, transparent 70%) 100% 0 / 300% 100% no-repeat;
+}
+/* 글자 뒤로 번진 빛무리 */
+.lead-words::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -26px -44px;
+  background: radial-gradient(closest-side, var(--bloom), transparent);
 }
 .lead-words span {
   display: block;
-  margin: -14px;
-  padding: 14px;
-  -webkit-mask: url(../images/features/print.png) 0 0 / 96px;
+  position: relative;
+  margin: -40px;
+  padding: 40px;
+  -webkit-mask: url(../images/features/print.png) 0 0 / 96px;      /* 오래된 삼성 인터넷은 앞머리가 붙은 이름만 안다 */
   mask: url(../images/features/print.png) 0 0 / 96px;
 }
-/* 5번의 낮은 구름이 밝아, 같은 빛을 그늘진 쪽 색으로 */
-[data-theme="light"] #scene-5 .lead-words {
-  --gold: #98560f;
-  --halo: rgba(255, 226, 160, .8);
+/* 글자 위를 지나가는 빛 */
+.lead-words span::before {
+  content: attr(data-words);
+  position: absolute;
+  inset: 40px;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(var(--sun), transparent 38%, var(--ray) 50%, transparent 62%) 100% 0 / 320% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
 }
-/* 왼쪽부터 드러난다 */
+/* 해 쪽 끝 글자에 맺히는 작은 반짝임. 마우스 빛이 흘리는 별(js/magic)과 같은 모양 */
+.lead-words span::after {
+  content: "";
+  position: absolute;
+  top: 31px;
+  right: 31px;
+  width: 17px;
+  height: 17px;
+  background:
+    radial-gradient(closest-side, var(--ray), transparent) 50% 50% / 100% 1.6px no-repeat,
+    radial-gradient(closest-side, var(--ray), transparent) 50% 50% / 1.6px 100% no-repeat,
+    radial-gradient(closest-side, var(--rim), transparent) 50% 50% / 55% 55% no-repeat;
+  opacity: 0;
+}
+/* 3번: 찻물의 호박빛 */
+#scene-3 .lead-words {
+  --core: #fff1cc;
+  --rim: rgba(255, 200, 104, .95);
+  --glow: rgba(255, 164, 62, .85);
+  --air: rgba(236, 104, 44, .7);
+  --bloom: rgba(255, 170, 70, .26);
+}
+/* 4번: 분홍 컵이 되비친 빛 */
+#scene-4 .lead-words {
+  --core: #fff5ea;
+  --rim: rgba(255, 208, 172, .95);
+  --glow: rgba(255, 162, 138, .85);
+  --air: rgba(244, 118, 136, .7);
+  --bloom: rgba(255, 168, 148, .26);
+}
+/* 5번과 6번은 뒤가 밝아 빛과 알갱이가 묻힌다. 글자 뒤에 그 장면의 그늘을 옅게 깔고, 그 위에서 빛나게 한다 */
+#scene-5 .lead-words::before,
+#scene-6 .lead-words::before {
+  inset: -40px -58px;
+  background: radial-gradient(closest-side, var(--bloom), var(--bloom) 20%, var(--edge) 58%, transparent);
+}
+/* 5번: 구름에 드리운 손 그림자의 보라 */
+#scene-5 .lead-words {
+  --core: #fbf6ff;
+  --ray: #fff;
+  --rim: rgba(232, 214, 255, .9);
+  --glow: rgba(200, 180, 250, .6);
+  --air: rgba(178, 158, 232, .4);
+  --bloom: rgba(112, 102, 146, .54);
+  --edge: rgba(126, 116, 158, .3);
+}
+[data-theme="dark"] #scene-5 .lead-words {
+  --rim: rgba(226, 200, 255, .9);
+  --glow: rgba(186, 154, 240, .6);
+  --air: rgba(158, 122, 216, .4);
+  --bloom: rgba(70, 46, 88, .56);
+  --edge: rgba(84, 56, 94, .3);
+}
+/* 6번: 분홍 키보드 판과 화면 불빛 */
+#scene-6 .lead-words {
+  --core: #fff6f4;
+  --rim: rgba(255, 206, 204, .95);
+  --glow: rgba(255, 146, 164, .8);
+  --air: rgba(190, 128, 244, .6);
+  --bloom: rgba(70, 48, 104, .5);
+  --edge: rgba(90, 62, 120, .22);
+}
+[data-theme="light"] #scene-6 .lead-words {
+  --bloom: rgba(130, 100, 136, .54);
+  --edge: rgba(146, 118, 152, .26);
+}
+/* 7번: 살굿빛 흙 */
+#scene-7 .lead-words {
+  --core: #fff6e6;
+  --rim: rgba(255, 204, 150, .95);
+  --glow: rgba(255, 160, 104, .85);
+  --air: rgba(244, 128, 108, .7);
+  --bloom: rgba(255, 172, 120, .28);
+}
+/* 8번: 어두운 하늘에서 전구의 필라멘트처럼 */
+#scene-8 .lead-words {
+  --core: #ffefc0;
+  --ray: #fffaf0;
+  --rim: rgba(255, 190, 84, .95);
+  --glow: rgba(255, 150, 44, .8);
+  --air: rgba(255, 112, 48, .6);
+  --bloom: rgba(255, 160, 64, .2);
+}
 .lead-words.on {
-  opacity: .92;
-  -webkit-mask-position: 0 0;
-  mask-position: 0 0;
-  transition: opacity 1s, -webkit-mask-position 1.3s linear;
-  transition: opacity 1s, -webkit-mask-position 1.3s linear, mask-position 1.3s linear;
+  opacity: .84;
+  transition: opacity 1.1s;
+}
+.lead-words.on span::before {
+  animation: lead-ray 4.6s .7s ease-in-out infinite;
+}
+.lead-words.on span::after {
+  animation: lead-glint 4.6s .7s ease-in-out infinite;
+}
+@keyframes lead-ray {
+  60%, 100% {
+    background-position: 0 0;
+  }
+}
+@keyframes lead-glint {
+  40%, 78%, 100% {
+    opacity: 0;
+    transform: scale(.4) rotate(0deg);
+  }
+  56% {
+    opacity: .95;
+    transform: scale(1) rotate(14deg);
+  }
 }
 .lead-words.off {
   opacity: 0;
-  -webkit-mask-position: 0 0;
-  mask-position: 0 0;
   transition: opacity .6s;
+}
+/* 아무것도 하지 않고 기다리면 저절로 다 만들어져 문장이 나온다. 안내가 먼저 비킨다 */
+.staged [data-told="yes"].leading > .stage > .lead-words {
+  opacity: 0;
+  transition: opacity .14s;
 }
 .lead-light {
   position: absolute;
@@ -111,8 +233,11 @@
   box-shadow: 0 1px 1px var(--lip);
   opacity: .4;
 }
-/* 눕힌 휴대폰의 8번과 9번은 가운데 아래에 글이 있어 옆의 빈 곳에 앉는다 */
+/* 눕힌 휴대폰의 6번은 가운데 아래에 키보드가, 8번과 9번은 글이 있어 옆의 빈 곳에 앉는다 */
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  .onward[data-at="6"] {
+    --mid: 14%;
+  }
   .onward[data-at="8"] {
     --mid: 60%;
   }

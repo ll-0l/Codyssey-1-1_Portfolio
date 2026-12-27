@@ -106,7 +106,6 @@
     run += 1;
     pace = 1;
     wires.reset();
-    wires.touched = false;
     stay = false;
     fairies.clear();
     count(wires.count);
@@ -125,11 +124,11 @@
   /* ---------- 스크롤 ---------- */
   const seen = () => ready && now.active && now.in > 0 && now.out < 1;
   const here = () => ready && now.in === 1 && now.out === 0;
-  /* 빛이 전선을 끌어 보인다. 창을 떠나 있거나 자리를 떠났다 돌아왔으면 보여 주기만 하고 저절로 꽂지는 않는다 */
+  /* 빛이 전선을 끌어 보인다. 몇 개만 꽂고 멈춘 사람에게도 나머지를 마저 꽂아 준다. 창을 떠나 있거나 자리를 떠났다 돌아왔으면 보여 주기만 하고 저절로 꽂지는 않는다 */
   if (!calm) {
     wires.demo = new Demo(wires, canvas, {
       free: () => here() && el.dataset.phase === 'dark' && !wires.done,
-      alone: () => !wires.touched && !stay && document.hasFocus()
+      alone: () => !stay && document.hasFocus()
     });
   }
   /* 지금 자리에 맞는 모습으로. 창 크기가 바뀌는 동안에는 장면의 길이와 자리가 잠깐 어긋나므로 하지 않는다 */

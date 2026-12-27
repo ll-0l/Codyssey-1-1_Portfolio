@@ -26,7 +26,10 @@
   const [skills, reel, desk, last] = ['skills', 'scene-10', 'scene-11', 'contact'].map((id) => document.getElementById(id));
   /* 11번에 다 들어와 있고 12번이 오기 전. 목록을 펼쳤으면 맨 아래까지 왔을 때만 */
   const seated = () => {
-    if (!desk || !last || scrollY < Site.stage.top(desk) - 4 || scrollY > Site.stage.top(last) - innerHeight + 4) return false;
+    if (!desk || !last) return false;
+    const top = Site.stage.top(desk);
+    const end = Math.max(top, Site.stage.top(last) - innerHeight);       // 긴 휴대폰에서 움직임을 줄이면 11번이 화면보다 짧다
+    if (scrollY < top - 4 || scrollY > end + 4) return false;
     const every = desk.querySelector('[data-view="all"] .every');
     return !every || every.getBoundingClientRect().bottom < innerHeight - 40;
   };
