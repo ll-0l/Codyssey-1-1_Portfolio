@@ -353,11 +353,15 @@
     if (!held) return;
     const tap = Math.abs(e.clientX - held.from) < 6, q = spot(e), { start, push: fling = 0 } = held, at = base + gone; held = null; root.classList.remove('held');
     if (tap && q.onFilm && !q.inLens) return goTo(q.k);
+    if (tap && Math.abs(at - Math.round(at)) < .02) { base = Math.round(at) - gone; dirty = true; return; }   // 이미 가운데 있으면 다시 굴리지 않는다
     goTo(tap ? Math.round(at) : clamp(Math.round(at + clamp(fling * .22, -.7, .7)), Math.min(start - 1, Math.round(at)), Math.max(start + 1, Math.round(at))), 520);   // 놓으면 가까운 작품이 가운데로
   };
   canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
   canvas.addEventListener('pointerleave', () => { still = document.activeElement === canvas && canvas.matches(':focus-visible'); hover = -99; lens.to = 1; dirty = true; });
   root.addEventListener('wheel', wheel, { passive: false });
+  /* 마지막 작품에 멈춰 있나. 이때 누르면 11번으로 간다(js/core/tap.js). 가로에서 필름을 누르는 것은 그 작품을 가운데로 데려오는 일이라 뺀다 */
+  Object.defineProperty(Site.reel, 'last', { get: () => artReady && has(isDark() ? 'night' : 'day') && !root.classList.contains('plain') && !held && !glide && !pull && !(trip && performance.now() < trip.until) && Math.abs(scrollY - top() - count() * step()) < 3 });
+  Object.assign(Site.reel, { next: () => turn(1), owns: (e) => { if (form === TALL || e.target !== canvas) return false; const q = spot(e); return q.onFilm && !q.inLens; } });
   Site.reel.wheel = wheel;                 // 9번에서 넘어오는 동안은 9번 위의 휠도 같은 규칙을 따른다(pull.js)
   addEventListener('touchstart', (e) => { finger = true; trip = null; grab(e); wall = !works.length || root.classList.contains('plain') ? 0 : scrollY < top() - 2 ? 1 : scrollY > end() + 2 ? -1 : 0; }, { passive: true });
   [root, document.getElementById('scene-11')].forEach((el) => el?.addEventListener('touchmove', track, { passive: false }));

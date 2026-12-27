@@ -1,5 +1,6 @@
-/* 다 끝난 장면을 한 번 누르면 다음 장면으로 넘어간다. 2번부터 8번까지 같은 규칙을 따른다(9번은 js/scenes/09-skills/main.js가 맡는다).
-   눌러도 되는 때는 스크롤을 놓아주는 때와 같다: 문장이 나와 읽을 만큼 지났고, 그림도 다 완성된 뒤(Site.pause.done).
+/* 다 끝난 장면을 한 번 누르면 다음 장면으로 넘어간다. 2번부터 8번까지, 10번의 마지막 작품, 11번이 같은 규칙을 따른다(9번의 누르기는 js/scenes/09-skills/main.js가 맡는다).
+   만지는 장면에서 눌러도 되는 때는 스크롤을 놓아주는 때와 같다: 문장이 나와 읽을 만큼 지났고, 그림도 다 완성된 뒤(Site.pause.done).
+   눌러서 넘어갈 수 있는 장면은 Site.tap.open으로 알린다. 아래로 이어진다는 표시(js/core/onward.js)가 이때 나온다.
    그 전에 댄 손, 끌거나 쓴 손, 오래 누른 손, 미끄러지던 화면을 세운 손은 누르기로 치지 않는다. 버튼과 링크는 제 할 일을 한다 */
 (() => {
   'use strict';
@@ -19,28 +20,52 @@
     if (scene.here && !here) page.classList.remove('tap-on');
     scene.here = here;
   }));
+  const [skills, reel, desk, last] = ['skills', 'scene-10', 'scene-11', 'contact'].map((id) => document.getElementById(id));
+  /* 11번에 다 들어와 있고 12번이 오기 전. 목록을 펼쳤으면 맨 아래까지 왔을 때만 */
+  const seated = () => {
+    if (!desk || !last || scrollY < Site.stage.top(desk) - 4 || scrollY > Site.stage.top(last) - innerHeight + 4) return false;
+    const every = desk.querySelector('[data-view="all"] .every');
+    return !every || every.getBoundingClientRect().bottom < innerHeight - 40;
+  };
+  const on = () => Site.pause.turn(1);
+  /* 납작한 화면의 11번은 "모두 보기"가 화면 아래에 걸린다. 그때는 먼저 그 버튼이 보이게 내려가고, 한 번 더 누르면 넘어간다 */
+  const down = () => {
+    const every = [...desk.querySelectorAll('.every')].find((el) => el.offsetWidth);
+    const far = every ? Math.ceil(every.getBoundingClientRect().bottom + 24 - innerHeight) : 0;
+    if (far > 0) scrollBy({ top: far, behavior: Site.calm.matches ? 'auto' : 'smooth' }); else on();
+  };
+  const places = [
+    ...scenes.map((scene) => ({ el: scene.el, when: () => scene.here && Site.pause.done(scene.el), go: on })),
+    { el: skills, when: () => page.classList.contains('skills-on') && Boolean(skills.querySelector('.met')) && !Site.pull?.going },
+    { el: reel, when: () => Boolean(Site.reel?.last), go: () => Site.reel.next(), free: (event) => !Site.reel.owns(event) },
+    { el: desk, when: seated, go: down, free: ({ target }) => !target.closest('.deck3d, .tape') || Boolean(target.closest('.cast')) }
+  ];
   /* 지금 눌러서 넘어갈 수 있는 장면 */
-  const open = () => scenes.find(({ el, here }) => here && Site.pause.done(el) && !page.classList.contains('riding'));
-  const free = (target) => {
-    if (!target.closest?.('main')) return false;                                   // 윗줄, 메뉴
-    const own = target.closest(OWN);
-    return !own || own.matches(THING);
+  const open = () => (page.classList.contains('riding') ? undefined : places.find(({ when }) => when()));
+  /* 여기를 눌러도 되나. 윗줄과 메뉴, 제 할 일이 있는 것은 빼고 */
+  const free = (event, place = open()) => {
+    if (!place?.go || !event.target.closest?.('main')) return false;
+    const own = event.target.closest(OWN);
+    return (!own || own.matches(THING)) && (place.free?.(event) ?? true);
   };
 
   addEventListener('scroll', () => { slid = performance.now(); }, { passive: true });
   addEventListener('pointerdown', (event) => {
-    const { target, pointerId: id, clientX: x, clientY: y, isPrimary, button, pointerType } = event;
+    const { pointerId: id, clientX: x, clientY: y, isPrimary, button, pointerType } = event;
     const stops = pointerType !== 'mouse' && performance.now() - slid < SLID;
-    press = isPrimary && !button && !stops && open() && free(target) ? { id, x, y, time: performance.now() } : null;
-  }, { passive: true });
-  addEventListener('pointermove', ({ pointerId, clientX, clientY, pointerType, buttons, target }) => {
+    press = isPrimary && !button && !stops && free(event) ? { id, x, y, time: performance.now() } : null;
+  }, { passive: true, capture: true });     // 장면이 손을 붙잡기(10번 필름) 전에 먼저 본다
+  addEventListener('pointermove', (event) => {
+    const { pointerId, clientX, clientY, pointerType, buttons } = event;
     if (press?.id === pointerId && Math.hypot(clientX - press.x, clientY - press.y) > SLOP) press = null;
-    if (pointerType === 'mouse') page.classList.toggle('tap-on', !buttons && Boolean(open()) && free(target));   // 마우스가 손 모양이 된다(css/stage.css)
+    if (pointerType === 'mouse') page.classList.toggle('tap-on', !buttons && free(event));   // 마우스가 손 모양이 된다(css/stage.css)
   }, { passive: true });
   addEventListener('pointercancel', () => { press = null; }, { passive: true });
   addEventListener('pointerup', ({ pointerId }) => {
     const ok = press?.id === pointerId && performance.now() - press.time < LONG;
     press = null;
-    if (ok) setTimeout(() => { if (open()) Site.pause.turn(1); });                  // 손을 뗀 일이 다 끝난 다음에
+    if (ok) setTimeout(() => open()?.go?.());                                       // 손을 뗀 일이 다 끝난 다음에
   }, { passive: true });
+
+  Site.tap = { get open() { return open()?.el ?? null; } };
 })();

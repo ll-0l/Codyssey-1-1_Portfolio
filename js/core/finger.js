@@ -11,7 +11,6 @@
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const chance = (a, b) => a + (b - a) * Math.random();
   let now = null;                        // 지금 보이는 시범의 자리(창의 점). js/magic/main.js가 방문자의 빛을 여기로 데려온다
-  const first = new WeakMap();           // 장면마다 시범이 시작한 자리. js/core/lead.js의 빛이 여기로 온다
 
   /* 번지는 빛 한 점. 한 번만 그려 두고 크기를 바꿔 찍는다 */
   const glow = (stops) => {
@@ -128,7 +127,6 @@
           if (Math.random() < dt * (5 + Math.min(16, speed * 0.03))) sparks.push({ x: x + chance(-8, 8), y: y + chance(-8, 8), go: [chance(-14, 14), chance(-26, 4)], r: chance(1.6, 5), age: 0, long: chance(0.6, 1.5) });
           const area = pad.getBoundingClientRect();
           now = [area.left + x, area.top + y];
-          if (!last) first.set(pad.closest('[data-scene]'), now);
         } else now = null;
         while (trail.length > (shown ? 1 : 0) && trail[0].age > TAIL) trail.shift();
         sparks = sparks.filter((one) => { one.age += dt; one.x += one.go[0] * dt; one.y += one.go[1] * dt; return one.age < one.long; });
@@ -139,5 +137,5 @@
       hide() { if (shown || trail.length) clear(); }
     };
   };
-  Site.finger = Object.assign(finger, { spot: () => now ?? Site.lead?.spot ?? null, first: (scene) => first.get(scene) ?? null, streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
+  Site.finger = Object.assign(finger, { spot: () => now, streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
 })();
