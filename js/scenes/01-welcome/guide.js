@@ -125,6 +125,7 @@
   watch.observe(scene, { attributes: true, attributeFilter: ['class'] });
   watch.observe(page, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('site:lift', () => setTimeout(settle));
+  document.addEventListener('site:restart', () => { left = null; });     // 처음으로 돌아왔으면 손가락을 뗀 자리도 잊고 가운데에서 기다린다
   new ResizeObserver(() => { if (mode !== 'none') move(); }).observe(stage);
   Site.stage.add(scene, (now) => {
     active = now.active && now.out < 1;

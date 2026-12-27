@@ -230,6 +230,14 @@
   };
   const hand = Hand.create(cover, place, stirred, (at) => !shards || shards.open || !shards.over(at));
 
+  /* 이야기를 보고 첫 화면으로 돌아왔다(js/core/restart.js). 조각이 도로 모여 이름을 덮고, 바람이 스치는 단서도 처음부터 나온다 */
+  document.addEventListener('site:restart', () => {
+    if (!shards?.open || opening || calm.matches || left > 0.12) return;
+    act(middle());
+    cue = Cue.create(SCENES[key]);
+    waitCue();
+  });
+
   const start = async () => {
     const [mold, cracks] = [canvas.dataset.mold, canvas.dataset.cracks].map((src) => Object.assign(new Image(), { src }));      // 구운 유리판과 조각의 번호. 받지 못하면 드러난 이름을 보인다
     try {

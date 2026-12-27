@@ -26,6 +26,12 @@
       get tilt() { return pitch.value + (since < 0 ? 0 : swing(since) * calmed); },
       get swinging() { return since >= 0 && since < SWING.length && calmed > 0.01; },
       start() { if (since < 0) since = 0; },
+      /* 처음 매달린 모습으로. 다음에 오면 처음 흔들림부터 다시 */
+      rewind() {
+        [pull, roll, pitch].forEach((one) => Object.assign(one, { value: 0, pace: 0, to: 0 }));
+        since = -1;
+        calmed = 1;
+      },
       /* held: 방문자가 끄는 중, caught(0~1): 그림자 손이 쥔 정도. 쥐고 있으면 손잡이가 옆으로 달아나지 못한다 */
       tick(gap, held, caught = 0) {
         const sway = 1 - 0.82 * caught;

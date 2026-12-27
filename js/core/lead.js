@@ -1,10 +1,14 @@
-/* 길을 알려 주는 "빛을 따라가세요": 만지는 장면(2~8번)에서 빛 한 알이 만지는 길을 시범으로 보이기 시작하면(js/core/finger.js) 문장이 나올 자리에 옅게 떠오른다.
+/* 길을 알려 주는 "빛을 따라가세요": 처음 만지는 2번에서 빛 한 알이 만지는 길을 시범으로 보이기 시작하면(js/core/finger.js) 문장이 나올 자리에 옅게 떠오른다.
+   한 번 따라 해 보면 아는 것이라 3~8번에서는 빛만 시범을 보인다. 시범이 두 번 지나도 만지지 않으면 그때 한 번만 더 나온다(다녀가는 동안 한 번).
+   1번으로 돌아가 새로 시작하면('site:restart') 처음부터 다시 센다.
    그때 빛이 한 번 둥글게 번져 나와 어디를 볼지 알린다. 만지기 시작하거나 스크롤로 넘어가면 물러나고, 다 만지면 그 자리에 문장이 나온다.
    글자의 색과 질감은 css/lead.css가 장면의 빛에 맞춘다 */
 (() => {
   'use strict';
   const WORDS = '빛을 따라가세요';
   const SCENES = [2, 3, 4, 5, 6, 7, 8];
+  const FIRST = 'scene-2';               // 글자가 나오는 곳
+  const MORE = 2;                        // 시범이 이만큼 지나도 만지지 않으면 한 번 더
   const PUFF = 26;                       // 처음에 번져 나오는 빛가루의 수
   const AWAY = 0.2;                      // 머무는 길이의 이만큼 스크롤했으면 만지지 않고 넘어가려는 것이다
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
@@ -60,15 +64,20 @@
   };
 
   /* ---------- 때 ---------- */
-  let show = null;                       // 지금 보이는 안내: { el, words }
+  let show = null;                       // 지금 보이는 안내: { el, words, kind }
   let here = null;                       // 다 들어와 멈춰 있는 장면
   let wait = 0;
+  let left = { first: true, more: true };   // 아직 남은 안내
+  let shown = 0;                         // 만지지 않은 채 지나간 시범의 수
+  let trial = false;                     // 지금 시범을 보이는 중인가
   /* 제대로 만지고 있거나 이미 다 만든 장면인가 */
   const busy = (el) => el.dataset.told === 'yes' || el.matches('.handled, .held') || (el.id === 'scene-7' && (Site.seven?.growth?.clay ?? 0) > 0.02);
-  const leave = () => {
+  /* unread: 읽을 새 없이 거두었으면(창 크기가 바뀌거나 메뉴가 열림) 다음 시범 때 다시 나온다 */
+  const leave = (unread = false) => {
     if (!show) return;
-    const { words } = show;
+    const { words, kind } = show;
     show = null;
+    if (unread) left[kind] = true;
     words.classList.replace('on', 'off');
     setTimeout(() => words.remove(), 900);
   };
@@ -76,9 +85,15 @@
     clearTimeout(wait);
     if (!here) return;
     wait = setTimeout(look, 120);
-    if (show) { if (busy(here) || main.inert) leave(); return; }
     const spot = Site.finger.spot();
-    if (!spot || busy(here) || main.inert || document.hidden || hold > AWAY) return;      // 시범이 시작하기를 기다린다
+    const starts = Boolean(spot) && !trial;
+    if (trial && !spot) shown += 1;
+    trial = Boolean(spot);
+    if (show) { if (busy(here) || main.inert) leave(main.inert); return; }
+    if (!starts || busy(here) || main.inert || document.hidden || hold > AWAY) return;      // 시범이 시작하기를 기다린다
+    const kind = here.id === FIRST && left.first ? 'first' : here.id !== FIRST && left.more && shown >= MORE ? 'more' : null;
+    if (!kind) return;
+    left[kind] = false;
     const stage = here.querySelector('.stage');
     const words = Object.assign(document.createElement('p'), { className: 'lead-words' });
     words.append(Object.assign(document.createElement('span'), { textContent: WORDS }));
@@ -87,7 +102,7 @@
     stage.append(words);
     words.getBoundingClientRect();
     words.classList.add('on');
-    show = { el: here, words };
+    show = { el: here, words, kind };
     puff(stage, spot);
   };
   let hold = 0;
@@ -95,12 +110,13 @@
     Site.stage.add(el, (now) => {
       const seat = now.in === 1 && now.out === 0;
       if (seat) hold = now.hold;
-      if (seat && here !== el) { here = el; look(); }
+      if (seat && here !== el) { here = el; shown = 0; trial = false; look(); }
       else if (!seat && here === el) { here = null; clearTimeout(wait); }
       if (show?.el === el && (!seat || hold > AWAY)) leave();
     });
   });
-  ['pointerdown', 'keydown'].forEach((name) => addEventListener(name, leave, { passive: true, capture: true }));
-  Site.stage.size(leave);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+  ['pointerdown', 'keydown'].forEach((name) => addEventListener(name, () => { shown = 0; leave(); }, { passive: true, capture: true }));
+  Site.stage.size(() => leave(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(true); });
+  document.addEventListener('site:restart', () => { leave(); left = { first: true, more: true }; shown = 0; });
 })();

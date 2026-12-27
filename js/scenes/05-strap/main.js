@@ -91,6 +91,18 @@
     if (next.in === 1 && next.out === 0 && next.active) motion.start();
     if (next.active) wake();
   });
+  /* 첫 화면으로 돌아갔다(js/core/restart.js) */
+  document.addEventListener('site:restart', () => {
+    pulled = hover = false;
+    drag = null;
+    led = 0;
+    hand.jump(false);
+    motion.rewind();
+    scene.classList.remove('held');
+    if (!live) return;
+    demo.stop();
+    paint(0);
+  });
   const place = () => {
     const [W, H] = live ? live.size : [100, 100];
     const [x, y, inner] = live ? live.ring : [];

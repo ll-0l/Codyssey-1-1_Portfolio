@@ -144,6 +144,11 @@
   function flick(way, early) { if (!here || ball()) return true; if (way < 0) { Site.pause.turn(-1); return true; } if (early) return false; helped = true; Keys.tap('ㅇ'); return true; }
   document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 6) { helped = false; help(); } });   /* 스크롤이 문장을 기다리며 멈춰 있다 */
   let deep = 0;
+  /* 첫 화면으로 돌아갔으면(js/core/restart.js) 방문자가 손으로 누른 것도 비우고, 휴대폰은 선으로만 그린 화면으로 돌려 놓는다 */
+  document.addEventListener('site:restart', () => {
+    if (!ready) return; Demo.hide(); reset(); helped = false; way = mouse = null; near = -1; held = rest = deep = 0;
+    CARDS.forEach(c => { c.hit = c.up = 0; }); Screen.draw({ hole: 0, live: 0, on: 0, t: 0, items, near, dt: .016 });
+  });
   Site.stage.add(scene, now => {
     active = now.active; here = now.in === 1 && now.out === 0; stage.inert = !now.active; Keys.listen(now.active && now.in > .9 && now.out < .1);
     if (!here) { Demo.hide(); Keys.grab(false); }

@@ -160,6 +160,13 @@
   document.addEventListener('visibilitychange', keep);
 
   document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 8) pace = HURRY; });
+  /* 첫 화면으로 돌아갔다(js/core/restart.js). 창 크기가 바뀌는 사이에 떠났어도 여기서 풀린다 */
+  document.addEventListener('site:restart', () => {
+    if (!ready || calm) return;
+    came = false;
+    wires.demo.hide();
+    reset();
+  });
 
   /* ---------- 불러오기 ---------- */
   const time = () => (Site.theme.dark ? 'night' : 'day');

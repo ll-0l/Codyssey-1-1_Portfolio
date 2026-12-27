@@ -235,6 +235,13 @@
     wake();
   });
   document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 7) { hurry = true; wake(); } });
+  /* 첫 화면으로 돌아갔으면(js/core/restart.js) 그림을 내려놓은 뒤라도 처음의 그릇이다. 내려놓은 동안에는 문장을 그림과 함께 둔다 */
+  document.addEventListener('site:restart', () => {
+    if (!growth.w) return;
+    light?.hide();
+    reset();
+    if (!live) delete el.dataset.told;
+  });
   /* 들어올 때의 ㅇ은 그릇의 열린 입이다. 나갈 때는 고리(data-ring) */
   const mouth = () => {
     const [x, y, rx, ry] = scene.mouth;

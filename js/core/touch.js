@@ -138,6 +138,17 @@
       wake();
     });
     document.addEventListener('site:pause', ({ detail }) => { if (detail.n === Number(el.dataset.scene)) { hurry = true; wake(); } });
+    /* 첫 화면으로 돌아갔다(js/core/restart.js). 다음에 어느 길로 오든 만지기 전이다. 그림도 한참 지난 것으로 한 번 그려 남은 움직임을 가라앉힌다 */
+    document.addEventListener('site:restart', () => {
+      const before = far;
+      far = speed = hand = rub = extra = told = idle = busy = 0;
+      mine = alone = hurry = led = back = own = false;
+      ghost = null;
+      finger.hide();
+      el.classList.remove('touched', 'handled');
+      if (el.dataset.told) say(false);
+      if (before && ready()) paint(0, 9, 0, { idle, before, rub, demo: false, led, at, told, now });
+    });
 
     /* ---------- 손 ---------- */
     const point = (event) => {
