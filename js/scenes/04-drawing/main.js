@@ -17,8 +17,8 @@
     tall: { box: [0, 0.40, 1, 0.45], brush: 0.11, cup: [0.52, 0.56, 0.32, 0.17],
       path: [[0.08, 0.55], [0.16, 0.62], [0.30, 0.56], [0.14, 0.68], [0.36, 0.72], [0.62, 0.72], [0.86, 0.68], [0.66, 0.66], [0.40, 0.66], [0.30, 0.62], [0.48, 0.58], [0.30, 0.54], [0.48, 0.50], [0.30, 0.47], [0.50, 0.44], [0.62, 0.43]] }
   };
-  /* 시범에서 그어 보이는 길. 컵의 없는 반쪽 아래에 선 몇 줄만 보였다가 사라진다. 다 선 모습은 방문자가 그려야 나온다 */
-  const TRIAL = { wide: [[0.50, 0.85], [0.59, 0.83], [0.51, 0.80]], tall: [[0.32, 0.605], [0.47, 0.595], [0.33, 0.575]] };
+  /* 시범에서 빛이 지그재그로 문지르는 길. 컵의 없는 반쪽 위를 지난다. 빛만 움직이고 선은 나오지 않는다. 선은 방문자가 문질러야 나온다 */
+  const TRIAL = { wide: [[0.49, 0.88], [0.62, 0.85], [0.49, 0.80], [0.62, 0.76]], tall: [[0.28, 0.625], [0.50, 0.605], [0.29, 0.575], [0.51, 0.55]] };
   const HAND = 0.6;                         // 손이 그을 때의 붓. 한 번에 다 나타나지 않고 문지른 만큼 나타나게 가늘다
   const WIPE = 0.72;                        // 이만큼 그리면 남은 자리로 저절로 번져 나간다
   const clamp = (value) => Math.min(1, Math.max(0, value));
@@ -136,7 +136,7 @@
     fast: 0.36,
     dive: 3600,
     ready: () => { const [, , picture, ink] = both(); return Boolean(picture && ink); },
-    trial: 0.12,
+    trial: 0,
     path(x, far) {
       const { path } = SPOT[art()];
       return outside(far ? along(path, far * 1.04) : along(TRIAL[art()], x));
@@ -147,11 +147,12 @@
       const [u, v] = seat(x, y);
       return Math.hypot((u - cup[0]) / cup[2], (v - cup[1]) / cup[3]) < 1;
     },
-    move([x, y], [a, b], box) {
+    move([x, y], [a, b], box, demo) {
+      if (demo) return 0;
       hand.push([seat(a, b), seat(x, y)]);
       return Math.hypot(x - a, (y - b) * box.height / box.width);
     },
-    paint(far, dt, speed, { before, now, demo, led }) {
+    paint(far, dt, speed, { before, now, led }) {
       const [a, t, picture, ink] = both();
       const { box, brush, path, cup } = SPOT[a];
       if (kind !== a || theme !== t) {
@@ -161,14 +162,14 @@
         else drawn = wide = 0;
       }
       const r = brush / box[2];
-      const pen = r * (demo ? 0.55 : HAND);
+      const pen = r * HAND;
       if (far <= 0) { if (before > 0 || drawn || wide || tip) { lay(a, t, picture); drawn = wide = 0; tip = null; } }
       else if (far < before) { if (!held) from = before; lay(a, t, picture, clamp(1 - (1 - far / from) * 1.4)); drawn = Math.min(drawn, far); wide = 0; }
       else {
         held = false;
         hand.forEach(([from, to]) => stroke(inside(box, from), inside(box, to), pen));
         /* 스크롤이나 시간이 키운 만큼은 길을 따라 저절로 그린다. 손으로 키울 때는 손이 지나간 자리만 그려진다 */
-        if (!led) drawn = Math.max(drawn, demo ? 0 : far);
+        if (!led) drawn = Math.max(drawn, far);
         if (far > before && led) {
           const next = Math.max(drawn, far * 1.04);
           for (let s = drawn; s < next; s += 0.006) stroke(inside(box, along(path, s)), inside(box, along(path, Math.min(next, s + 0.006))), r * 1.15);

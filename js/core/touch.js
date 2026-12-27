@@ -18,7 +18,7 @@
      reach: 다 자랄 때까지 문질러야 하는 길이(pad 너비의 배수), more: 다 자란 뒤 다음 장면으로 갈 때까지의 길이, fast: 손으로 가장 빨리 자라는 빠르기(1초), dive: 다음 장면까지 가는 시간(ms)
      path(어디쯤): 시범에서 손가락이 지나갈 길. 0에서 1까지를 pad 안의 점으로, trial: 시범에서 자라 보이는 만큼, tap(때): 다 자란 뒤 누를 곳을 알려 줄 점
      press(점): 다 자란 뒤 그 자리를 누르면 다음 장면으로 가나
-     move(점, 앞의 점, 상자): 손이 지나간 길을 문지른 길이로 바꾸는 셈. 적지 않으면 지나간 길이 그대로 */
+     move(점, 앞의 점, 상자, 시범인가): 손이 지나간 길을 문지른 길이로 바꾸는 셈. 적지 않으면 지나간 길이 그대로 */
   const touch = (el, { pad, ready, paint, reach = 5, more = 3, fast = 0.5, slow = 0.9, dive = 3600, move, press, path, trial = 0.3, tap }) => {
     const scenes = [...document.querySelectorAll('.scene')];
     const next = scenes[scenes.indexOf(el) + 1];
@@ -70,7 +70,7 @@
         const t = (told - 2.2) % 3.6;
         finger.show(told > 2.2 && t < 1.5 ? tap() : null, dt, t > 0.5 && t < 0.95);
       } else finger.show(ghost, dt);
-      if (x && before && rub < 0.02) move?.(ghost, before, pad.getBoundingClientRect());
+      if (x && before && rub < 0.02) move?.(ghost, before, pad.getBoundingClientRect(), true);
       if (x) far = Math.max(far, Math.min(trial * ease(x * 1.2), far + dt * trial * 1.2));   // 도중에 손이 스쳐도 튀지 않게 조금씩 따라간다
       if (own || alone || want >= 0.02 || !free || rub >= 0.02) return false;
       if (!x) far = Math.max(0, far - dt * trial * 1.1);

@@ -748,6 +748,12 @@
   position: absolute;
   border-radius: 18%;
 }
+/* ㅇ을 누르기 전까지는 키를 훑어도 화면이 스크롤되지 않는다(js/scenes/06-keys/keys.js의 grab) */
+#six-stage #six-keys.open button {
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
 #six-stage #six-keys button:focus-visible,
 #six-stage #six-flip:focus-visible {
   outline: 3px solid var(--pink);

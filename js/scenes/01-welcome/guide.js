@@ -1,5 +1,5 @@
 /* 1번의 길잡이: 동그라미(ㅇ) 하나. 유리가 덮인 동안에는 마우스를 대신해 click이 되고, 이름이 드러나면 화면 아래로 내려가 둥둥 뜨며 scroll이 된다.
-   손가락으로 볼 때는 유리 한가운데에 touch로 떠 있다가, 손가락이 닿으면 그 자리로 따라오고 떼면 거기서 기다린다. 화면 낭독기에는 읽히지 않는다(유리와 이야기에 이름이 따로 있다) */
+   손가락으로 볼 때는 유리 한가운데에 tap으로 떠 있다가, 손가락이 닿으면 그 자리로 따라오고 떼면 거기서 기다린다. 화면 낭독기에는 읽히지 않는다(유리와 이야기에 이름이 따로 있다) */
 (() => {
   'use strict';
   const scene = document.getElementById('hero');
@@ -118,7 +118,7 @@
   ['pointerup', 'pointercancel'].forEach((name) => addEventListener(name, () => box.classList.remove('down')));
   /* scroll을 누르면 이야기 쪽으로 한 화면 내려 준다 */
   disc.addEventListener('click', () => scrollBy({ top: innerHeight, behavior: calm.matches ? 'auto' : 'smooth' }));
-  const name = () => { words[0].textContent = mouse.matches ? 'click' : 'touch'; };
+  const name = () => { words[0].textContent = mouse.matches ? 'click' : 'tap'; };
   mouse.addEventListener('change', name);
   name();
   const watch = new MutationObserver(settle);

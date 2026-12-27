@@ -1,55 +1,52 @@
-/* 글자 없는 시범: 빛이 키 위를 스쳐 와 ㅇ을 눌러 보인다. 두 번은 보여 주기만 하고, 그래도 아무도 누르지 않으면 세 번째에 진짜로 누른다.
+/* 글자 없는 시범: 빛이 첫 키부터 차례로 드르륵 누르며 내려가다가, 마지막 ㅇ에는 통 튀어 올라 내려앉으며 누른다.
+   보여 주기만 하고 진짜로 치지는 않는다. 아무도 만지지 않을 때 ㅇ이 저절로 눌리는 일은 main.js의 HELP가 맡는다.
    마우스가 지나다니는 것으로는 멈추지 않고, 키를 누르면 물러난다. 빛의 모양은 js/core/finger.js */
 (() => {
   'use strict';
-  const { View } = Site.six;
-  const O = 2;                         // ㅇ 키의 차례
-  const COME = .44;                    // 시범의 어디쯤에 ㅇ 위에 닿나
-  const PRESS = [.5, .68];             // 누르고 있는 동안
-  const REAL = 3;                      // 몇 번째에 진짜로 누르나
-  const REST = 4;                      // 방문자가 누른 뒤에는 이만큼 더 쉬고 다시 보인다(초)
-  const ease = t => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+  const { LETTERS, View } = Site.six;
+  const LONG = 3;                      // 시범 한 번의 길이(초). finger.js의 LONG과 같다
+  const REST = 4;                      // 방문자가 만진 뒤에는 이만큼 더 쉬고 다시 보인다(초)
+  /* 누르고 있는 동안 [키, 부터, 까지](초). ㅇ은 한 번 닿고, 통 튀었다가 다시 내려앉아 지그시 누른다 */
+  const PRESS = [[0, .5, .66], [1, .76, .92], [2, 1.46, 1.58], [2, 1.96, 2.4]];
+  /* 빛이 지나는 길 [부터, 까지(초), 어느 키에서, 어느 키로, 튀어 오르는 높이(키 높이의 배수)]. 사이에는 그 자리에 머문다 */
+  const ROAD = [[0, .5, -1, 0, 0], [.6, .76, 0, 1, .14], [.88, 1.46, 1, 2, .95], [1.54, 1.96, 2, 2, .55]];
+  const AWAY = [2.5, LONG];            // 다 누르고 물러나는 동안
+  const clamp = x => Math.min(1, Math.max(0, x)), ease = t => { const x = clamp(t); return x * x * (3 - 2 * x); };
   const middle = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
 
   const Demo = (() => {
-    let light, tap, look, pad, seat, idle = 0, was = 0, round = 0, down = false, over = -1;
-    /* 휴대폰은 키가 위아래로 놓여 있다. 키를 스쳐 내려오는 빛을 손가락으로 따라 하면 화면이 스크롤되니, 왼쪽 바깥에서 와서 ㅇ만 누른다 */
-    function beside(t, [x0, y0, x1, y1]) {
-      const k = ease(t / COME), [x, y] = middle([x0, y0, x1, y1]);
-      return [x - (x1 - x0) * (1.25 * (1 - k) - .12 * ease((t - .72) / .28)), y - (y1 - y0) * (.35 * (1 - k) + .25 * Math.sin(Math.PI * k))];
-    }
-    /* 첫 키의 바깥에서 들어와 키들을 스치고 ㅇ에 앉았다가, 가던 쪽으로 조금 더 간다. 그림 안의 비율 */
-    function path(t) {
-      const { keys, w: wide, h: high } = View.get(), [first, , last] = keys;
-      if ((last[1] - first[1]) * high > Math.abs(last[0] - first[0]) * wide) return beside(t, last);
-      const K = keys.map(middle), [a, , c] = K, along = [c[0] - a[0], c[1] - a[1]], k = t < COME ? -.45 + 1.45 * ease(t / COME) : 1 + .1 * ease((t - .72) / .28);
-      const lift = Math.sin(Math.PI * Math.min(1, t / COME)) * .16, { w, h } = View.get();   /* 가는 길은 살짝 휜다 */
-      return [a[0] + along[0] * k + along[1] * h / w * lift, a[1] + along[1] * k - along[0] * w / h * lift];
+    let light, look, pad, seat, idle = 0, down = -1, over = -1, busy = false;
+    /* 그림 안의 비율. 튀어 오른 높이는 늘 화면 위쪽이다. 키가 위아래로 놓인 화면에서는 옆으로도 살짝 휘어, 튀는 길이 누르는 길과 겹치지 않는다 */
+    function path(s) {
+      const { keys, w, h } = View.get(), K = keys.map(middle), tall = (K[2][1] - K[0][1]) * h > (K[2][0] - K[0][0]) * w;
+      const [wide, high] = [keys[2][2] - keys[2][0], keys[2][3] - keys[2][1]], [from, to, a, b, hop] = ROAD.findLast(([t]) => s >= t), u = clamp((s - from) / (to - from));
+      const k = a + (b - a) * (a < 0 ? ease(u) : u), up = 4 * hop * u * (1 - u), i = Math.min(1, Math.max(0, Math.floor(k))), gone = ease((s - AWAY[0]) / (AWAY[1] - AWAY[0]));
+      const at = [0, 1].map(n => K[i][n] + (K[i + 1][n] - K[i][n]) * (k - i)), aside = tall ? .5 * up - .45 * (k < 0 ? k * k : 0) + .2 * gone : .2 * gone, rise = up + (tall ? 0 : .5 * (k < 0 ? k * k : 0)) + .16 * gone;
+      return [at[0] + aside * wide, at[1] - rise * high];
     }
     /* 그림 안의 비율을 키 둘레 안의 비율로. 그림판이 가운데에서 커져 있는 만큼 옮긴다 */
     const inside = at => at.map((v, i) => (.5 + (v - .5) * View.SWELL - seat.tray[i]) / (seat.tray[i + 2] - seat.tray[i]));
-    function press(on) { if (on === down) return; down = on; View.press(O, on); look(on ? 'ㅇ' : ''); }
+    function press(i) { if (i === down) return; if (down >= 0) View.press(down, false); if (i >= 0) View.press(i, true); down = i; look(LETTERS[i] || ''); }
     /* 빛이 지나가는 키는 마우스를 올린 것처럼 살짝 밝아진다 */
     function graze(at) {
       const i = at ? View.get().keys.findIndex(([x0, y0, x1, y1]) => at[0] > x0 && at[0] < x1 && at[1] > y0 && at[1] < y1) : -1;
       if (i === over) return; if (over >= 0) View.hover(over, false); if (i >= 0) View.hover(i, true); over = i;
     }
     return {
-      /* plate: 키가 놓인 그림판, send: 진짜로 누르기, peek: 빈칸에 흐리게 비추기. 빛은 키 둘레(tray)에만 그린다 */
-      init(plate, send, peek) { pad = document.createElement('i'); pad.id = 'six-path'; plate.append(pad); light = Site.finger(pad); tap = send; look = peek; },
-      /* 방문자가 눌렀다 */
-      stop() { idle = -REST; round = 0; if (down) { down = false; View.press(O, false); } graze(null); },
-      /* open: 장면이 멈춰 있고 ㅇ이 아직 없다, alone: 아무것도 누르지 않았다 */
-      step(dt, open, alone) {
-        idle = open ? idle + dt : 0; if (!open) round = 0;
-        const t = open ? light.turn(idle) : 0; if (t && !was) round++; was = t;
-        const at = t ? path(t) : null, on = t > PRESS[0] && t < PRESS[1];
+      /* 지금 시범을 보이는 중인가 */
+      get busy() { return busy; },
+      /* plate: 키가 놓인 그림판, peek: 빈칸에 흐리게 비추기. 빛은 키 둘레(tray)에만 그린다 */
+      init(plate, peek) { pad = document.createElement('i'); pad.id = 'six-path'; plate.append(pad); light = Site.finger(pad); look = peek; },
+      /* 방문자가 만졌다 */
+      stop() { idle = -REST; if (down >= 0) { View.press(down, false); down = -1; } graze(null); },
+      /* open: 장면이 멈춰 있고 ㅇ이 아직 없다 */
+      step(dt, open) {
+        idle = open ? idle + dt : 0;
+        const s = open ? light.turn(idle) * LONG : 0, at = s ? path(s) : null, now = at ? PRESS.find(([, from, to]) => s > from && s < to) : null; busy = !!at;
         if (seat !== View.get()) { seat = View.get(); View.put(pad, seat.tray); }
-        light.show(at && inside(at), dt, on); graze(at);
-        if (on && !down && alone && round >= REAL) { graze(null); tap(); return; }
-        press(on);
+        light.show(at && inside(at), dt, !!now); graze(at); press(now ? now[0] : -1);
       },
-      hide() { idle = was = round = 0; press(false); graze(null); light.hide(); }
+      hide() { idle = 0; busy = false; press(-1); graze(null); light.hide(); }
     };
   })();
 
