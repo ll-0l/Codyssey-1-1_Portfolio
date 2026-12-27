@@ -177,6 +177,27 @@
 @media (min-width: 768px) and (min-aspect-ratio: 4/5) {
   .shortcut.half-moon { top: clamp(120px, 40vh - 102px, 480px); }
 }
+/* 눕힌 휴대폰: 폭은 넓어도 높이가 낮아 휴대폰 크기의 유리를 쓴다. 높이는 667x375에서 156, 844x390에서 165, 932x430에서 188px로, 글자 뒤가 가장 고른 자리.
+   뒤에 하얀 솜, 솜의 그늘, 달이 섞여 있어 글자를 짙게 하고 둘레에 옅은 빛을 둔다 */
+@media (max-height: 500px) and (min-aspect-ratio: 4/5) {
+  .shortcut.half-moon {
+    top: calc(57vh - 57px);
+    right: -6px;
+    width: 56px;
+    height: 88px;
+    padding: 0 8px 0 5px;
+    border-radius: 50px 0 0 50px / 50% 0 0 50%;
+    font-size: 11px;
+  }
+  [data-theme="light"] .shortcut:is([data-at="2"], [data-at="3"], [data-at="4"]) span {
+    background-color: rgba(56, 46, 112, .88);
+    filter: drop-shadow(0 0 1px rgba(255, 246, 232, .7)) drop-shadow(0 0 2.5px rgba(255, 246, 232, .55));
+  }
+  [data-theme="dark"] .shortcut:is([data-at="5"], [data-at="6"]) span {
+    background-color: rgba(66, 40, 78, .88);
+    filter: drop-shadow(0 0 1px rgba(255, 226, 180, .75)) drop-shadow(0 0 2.5px rgba(255, 226, 180, .6));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .shortcut.half-moon,
   .shortcut span,
