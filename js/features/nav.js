@@ -68,6 +68,8 @@
   };
   addEventListener('scroll', readScroll, { passive: true });
   addEventListener('resize', readScroll);
+  /* 주소 끝에 #contact를 붙여 열거나 마지막 화면에서 새로고침하면, 스크롤이 멈춘 뒤에 위 장면들의 높이가 정해져 꼬리글이 저절로 올라오기도 한다. 그때도 다시 잰다 */
+  if (foot) new IntersectionObserver(readScroll, { threshold: [0, 0.5, 1] }).observe(foot);
   ['wheel', 'touchmove'].forEach((name) => addEventListener(name, stay, { passive: true }));
   readScroll();
 
