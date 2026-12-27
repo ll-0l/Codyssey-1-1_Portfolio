@@ -8,7 +8,9 @@
   const FLOW = 5.4;                      // 점이 세 번 흐르는 시간(초). css/lead.css의 1.8초 × 3
   const REST = 4;                        // 사라진 뒤 이만큼 아무것도 하지 않으면 다시 나타난다(초)
   const RISE = 7;                        // 둥둥 떠오르는 높이(px). css/lead.css의 onward-float와 맞춘다
-  const CLEAR = { 11: 11 };              // 점이 떠올랐을 때에도 글과 물건에서 더 떨어질 거리(px). 11번은 "모두 보기" 버튼 바로 밑이라 붙어 보이지 않게
+  const CLEAR = { 9: 8, 11: 11 };        // 점이 떠올랐을 때에도 글과 물건에서 더 떨어질 거리(px). 9번은 도구 이름, 11번은 "모두 보기" 버튼 바로 밑이라 붙어 보이지 않게
+  const SETTLE = 0.2;                    // 9번의 글은 나온 뒤에도 아래로 조금 내려와 앉는다. 이만큼(초) 사이에 움직이지 않았을 때 자리를 잰다
+  const LOOKS = 10;                      // 느린 기기에서 글이 오래 내려와도 이만큼 보았으면 더 기다리지 않는다(2초)
   const LEAVE = 0.9;                     // 옅어지는 시간(초). css/lead.css와 맞춘다
   const LINE = '.line > *';
   /* 표시 가까이 내려올 수 있는 글과 물건. 글은 줄의 상자가 아니라 글자만큼만 잰다 */
@@ -113,7 +115,17 @@
       return !crowded(scene, RISE);
     });
   };
+  let seen = [];                         // 바로 앞에 잰 9번 글의 자리
+  let looks = 0;
+  const settled = () => {
+    const now = [...document.querySelectorAll(TEXTS[9])].map((el) => el.getBoundingClientRect()).flatMap(({ left, top }) => [left, top]);
+    const same = now.length === seen.length && now.every((spot, i) => Math.abs(spot - seen[i]) < 0.5);
+    seen = now;
+    return same;
+  };
   const show = (scene) => {
+    if (scene === '9' && !settled() && looks < LOOKS) { looks += 1; again(SETTLE); return; }
+    looks = 0;
     clearTimeout(clear);
     mark.dataset.at = scene;
     if (!seat(scene)) { again(0.4); return; }

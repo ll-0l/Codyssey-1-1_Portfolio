@@ -134,7 +134,7 @@
     reach: 2.8,
     more: Infinity,          // 문지르기만으로는 넘어가지 않는다. 컵을 누르거나 스크롤한다
     fast: 0.36,
-    enough: 0.5,             // 반만 문질러도 완성된다(의령 12/28)
+    enough: 0.5,             // 반만 문질러도 완성된다
     dive: 3600,
     ready: () => { const [, , picture, ink] = both(); return Boolean(picture && ink); },
     trial: 0,

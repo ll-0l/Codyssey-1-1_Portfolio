@@ -1,5 +1,5 @@
 /* 글꼴은 이 파일에서만 바꾼다. 다른 CSS와 스크립트는 아래 세 변수만 부른다.
-   큰 문구는 학교안심 물결(의령 확정 2026-12-25), 작은 문구와 본문은 나눔스퀘어라운드, 번호와 로고는 IBM Plex Mono.
+   큰 문구는 학교안심 물결, 작은 문구와 본문은 나눔스퀘어라운드, 번호와 로고는 IBM Plex Mono.
    바꾸는 법: 1) fonts/에 파일을 넣고 2) @font-face를 더하고 3) 변수의 첫 이름을 바꾼다. 사용 조건은 fonts/사용-조건.txt */
 :root {
   --font-title: "Hakgyoansim Mulgyeol", "NanumSquareRound", system-ui, sans-serif;   /* 26px 이상 */

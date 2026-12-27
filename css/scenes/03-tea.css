@@ -1,4 +1,4 @@
-/* 3번 찻물: 젓는 자리와, 그림과 이음 그림 위에 얹는 겉면(water.js) */
+/* 3번 커피: 젓는 자리, 재료가 빨려 들어가는 연속 그림(stir.js), 손끝의 물결(water.js) */
 #scene-3 {
   --hold: 1.2;
 }
@@ -8,12 +8,28 @@
   --pw: 33%;
   --ph: 37%;
 }
-/* 찻물뿐 아니라 컵 몸통과 손잡이를 문질러도 저어지고, 휴대폰에서 화면이 따라 움직이지 않는다 */
+/* 컵 속뿐 아니라 컵 몸통과 손잡이를 문질러도 저어지고, 휴대폰에서 화면이 따라 움직이지 않는다 */
 #three-tea::before {
   content: "";
   position: absolute;
   inset: 0 -22% -50% 0;
   border-radius: 14% 14% 24% 24%;
+}
+/* 연속 그림과 완성된 그림은 장면에 놓인 그림과 자리가 같다 */
+#three-stir {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#scene-3 .done {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #scene-3 .done {
+    opacity: 1;
+  }
 }
 #three-water {
   position: absolute;

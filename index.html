@@ -108,6 +108,7 @@
   <script src="js/scenes/02-wheel/main.js" defer></script>
   <script src="js/scenes/03-tea/places.js" defer></script>
   <script src="js/scenes/03-tea/water.js" defer></script>
+  <script src="js/scenes/03-tea/stir.js" defer></script>
   <script src="js/scenes/03-tea/main.js" defer></script>
   <script src="js/scenes/04-drawing/main.js" defer></script>
   <script src="js/scenes/05-strap/motion.js" defer></script>
@@ -242,9 +243,12 @@
       <div class="stage">
         <div class="pane">
           <div class="view">
-            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-tall.webp"><img src="images/03-mugs/day.webp" alt="구름 위에 놓인 노란 찻잔과 유리컵, 접시와 숟가락" width="1600" height="1000" loading="lazy"></picture>
-            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-tall.webp"><img src="images/03-mugs/night.webp" alt="달빛 아래 구름 위에 놓인 노란 찻잔과 유리컵, 접시와 숟가락" width="1600" height="1000" loading="lazy"></picture>
-            <button class="touch-pad" id="three-tea" type="button" aria-label="찻잔에 담긴 차. 누르면 소용돌이가 생겨요."></button>
+            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-tall.webp"><img src="images/03-mugs/day.webp" alt="구름 위에 놓인 노란 머그컵과 원두, 우유, 각설탕, 시나몬" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-tall.webp"><img src="images/03-mugs/night.webp" alt="달빛 아래 구름 위에 놓인 노란 머그컵과 원두, 우유, 각설탕, 시나몬" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="day done"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-done-tall.webp"><img src="images/03-mugs/day-done.webp" alt="커피가 완성된 노란 머그컵" aria-hidden="true" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night done"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-done-tall.webp"><img src="images/03-mugs/night-done.webp" alt="달빛 아래 커피가 완성된 노란 머그컵" aria-hidden="true" width="1600" height="1000" loading="lazy"></picture>
+            <canvas id="three-stir" aria-hidden="true" hidden></canvas>
+            <button class="touch-pad" id="three-tea" type="button" aria-label="머그컵. 누르면 재료가 컵으로 들어가 커피가 완성돼요."></button>
           </div>
           <canvas id="three-water" aria-hidden="true" hidden></canvas>
         </div>
