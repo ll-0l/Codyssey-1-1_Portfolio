@@ -6,7 +6,7 @@
   const REACH = 0.72;                   // 다 끌어 내린 때
   const LEAVE = 0.8;                    // 놓는 때
   const FAR = 0.5;                      // 이만큼만 내린다. 더 내리면 그림자 손이 잡아 버려 다음 모습을 미리 보이게 된다
-  const REST = 4;                       // 방문자가 잡았다 놓은 뒤에는 이만큼 더 쉬고 다시 보인다(초)
+  const REST = 3;                       // 방문자가 잡았다 놓은 뒤에는 이만큼 더 쉬고 다시 보인다(초)
   /* 빛이 오는 곳: 고리 가운데에서 고리 반지름의 몇 배. 컴퓨터는 기다리는 아이의 손끝에서, 휴대폰은 따라 해도 화면이 스크롤되지 않게 옆에서 온다 */
   const FROM = { desktop: [-1.3, 1.6], phone: [-1.6, 0.7] };
   const ease = (value) => { const t = Math.min(1, Math.max(0, value)); return t * t * (3 - 2 * t); };

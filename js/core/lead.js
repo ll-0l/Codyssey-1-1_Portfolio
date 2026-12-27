@@ -113,11 +113,12 @@
     const top = clamp(thing.top - area.top + y * thing.height - h / 2, EDGE.top, area.height - EDGE.bottom - h);
     Object.entries({ left, top }).forEach(([name, value]) => { words.style[name] = `${Math.round(value)}px`; });
   };
+  const alone = () => Site.finger.ALONE[here.dataset.scene];      // 이 장면이 저절로 만들어지기 시작하는 때(초)
   /* 지금 떠 있어야 하나 */
   const due = () => {
     if (here.dataset.told === 'yes' || main.inert || document.hidden || hold > AWAY) return false;
     if (touched && quiet < REST) return false;
-    return quiet < Site.finger.ALONE || quiet > Site.finger.ALONE + TRY;
+    return quiet < alone() || quiet > alone() + TRY;
   };
   const look = () => {
     clearTimeout(wait);
@@ -127,7 +128,7 @@
     if (!document.hidden) quiet += Math.min(0.5, (now - last) / 1000);
     last = now;
     const more = far(here);
-    if (more > grown + 0.002 && quiet < Site.finger.ALONE) { quiet = 0; touched ||= more >= ENOUGH; }      // 저절로 만들어지는 것은 만진 것이 아니다
+    if (more > grown + 0.002 && quiet < alone()) { quiet = 0; touched ||= more >= ENOUGH; }      // 저절로 만들어지는 것은 만진 것이 아니다
     grown = more;
     const spot = Site.finger.spot();
     if (spot && !known) { known = true; quiet = 0; }      // 그림이 늦게 와 기다린 때는 세지 않는다

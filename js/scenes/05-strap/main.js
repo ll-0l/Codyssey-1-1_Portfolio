@@ -46,7 +46,7 @@
     const long = cy + (inner + outer) / 2 - live.hinge;      // 끈이 달린 데에서 잡을 자리까지
     still = free ? still + gap : 0;
     led = demo.step(gap, free, [cx - Math.sin(turn) * long, live.hinge + Math.cos(turn) * long + motion.pull.value * live.drop]);
-    if (still > Site.finger.ALONE && !led) pulled = true;      // 시범 도중에 내려가면 시범이 완성한 것처럼 보인다
+    if (still > Site.finger.ALONE[5] && !led) pulled = true;      // 시범 도중에 내려가면 시범이 완성한 것처럼 보인다
   };
 
   Site.strap.far = () => (drag || pulled ? clamp(motion.pull.value) : 0);      // 방문자가 끌어 내린 만큼. js/core/lead.js가 본다

@@ -4,10 +4,12 @@
   'use strict';
   const FIRST = 0.35;                    // 들어온 뒤 첫 시범까지(초)
   const LONG = 3;                        // 시범 한 번의 길이(초)
-  const AGAIN = 2.6;                     // 아무도 만지지 않으면 이만큼 쉬고 다시 보인다(초)
+  const AGAIN = 6;                       // 그래도 끝나지 않으면 이만큼 쉬고 다시 보인다(초)
   const FADE = 0.35;                     // 나타나고 사라지는 시간(초)
   const TAIL = 0.95;                     // 지나간 길이 빛으로 남는 시간(초)
-  const ALONE = 9;                       // 두 번 보여 주어도 아무도 만지지 않으면 장면이 저절로 완성되기 시작하는 때(초). 만지는 장면이 모두 같이 쓴다
+  /* 시범을 한 번 보여 주어도 아무도 만지지 않으면 장면이 저절로 완성되기 시작하는 때(초). 다 되는 데 걸리는 시간이 장면마다 달라, 어느 장면이든 들어온 지 8초쯤에 문장이 나오게 맞춘 값이다.
+     시범이 완성한 것처럼 보이지 않게, 시범이 끝나고(FIRST + LONG) 물건이 제자리로 돌아온 뒤여야 한다 */
+  const ALONE = { 2: 4.4, 3: 4.4, 4: 4.4, 5: 7.2, 6: 6.4, 7: 4.4, 8: 6.2 };
   const ROOM = 90;                       // 만지는 자리 밖으로 빛이 번질 여백(px)
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const chance = (a, b) => a + (b - a) * Math.random();
@@ -106,9 +108,9 @@
     };
 
     return {
-      /* 가만히 있은 때(초)로 시범의 어디쯤인지 셈한다. 0이면 쉬는 중, 0보다 크고 1보다 작으면 문지르는 중 */
-      turn(idle) {
-        const t0 = (idle - FIRST) % (LONG + AGAIN);
+      /* 가만히 있은 때(초)로 시범의 어디쯤인지 셈한다. 0이면 쉬는 중, 0보다 크고 1보다 작으면 문지르는 중. again: 다음 시범까지 쉬는 때(초) */
+      turn(idle, again = AGAIN) {
+        const t0 = (idle - FIRST) % (LONG + again);
         return idle > FIRST && t0 < LONG ? t0 / LONG : 0;
       },
       /* 자리를 옮긴다. spot이 없으면 서서히 물러난다. down: 누르는 모습 */

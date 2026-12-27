@@ -11,7 +11,7 @@
   const air = document.getElementById('eight-fairies');
   const calm = Site.isCalm();
   const TIDY = 0.45;                 // 머무는 길이의 어디부터 저절로 정리하나
-  const HURRY = 0.45;                // 스크롤이 문장을 기다리며 멈춰 있을 때는 이만큼으로 줄여 켠다
+  const HURRY = 0.45;                // 스크롤이 문장을 기다리며 멈춰 있거나 저절로 꽂힐 때는 이만큼으로 줄여 켠다
   const EMBER = [0, 0, 0.06, 0.18, 0.18];                 // 꽂힌 가닥 수에 따라 전선에 닿는 전구 빛
   const BLINK = [[0, 0.18], [0.16, 0.42], [0.3, 0.2], [0.46, 0.22], [0.58, 0.55], [0.72, 0.34], [1, 0.62]];   // 켜지기 직전의 깜빡임. css의 eight-flicker와 같은 박자
   const blink = (t) => {
@@ -81,6 +81,7 @@
     fairies.release(place());
     await wait(1600); if (gone()) return;
     phase('lit');
+    pace = 1;
   };
   const dim = async () => {
     const me = ++run;
@@ -128,7 +129,8 @@
   if (!calm) {
     wires.demo = new Demo(wires, canvas, {
       free: () => here() && el.dataset.phase === 'dark' && !wires.done,
-      alone: () => !stay && document.hasFocus()
+      alone: () => !stay && document.hasFocus(),
+      real: () => { pace = HURRY; }
     });
   }
   /* 지금 자리에 맞는 모습으로. 창 크기가 바뀌는 동안에는 장면의 길이와 자리가 잠깐 어긋나므로 하지 않는다 */

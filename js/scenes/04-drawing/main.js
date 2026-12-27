@@ -141,7 +141,6 @@
       const { path } = SPOT[art()];
       return outside(far ? along(path, far * 1.04) : along(TRIAL[art()], x));
     },
-    tap() { const { cup } = SPOT[art()]; return outside([cup[0], cup[1]]); },
     press({ x, y }) {
       const { cup } = SPOT[art()];
       const [u, v] = seat(x, y);

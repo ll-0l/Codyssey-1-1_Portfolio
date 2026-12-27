@@ -40,7 +40,7 @@
   let light = null;        // 시범을 보이는 빛 (js/core/finger.js)
   let ghost = null;        // 그 빛의 자리
   let rubbed = 0;          // 마우스가 이어서 문지른 바퀴 수
-  let pause = 0;           // 마지막으로 문지른 뒤 지난 때(초)
+  let pause = 0;           // 마지막으로 문지르거나 스크롤한 뒤 지난 때(초)
   let idle = 0;
   let wait = 0;
   let swell = 0;
@@ -83,9 +83,10 @@
   const follow = (dt) => {
     const t = clamp((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
     const want = now.out > 0 || alone ? 1 : t * t * (3 - 2 * t);
-    if (state === 'spin' && want > 0) state = 'grow';
+    if (state === 'spin' && want > 0) { state = 'grow'; pause = 0; }
+    if (state === 'grow' && here() && !at.down && pause > Site.finger.ALONE[7]) alone = true;      // 조금 돌리다 멈춘 사람에게도 나머지를 마저 보인다
     const growing = state === 'grow';
-    wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : hurry ? 2.8 : alone ? 0.8 : 1.4, growing });
+    wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : hurry ? 2.8 : alone ? 0.95 : 1.4, growing });
     stage.spun = wheel.spun;
     if (growing) growth.lift(wheel.grown, RAISE, dt * (now.out > 0 ? 4 : 1.3));
   };
@@ -139,7 +140,7 @@
       /* 빛이 물레를 돌려 보이는 동안 그릇의 입술도 조금 피어났다 가라앉는다 */
       const t = light.turn(idle);
       swell = near(swell, here() && t > 0.25 && stage.loaded[side()] ? 0.32 : 0, dt * (t > 0.25 ? 2.4 : 1.6));
-      alone = idle > (Site.finger.ALONE ?? 9) && !t;                                    // 시범 도중에 자라기 시작하면 시범이 완성한 것처럼 보인다
+      alone = idle > Site.finger.ALONE[7] && !t;                                    // 시범 도중에 자라기 시작하면 시범이 완성한 것처럼 보인다
     } else {
       const left = Math.ceil(stage.turn * scene.turns) / scene.turns - stage.turn;
       stage.turn += Math.min(left, dt * 0.1);
@@ -223,6 +224,7 @@
   Site.stage.add(el, (next) => {
     const before = now;
     now = next;
+    if (next.hold !== before.hold) pause = 0;
     if (!here()) light?.hide();
     hold();
     if (!live) { if (next.active && next.in === 1) late(); return; }

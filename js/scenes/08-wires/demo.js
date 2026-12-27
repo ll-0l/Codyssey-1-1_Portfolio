@@ -6,19 +6,20 @@
   const GRAB = 0.2;                    // 시범의 어디쯤에 전선을 잡나
   const REACH = 0.74;                  // 제자리 앞에 닿는 때
   const LEAVE = 0.86;                  // 놓는 때
-  const REAL = 2;                      // 몇 번째에 진짜로 꽂나. 다른 장면이 저절로 완성되기 시작하는 때(finger.js의 ALONE)와 비슷하다
+  const REAL = 2;                      // 몇 번째에 진짜로 꽂나
+  const GAP = 0.65;                    // 첫 시범에서 놓은 전선이 도로 늘어진 뒤 진짜로 꽂으러 오기까지 쉬는 때(초). 꽂는 때가 finger.js의 ALONE과 같아진다
   const REST = 2.6;                      // 방문자가 만진 뒤에는 이만큼 더 쉬고 다시 보인다(초)
   const mix = (a, b, k) => a + (b - a) * k;
   const ease = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
   class Demo {
-    /* free(): 지금 시범을 보여도 되나, alone(): 저절로 꽂아도 되나 */
-    constructor(wires, pad, { free, alone }) {
-      Object.assign(this, { wires, free, alone, light: Site.finger(pad), idle: 0, round: 0, was: 0, turn: -1, wire: null, from: null });
+    /* free(): 지금 시범을 보여도 되나, alone(): 저절로 꽂아도 되나, real(): 저절로 꽂기 시작했다 */
+    constructor(wires, pad, { free, alone, real }) {
+      Object.assign(this, { wires, free, alone, real, light: Site.finger(pad), idle: 0, round: 0, was: 0, turn: -1, wire: null, from: null });
     }
 
-    /* 처음부터 다시 센다. 방문자가 만졌으면(rest) 조금 더 쉰다 */
-    again(rest = 0) { this.idle = -rest; this.round = 0; }
+    /* 처음부터 다시 센다. 방문자가 만졌으면(rest) 조금 더 쉬고, 어떻게 하는지 아는 것이니 바로 진짜로 꽂아 준다 */
+    again(rest = 0) { this.idle = -rest; this.round = rest ? REAL - 1 : 0; }
     hide() { this.again(); this.let(); this.wire = null; this.was = 0; this.light.hide(); }
     let() { this.wires.led = null; this.from = null; }
 
@@ -34,7 +35,7 @@
       if (wires.held) this.again(REST);
       const free = this.free() && !wires.held;
       if (free) this.idle += dt; else if (!wires.held) this.again();
-      const t = free ? this.light.turn(this.idle) : 0;
+      const t = free ? this.light.turn(this.idle, this.alone() ? GAP : undefined) : 0;
       if (t && !this.was) { this.round += 1; this.wire = this.pick(); }
       this.was = t;
       const w = wires.list.includes(this.wire) ? this.wire : null;
@@ -42,7 +43,7 @@
       this.light.show(this.spot(t, w), dt, t > GRAB);
       if (w.in || w.fly || t < GRAB) return;
       this.drag(t, w);
-      if (t > REACH && this.round >= REAL && this.alone()) { this.let(); wires.plugIn(w, 260); wires.finish(); }
+      if (t > REACH && this.round >= REAL && this.alone()) { this.let(); this.real(); wires.plugIn(w, 260); wires.finish(); }
     }
 
     /* 전선을 제자리 앞까지 살짝 들린 길로 끈다 */
