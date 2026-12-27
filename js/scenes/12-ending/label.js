@@ -28,7 +28,7 @@ Site.ending.LABEL = (() => {
       y = PALETTE.lin(b);
     return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 0.16;
   };
-  /* 종이 결과 닳은 자리는 한 번만 만들어 두고 겹친다 */
+  /* 고운 종이 결은 한 번만 만들어 두고 겹친다. 긁힌 선이나 흰 점은 플라스틱에서 비친 자국처럼 보여 넣지 않는다 */
   const wear = (() => {
     const w = document.createElement('canvas'),
       x = w.getContext('2d'),
@@ -36,31 +36,8 @@ Site.ending.LABEL = (() => {
     w.width = cv.width;
     w.height = cv.height;
     for (let i = 0; i < 5200; i++) {
-      x.fillStyle = r() < 0.5 ? `rgba(70,45,20,${r() * 0.1})` : `rgba(255,255,255,${r() * 0.12})`;
+      x.fillStyle = r() < 0.5 ? `rgba(70,45,20,${r() * 0.1})` : `rgba(255,255,255,${r() * 0.06})`;
       x.fillRect(r() * w.width, r() * w.height, 1 + r() * 2.2, 1 + r() * 1.6);
-    }
-    x.lineCap = 'round';
-    for (let i = 0; i < 46; i++) {
-      const a = r() * w.width,
-        b = r() * w.height,
-        l = 10 + r() * 90,
-        t = (r() - 0.5) * 0.5;
-      x.strokeStyle = r() < 0.6 ? `rgba(255,255,255,${0.06 + r() * 0.16})` : `rgba(60,38,20,${0.03 + r() * 0.06})`;
-      x.lineWidth = 0.6 + r() * 1.2;
-      x.beginPath();
-      x.moveTo(a, b);
-      x.quadraticCurveTo(a + l * 0.5, b + l * t * 0.4, a + l, b + l * t);
-      x.stroke();
-    }
-    for (let i = 0; i < 150; i++) {
-      const s = Math.floor(r() * 4),
-        d = Math.pow(r(), 3) * 9,
-        a = s < 2 ? r() * w.width : s === 2 ? d : w.width - d,
-        b = s === 0 ? d : s === 1 ? w.height - d : r() * w.height;
-      x.fillStyle = `rgba(252,248,240,${0.12 + r() * 0.34})`;
-      x.beginPath();
-      x.ellipse(a, b, 1 + r() * 5, 0.7 + r() * 1.7, s < 2 ? 0 : 1.57, 0, 7);
-      x.fill();
     }
     const g = x.createLinearGradient(0, 0, w.width, w.height);
     g.addColorStop(0, 'rgba(255,244,214,.10)');

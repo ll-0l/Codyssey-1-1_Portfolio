@@ -16,7 +16,7 @@
   const UP = '[data-top]';               // 오른쪽 아래의 맨 위로 버튼
   /* 제자리가 막혔을 때 앉는 빈 곳. 9번은 가로로 넓은 화면에서만 */
   const ASIDE = { 9: '86%', 11: '13%' };
-  const FLAT = { 1: '22%', 9: '72%', 11: '8.5%' }; // 눕힌 휴대폰에서는
+  const FLAT = { 1: '22%', 8: '75%', 9: '72%', 11: '8.5%' }; // 눕힌 휴대폰에서는. 8번은 전구와 맨 위로 버튼 사이
   const EDGE = 10;                       // 화면 옆에서 떨어질 거리(px)
   const NEXT = 24;                       // 9번의 오른쪽 빈 곳에서 맨 위로 버튼과 떨어질 거리(px)
   const GAP6 = 1.95;                     // 넓은 화면의 6번에서 키보드와 휴대폰 사이에 글자가 앉을 너비: 키 하나의 배수
@@ -102,7 +102,8 @@
     const beside = up?.width ? `${Math.round(Math.min(innerWidth * parseFloat(ASIDE[9]) / 100, up.left - NEXT - words.offsetWidth / 2))}px` : null;     // 창이 좁으면 맨 위로 버튼에서 떨어질 만큼 당겨 앉는다
     const side = scene === '9' && upright.matches ? null : beside ?? (flat.matches ? FLAT : ASIDE)[scene];
     const mids = side ? [own, side] : [own];
-    const seats = mark.classList.contains('tight') ? [['tight', own], ['bare', own]] : [...mids.flatMap((mid) => [['', mid], ['tight', mid]]), ...mids.map((mid) => ['bare', mid])];
+    const sizes = mark.classList.contains('tight') ? ['tight'] : ['', 'tight'];
+    const seats = [...mids.flatMap((mid) => sizes.map((size) => [size, mid])), ...mids.map((mid) => ['bare', mid])];
     return seats.some(([size, mid]) => {
       wear(size);
       mark.style.setProperty('--mid', mid);

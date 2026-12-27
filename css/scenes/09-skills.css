@@ -63,6 +63,11 @@
   width: max-content;
   max-width: var(--w);
   transform-origin: 0 0;
+  transition-property: none;       /* 움직임 줄이기의 아주 짧은 전환도 없이, 바꾼 너비를 js가 바로 잴 수 있게 */
+}
+/* 맨 위로 버튼까지 닿는 줄은 그만큼 일찍 접는다(js/scenes/09-skills/skills.js) */
+#nine-skill .slim p {
+  max-width: calc(var(--w) - var(--clear));
 }
 #nine-skill h2 {
   color: color-mix(in srgb,var(--melt) var(--m,0%),var(--ink));
@@ -114,6 +119,12 @@
   #nine-skill p {
     margin-top: 12px;
     font-size: 18px;
+  }
+}
+/* 세로로 든 작은 태블릿에서도 도구 이름이 맨 위로 버튼 옆에 한 줄로 들어가게 조금 줄인다 */
+@media (min-width:768px) and (max-aspect-ratio:1/1) {
+  #nine-skill p {
+    font-size: clamp(16px,2.15vw,18px);
   }
 }
 @media (min-width:1024px) and (min-height:701px) {

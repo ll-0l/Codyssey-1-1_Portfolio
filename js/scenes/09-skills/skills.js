@@ -11,6 +11,7 @@
   /* 역량 글은 그림자의 끝을 따라다니고, 아이콘이 물방울로 녹았다 맺히는 만큼 글자도 같이 녹았다 맺힌다.
      이름은 한 방울로 모였다가 다음 이름으로 풀려 나온다. 흐리게 한 뒤 #goo가 가장자리를 다시 모아 물방울처럼 보인다 */
   const Skills = (() => {
+    const UP = 92;   // 화면 아래에서 맨 위로 단추의 윗선까지, 틈 12px과 함께
     let box, say, all, cut, depth = 1, base = 0, said = 0, wide = false, side = 0, W = 0;
     function init(el, live) {
       box = el; say = live; cut = document.getElementById('nine-cut');
@@ -24,15 +25,22 @@
     function place(scene, b, w, H) {
       W = w; base = b.y; wide = scene.w > scene.h; side = W * (W < 768 ? .06 : .05); box.classList.toggle('wide', wide);
       const q = scene.shadow, phone = W < 768, right = b.x + (q.x + q.half + q.r) * b.k + next(), floor = H - (phone ? 14 : H < 700 ? 28 : 40), mid = wide ? b.y + (q.y + band(scene) / 2) * b.k : 0;
-      const top = b.y + (wide ? scene.under * b.k + 32 : (q.y + q.r + band(scene)) * b.k + (phone ? 28 : 32)); box.style.setProperty('--w', `${wide ? W - right - side : W - side * 2}px`);
-      for (const k of all) {
-        k.e.classList.remove('two'); const two = phone && k.p.offsetHeight > parseFloat(getComputedStyle(k.p).fontSize) * 2; k.e.classList.toggle('two', two);   // 휴대전화에서 도구가 두 줄이면 조금 조인다
-        const h = k.e.offsetHeight + safe(); k.y = Math.min(Math.max(top - (two ? 9 : 0), mid - h / 2), floor - h); k.hw = k.h.offsetWidth; k.pw = k.p.offsetWidth; k.fs = parseFloat(getComputedStyle(k.h).fontSize);
+      const top = b.y + (wide ? scene.under * b.k + 32 : (q.y + q.r + band(scene)) * b.k + (phone ? 28 : 32)); box.style.setProperty('--w', `${wide ? W - right - side : W - side * 2 - clear()}px`); box.style.setProperty('--clear', `${clear()}px`);
+      for (const [i, k] of all.entries()) {
+        k.e.classList.remove('two', 'slim');
+        const two = phone && k.p.offsetHeight > parseFloat(getComputedStyle(k.p).fontSize) * 2; k.e.classList.toggle('two', two);   // 휴대전화에서 도구가 두 줄이면 조금 조인다
+        const sit = () => { const h = k.e.offsetHeight + safe(); k.y = Math.min(Math.max(top - (two ? 9 : 0), mid - h / 2), floor - h); return k.y + k.e.offsetHeight; }, low = sit(), end = right - q.half * b.k * (all.length - 1 - i) / 2 + wideOf(k.p);
+        if (wide && end > W - side - clear() && low > H - UP) { k.e.classList.add('slim'); sit(); }   // 맨 위로 단추에 닿는 줄만 더 일찍 접는다
+        k.hw = k.h.offsetWidth; k.pw = k.p.offsetWidth; k.fs = parseFloat(getComputedStyle(k.h).fontSize);
       }
     }
     const next = () => W < 1024 ? 40 : 56, safe = () => parseFloat(getComputedStyle(box).paddingBottom) || 0;
-    /* 한 줄의 가운데를 그림자의 끝에 맞추되 화면 여백 안에 둔다. 세로로 든 태블릿에서는 오른쪽 아래의 맨 위로 단추를 비켜 선다 */
-    const under = (x, w) => clamp(x, side + w / 2, Math.max(side + w / 2, W - side - (W < 768 ? 0 : 64) - w / 2)) - w / 2;
+    /* 오른쪽 아래의 맨 위로 단추를 비켜 서는 폭. 휴대전화에서는 글을 읽는 동안 단추가 숨는다(css/scenes/09-skills.css) */
+    const clear = () => W < 768 ? 0 : 64;
+    /* 글자가 실제로 차지하는 너비. 줄이 나뉘면 상자는 글자보다 넓다 */
+    const wideOf = el => { const text = document.createRange(); text.selectNodeContents(el); return text.getBoundingClientRect().width; };
+    /* 한 줄의 가운데를 그림자의 끝에 맞추되 화면 여백 안에 둔다 */
+    const under = (x, w) => clamp(x, side + w / 2, Math.max(side + w / 2, W - side - clear() - w / 2)) - w / 2;
     function follow(e, scene, b) {
       const X = b.x + e.x * b.k, lift = (e.y - scene.shadow.y) * b.k + b.y - base, out = ease(.35, 1, e.grow), lean = clamp((e.x - scene.shadow.x) / scene.shadow.half / 2 + .5, 0, 1);   // 왼쪽 끝에서는 왼쪽 맞춤, 오른쪽 끝에서는 오른쪽 맞춤
       let melting = false, deep = 0;

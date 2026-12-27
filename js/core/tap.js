@@ -48,7 +48,7 @@
     if (far > 0) scrollBy({ top: far, behavior: calm.matches ? 'auto' : 'smooth' }); else on(el);
   };
   const places = [
-    { el: first.el, when: () => stands(first) && Site.welcome.read, go: on, free: ({ timeStamp }) => timeStamp - early > TWICE },
+    { el: first.el, when: () => stands(first) && Site.welcome?.read, go: on, free: ({ timeStamp }) => timeStamp - early > TWICE },
     ...scenes.map((scene) => ({ el: scene.el, when: () => ended(scene), go: on })),
     { el: skills, when: () => page.classList.contains('skills-on') && Boolean(skills.querySelector('.met')) && !Site.pull?.going },
     { el: reel, when: () => Boolean(Site.reel?.last), go: () => Site.reel.next(), free: (event) => !Site.reel.owns(event) },
