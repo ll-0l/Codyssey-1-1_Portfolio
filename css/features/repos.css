@@ -340,7 +340,7 @@
 }
 .liner {
   grid-area: 2/1;
-  min-height: 96px;
+  min-height: 82px;
   margin-top: 26px;
   text-align: center;
 }
@@ -367,9 +367,10 @@
   font-weight: 500;
 }
 
-/* 모두 보기: 같은 카세트가 격자로 펼쳐진다 (Grid, auto-fit, minmax) */
+/* 모두 보기: 같은 카세트가 격자로 펼쳐진다 (Grid, auto-fit, minmax).
+   휴대폰에서는 화면 맨 아래의 안내(js/core/onward.js)와 닿지 않게 소개 글 쪽으로 올려 붙인다 */
 .every {
-  margin-top: 20px;
+  margin-top: 14px;
 }
 .repos:not([data-view="all"]) .every .i-one,
 .repos[data-view="all"] .every .i-all {
@@ -573,7 +574,11 @@ a.shell:focus-visible .hub i:last-child,
     margin-right: -108px;
   }
   .liner {
+    min-height: 96px;
     margin-top: 36px;
+  }
+  .every {
+    margin-top: 20px;
   }
   .tapes {
     gap: 56px 44px;

@@ -8,6 +8,7 @@
   const FLOW = 5.4;                      // 점이 세 번 흐르는 시간(초). css/lead.css의 1.8초 × 3
   const REST = 4;                        // 사라진 뒤 이만큼 아무것도 하지 않으면 다시 나타난다(초)
   const RISE = 7;                        // 둥둥 떠오르는 높이(px). css/lead.css의 onward-float와 맞춘다
+  const CLEAR = { 11: 11 };              // 점이 떠올랐을 때에도 글과 물건에서 더 떨어질 거리(px). 11번은 "모두 보기" 버튼 바로 밑이라 붙어 보이지 않게
   const LEAVE = 0.9;                     // 옅어지는 시간(초). css/lead.css와 맞춘다
   const LINE = '.line > *';
   /* 표시 가까이 내려올 수 있는 글과 물건. 글은 줄의 상자가 아니라 글자만큼만 잰다 */
@@ -67,7 +68,7 @@
   const crowded = (scene, rise = 0) => {
     const line = words.getBoundingClientRect();
     const box = dots.offsetHeight ? dots.getBoundingClientRect() : line;
-    return rects(scene).some(({ left, right, top, bottom }) => left < line.right + 8 && right > line.left - 8 && bottom > box.top + 3 - rise && top < line.bottom - 2);
+    return rects(scene).some(({ left, right, top, bottom }) => left < line.right + 8 && right > line.left - 8 && bottom > box.top + 3 - rise - (CLEAR[scene] ?? 0) && top < line.bottom - 2);
   };
   /* 세로 화면의 10번은 소개 글이 필름에 찍혀 있어 상자로 잴 수 없다. 렌즈의 자리로 글의 아랫줄을 셈해 거르기 버튼까지 남은 높이(px)를 구한다 */
   const under = (pills) => {
