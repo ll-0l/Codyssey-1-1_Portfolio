@@ -33,6 +33,8 @@
 
   /* ---------- 자리 재기 ---------- */
   const length = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
+  /* 화면의 높이. 휴대폰은 705.67px처럼 소수일 때가 많다. offsetHeight는 반올림한 값이라, 여러 화면만큼 긴 장면의 끝이 몇 px씩 밀린다(9번이 10번에 와서도 안 끝난 것으로 셈해졌다) */
+  const tall = () => parseFloat(getComputedStyle(scenes[0].stage).height) || scenes[0].stage.offsetHeight;
   /* data-enter="중심x 중심y 가로반지름 세로반지름 기울기". 그림 상자의 %이고 반지름은 둘 다 너비의 % */
   const ring = (scene, side) => {
     const spot = scene.rings[side]?.();
@@ -62,11 +64,12 @@
     page.classList.toggle('staged', !calm.matches);
     W = scenes[0].stage.offsetWidth;
     wide = page.clientWidth;
-    H = scenes[0].stage.offsetHeight;
+    H = tall();
     [...scenes, ...others].forEach((scene) => {
       scene.top = rest(scene.el);
       scene.height = scene.el.offsetHeight;
       if (!scene.stage || calm.matches) return;
+      scene.tall = H;
       scene.in = length(scene.el, '--in') * H;
       scene.hold = length(scene.el, '--hold') * H;
       scene.out = length(scene.el, '--out') * H;
@@ -283,7 +286,7 @@
   /* aim: 기억한 자리를 받아, 새 크기에서 보여 줄 자리로 고쳐 주는 함수(10번) */
   const size = (fit, aim) => { fits.push(fit); if (aim) aims.push(aim); };
   addEventListener('resize', () => {
-    if (scenes.length && scenes[0].stage.offsetWidth === W && scenes[0].stage.offsetHeight === H) return;
+    if (scenes.length && scenes[0].stage.offsetWidth === W && tall() === H) return;
     if (!spot || Math.abs(seen - spot.y) > 1.5) spot = where(seen, lines);     // 크기를 끌어 바꾸는 동안에는 처음 기억한 자리를 계속 쓴다
     measure();
     fits.forEach((fit) => fit());
@@ -312,7 +315,7 @@
   let font = '';
   Object.defineProperty(Site, 'font', { get: () => font || (font = getComputedStyle(page).getPropertyValue('--font').trim()) || 'sans-serif' });
 
-  Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get shown() { return shown; }, get sizing() { return performance.now() - sized < 900; } };
+  Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get shown() { return shown; }, get tall() { return H; }, get sizing() { return performance.now() - sized < 900; } };
   measure();
   update(scrollY);
   /* 주소에 #장면이 있으면 그 자리에서 시작한다 */

@@ -30,7 +30,7 @@
   let frame = 0;
   const on = () => !calm.matches && art.ready && !reel.classList.contains('plain');
 
-  const lead = () => stage.offsetHeight * (1 + ROOM);     // 이음의 길이
+  const lead = () => Site.stage.tall * (1 + ROOM);        // 이음의 길이. 높이는 소수까지(js/core/stage.js의 tall)
   const top = () => reel.getBoundingClientRect().top + scrollY;
   const rider = Site.rider({ span: () => [top() - lead(), top()], time: TIME });
 

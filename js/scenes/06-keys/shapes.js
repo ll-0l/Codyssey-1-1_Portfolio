@@ -15,7 +15,7 @@
   /* 넘쳐서 앞으로 떨어질 때 1초에 떠오르는 높이와 커지는 정도 */
   const RISE = 30, GROW = .6;
   /* 글자가 움직이는 빠르기. 길은 그대로 두고 시간만 당긴다 */
-  const PACE = 2.1, ROLL = 1.65;   /* ROLL은 ㅇ이 스위치에 앉을 때까지 */
+  const PACE = 2.1, ROLL = 1.65, FALL = .75;   /* ROLL은 ㅇ이 스위치에 앉을 때까지, FALL은 그 가운데 굴러 내려오는 동안의 배수. 눈으로 따라갈 수 있게 천천히 */
   const mix = (a, b, t) => a + (b - a) * t;
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
   const pop = t => { t = Math.max(0, Math.min(1, t)) - 1; return t * t * (2.7 * t + 1.7) + 1; };
@@ -82,5 +82,5 @@
     }
   }
 
-  Object.assign(Site.six, { G, SIZE, R, THICK, TOGGLE, CARDS, HOLE, RISE, GROW, mix, ease, pop, pose, PACE, ROLL, edge, Ball, Lump });
+  Object.assign(Site.six, { G, SIZE, R, THICK, TOGGLE, CARDS, HOLE, RISE, GROW, mix, ease, pop, pose, PACE, ROLL, FALL, edge, Ball, Lump });
 })();

@@ -50,10 +50,10 @@
     };
     joins = [];
     scenes.forEach((scene, i) => {
-      const { el, seat, top, in: inside, hold } = scene;
+      const { el, seat, top, in: inside, hold, tall } = scene;
       const line = 'pause' in el.dataset;
       const next = scenes[i + 1];
-      const spare = () => (next ? 0 : Math.max(0, (Site.pull?.lead ?? 0) - scene.stage.offsetHeight));   // 9번이 머무는 끝은 10번으로 넘어가는 그림이 쓴다
+      const spare = () => (next ? 0 : Math.max(0, (Site.pull?.lead ?? 0) - tall));   // 9번이 머무는 끝은 10번으로 넘어가는 그림이 쓴다
       const end = () => top + inside + hold - spare();
       if ('stay' in el.dataset) add(el, 'seat', line ? DOWN : BOTH, () => seat);
       if (line) add(el, 'line', BOTH, end);

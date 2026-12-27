@@ -11,7 +11,7 @@
      키를 차례로 누르는 방향이 아니면 느리게 쓸어도(slow) 가려는 것이다 */
   const FLICK = { time: 340, slow: 1500, long: 56, calm: 700, wait: 240 };
   const Keys = (() => {
-    let root, send, peek, touched, leave, last = 0, open = false;   /* open: 이 장면이 화면에 있을 때만 키보드를 듣는다 */
+    let root, send, peek, touched, close, leave, last = 0, open = false;   /* open: 이 장면이 화면에 있을 때만 키보드를 듣는다 */
     let hand = null, left = -1e4, sent = -1e4, going = 0;      /* hand: 지금 누르고 있는 손 { id, at: 누르고 있는 키, … }, left: 손을 뗀 때, sent: 훑어서 글자를 친 때 */
     const flash = (i, quiet) => { View.press(i, true); if (!quiet) Click.down(i); setTimeout(() => { if (hand?.at !== i) View.press(i, false); if (!quiet) Click.up(); }, 130); };
     const down = i => { View.press(i, true); Click.down(i); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* 진동이 없는 기기 */ } };
@@ -38,14 +38,14 @@
       if (touch && calm && !swept && root.classList.contains('open') && left - time < (along ? FLICK.time : FLICK.slow) && Math.abs(dy) > FLICK.long && Math.abs(dy) > Math.abs(dx) * 2) { sent = performance.now(); going = setTimeout(() => { if (!leave(dy < 0 ? 1 : -1, early)) left = -1e4; }, FLICK.wait); return; }
       if (at >= 0 && (at !== first || (touch && far))) { sent = performance.now(); send(LETTERS[at]); }   /* 톡 누른 것은 아래의 click이 친다 */
     }
-    /* type: 글자를 넣는다, look: 누르거나 마우스를 올린 글자를 빈칸에 흐리게 비춘다, touch: 방문자가 만졌다
+    /* type: 글자를 넣는다, look: 누르거나 마우스를 올린 글자를 빈칸에 흐리게 비춘다, touch: 방문자가 만졌다, near: 마우스를 키 위로 가져왔다
        flick(쪽, 붙잡힌 때였나): 가려고 쓸었다. 아래 장면 쪽이면 1, 위 장면 쪽이면 -1. 받아들이지 않으면 false */
-    function init(el, { type, look, touch, flick }) {
-      root = el; send = type; peek = look; touched = touch; leave = flick;
+    function init(el, { type, look, touch, near, flick }) {
+      root = el; send = type; peek = look; touched = touch; close = near; leave = flick;
       root.replaceChildren(...LETTERS.map((ch, i) => {
         const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${ch} 키`);
         b.addEventListener('pointerdown', e => start(e, i));
-        b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { View.hover(i, true); peek(ch); last = performance.now(); } });
+        b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { View.hover(i, true); peek(ch); close(); last = performance.now(); } });
         b.addEventListener('pointerleave', () => { View.hover(i, false); if (!hand) peek(''); });
         b.addEventListener('click', e => { if (performance.now() - sent < 400) return; if (!e.detail) flash(i); last = performance.now(); send(ch); });
         return b;
