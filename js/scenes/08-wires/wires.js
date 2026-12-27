@@ -108,7 +108,7 @@
 
     seated(w) {
       w.fly = null; w.in = true; w.seat = 1; w.x = w.hole.x; w.y = w.hole.y; w.angle = 0; w.flash = 1; w.knock = 1; this.sync();
-      this.dispatchEvent(new CustomEvent('change', {detail: {count: this.count}}));
+      this.dispatchEvent(new CustomEvent('change', {detail: {count: this.count, plugged: true}}));
     }
 
     pull(w) { w.in = false; w.seat = 0; w.tx = w.x; w.ty = w.y; this.sync(); this.dispatchEvent(new CustomEvent('change', {detail: {count: this.count}})); }

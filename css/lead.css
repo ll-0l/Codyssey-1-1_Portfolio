@@ -173,27 +173,27 @@
   pointer-events: none;
 }
 
-/* 아래로 이어진다는 표시(js/core/onward.js). 화면 맨 아래 가운데, 맨 위로 버튼(30)보다 아래에 놓인다.
-   --ink 그 화면의 배경과 가까운 연한 색, --lip 글자 가장자리에 닿은 빛, --mist 글자 뒤에 아주 옅게 깔리는 그 화면의 공기 */
+/* 아래로 이어진다는 표시(js/core/onward.js). 화면 맨 아래 가운데에서 둥둥 떠 있고, 맨 위로 버튼(30)보다 아래에 놓인다.
+   --ink 그 화면에서 난 색 가운데 또렷한 것, --lip 글자를 감싸는 빛, --mist 글자 뒤에 깔리는 그 화면의 공기 */
 .onward {
-  --ink: #514b86;
-  --lip: rgba(255, 248, 232, .7);
-  --mist: rgba(240, 232, 228, .84) 10%;
+  --ink: #2f2766;
+  --lip: rgba(255, 250, 238, .95);
+  --mist: rgba(246, 239, 234, .7);
   position: fixed;
   z-index: 24;
   left: var(--mid, 50%);
-  --low: calc(8px + env(safe-area-inset-bottom, 0px));
+  --low: calc(12px + env(safe-area-inset-bottom, 0px));
   bottom: var(--low);
   margin: 0;
-  padding: 10px 26px 6px;
+  padding: 10px 30px 6px;
   color: var(--ink);
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 16px;
-  letter-spacing: .06em;
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 21px;
+  letter-spacing: .03em;
   text-align: center;
   white-space: nowrap;
-  text-shadow: 0 1px 1px var(--lip);
+  text-shadow: 0 0 1px var(--lip), 0 0 5px var(--lip), 0 0 12px var(--lip);
   translate: -50% 0;
   pointer-events: none;
   visibility: hidden;
@@ -204,19 +204,24 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -10px -18px;
+  inset: -14px -26px;
   background: radial-gradient(closest-side, var(--mist), transparent);
 }
 .onward.on {
   visibility: visible;
-  opacity: .86;
-  transition: opacity 1.2s;
+  opacity: 1;
+  transition: opacity .9s;
+  animation: onward-float 2.7s ease-in-out infinite;
+}
+/* 물에 뜬 것처럼 천천히 오르내린다. 높이는 js/core/onward.js의 RISE와 맞춘다 */
+@keyframes onward-float {
+  50% {
+    transform: translateY(-7px);
+  }
 }
 .onward span,
 .onward i {
   display: block;
-  -webkit-mask: url(../images/features/print.png) 0 0 / 96px;
-  mask: url(../images/features/print.png) 0 0 / 96px;
 }
 .onward i {
   width: 10px;
@@ -225,36 +230,36 @@
 }
 .onward b {
   display: block;
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
   margin: 0 auto 4px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 1px 1px var(--lip);
-  opacity: .4;
-}
-/* 눕힌 휴대폰의 6번은 가운데 아래에 키보드가, 8번과 9번은 글이 있어 옆의 빈 곳에 앉는다 */
-@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
-  .onward[data-at="6"] {
-    --mid: 14%;
-  }
-  .onward[data-at="8"] {
-    --mid: 60%;
-  }
-  .onward[data-at="9"] {
-    --mid: 14%;
-  }
+  box-shadow: 0 0 5px 1px var(--lip);
+  opacity: .45;
 }
 .onward.tight {
-  bottom: max(0px, var(--low) - 11px);
+  bottom: max(0px, var(--low) - 8px);
   padding-top: 0;
-  font-size: 12px;
-  line-height: 14px;
+  padding-bottom: 2px;
+  font-size: 15px;
+  line-height: 18px;
 }
 .onward.tight b {
-  width: 3px;
-  height: 3px;
-  margin-bottom: 3px;
+  width: 4px;
+  height: 4px;
+  margin-bottom: 2px;
+}
+/* 세로 화면의 10번은 필름에 찍힌 글과 거르기 버튼의 한가운데 */
+.onward.tight[data-at="10"] {
+  bottom: calc(var(--low) + 2px);
+}
+.onward.tight i {
+  padding: 0 0 1px;
+}
+/* 그래도 좁으면 점은 두고 글자만 */
+.onward.bare i {
+  display: none;
 }
 .onward.flow b {
   animation: onward 1.8s ease-in-out 3 both;
@@ -267,79 +272,110 @@
 }
 @keyframes onward {
   0%, 75%, 100% {
-    opacity: .4;
+    opacity: .45;
     transform: none;
   }
   30% {
     opacity: 1;
-    transform: translateY(2px);
+    transform: scale(1.25);
   }
 }
 [data-theme="dark"] .onward {
-  --ink: #cdc6f3;
-  --lip: rgba(255, 214, 160, .3);
-  --mist: rgba(22, 18, 62, .74) 10%;
+  --ink: #fff4dc;
+  --lip: rgba(24, 16, 62, .9);
+  --mist: rgba(22, 16, 58, .72);
+}
+/* 1번의 밤은 바탕이 고른 남색이라 뒤에 깔 것이 거의 없고, 글자는 인사와 같은 불빛 색이다 */
+[data-theme="dark"] .onward[data-at="1"] {
+  --ink: #ffe6c4;
+  --mist: rgba(24, 24, 92, .34);
 }
 /* 휴대폰의 6번과 8번은 물건이 맨 아래까지 내려와 있어, 뒤에 구름을 조금 더 짙게 깐다 */
 .onward[data-at="6"],
 .onward[data-at="8"] {
-  --mist: rgba(240, 232, 228, .92) 30%;
+  --mist: rgba(246, 239, 234, .86) 12%;
 }
 [data-theme="dark"] .onward[data-at="6"],
 [data-theme="dark"] .onward[data-at="8"] {
-  --mist: rgba(30, 25, 76, .88) 30%;
+  --mist: rgba(26, 20, 68, .84) 12%;
 }
-/* 가로로 넓은 화면의 7번은 물레의 짙은 물 위에 놓여, 글자를 밝게 하고 뒤에 물빛을 깐다 */
+/* 가로로 넓은 화면의 2번과 7번은 물레의 짙은 판과 물 위에 놓여, 글자를 밝게 하고 뒤에 그 그늘을 깐다. 4번은 컵 옆에, 9번은 왼쪽 빈 종이에 앉는다(6번은 js/core/onward.js가 키보드 옆에 놓는다) */
 @media (min-aspect-ratio: 1/1) {
+  .onward[data-at="4"] {
+    --mid: 42%;
+  }
+  .onward[data-at="9"] {
+    --mid: 14%;
+  }
+  .onward[data-at="2"],
   .onward[data-at="7"] {
-    --ink: #efe3f1;
-    --lip: rgba(40, 14, 50, .55);
-    --mist: rgba(72, 34, 74, .62) 10%;
+    --ink: #fff3ea;
+    --lip: rgba(56, 22, 60, .9);
+    --mist: rgba(72, 34, 74, .66);
+  }
+}
+/* 눕힌 휴대폰의 6번은 가운데 아래에 키보드가, 7번은 세계가, 8번은 이름이 있어 옆의 빈 구름에 앉는다 */
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  .onward[data-at="6"],
+  .onward[data-at="7"] {
+    --mid: 14%;
+  }
+  .onward[data-at="8"] {
+    --mid: 27%;
+  }
+  [data-theme="light"] .onward[data-at="7"] {
+    --ink: #2f2766;
+    --lip: rgba(255, 250, 238, .95);
+    --mist: rgba(246, 239, 234, .7);
   }
 }
 /* 9번 종이 */
 .onward[data-at="9"] {
   --low: 1px;                     /* 휴대폰에서는 역량 글이 바로 위까지 내려온다 */
-  --ink: #6d5c8c;
+  --ink: #3b2c66;
   --mist: transparent;
 }
 [data-theme="dark"] .onward[data-at="9"] {
-  --ink: #b9affa;
+  --ink: #efe9ff;
 }
 /* 10번 필름과 책상 */
 .onward[data-at="10"] {
-  --ink: #e6d6ee;
-  --lip: rgba(30, 14, 50, .5);
-  --mist: rgba(38, 22, 66, .5);
+  --ink: #fff3e2;
+  --lip: rgba(34, 16, 58, .9);
+  --mist: transparent;
 }
 /* 11번 책상 */
 .onward[data-at="11"] {
-  --ink: #7f2f50;
-  --lip: rgba(255, 214, 206, .5);
+  --ink: #5c1838;
+  --lip: rgba(255, 222, 214, .8);
   --mist: transparent;
 }
 [data-theme="dark"] .onward[data-at="11"] {
-  --ink: #e3aad2;
-  --lip: rgba(40, 10, 50, .5);
+  --ink: #ffe3f1;
+  --lip: rgba(48, 12, 54, .85);
 }
 @media (min-width: 768px) {
   .onward {
-    font-size: 14px;
+    font-size: 20px;
+    line-height: 25px;
   }
   .onward,
   .onward[data-at="9"] {
-    --low: 12px;
+    --low: 16px;
   }
   /* 넓은 화면의 4번은 밤에도 밝은 종이 위에 놓인다 */
   [data-theme="dark"] .onward[data-at="4"] {
-    --ink: #4b3560;
-    --lip: rgba(255, 222, 184, .45);
-    --mist: rgba(214, 170, 142, .7) 10%;
+    --ink: #35204e;
+    --lip: rgba(255, 226, 194, .85);
+    --mist: rgba(224, 182, 154, .7);
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .onward.on,
   .onward.flow b {
     animation: none;
-    opacity: .7;
+  }
+  .onward.flow b {
+    opacity: .8;
   }
 }

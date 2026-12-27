@@ -151,7 +151,7 @@
   });
   Site.stage.add(scene, now => {
     active = now.active; here = now.in === 1 && now.out === 0; stage.inert = !now.active; Keys.listen(now.active && now.in > .9 && now.out < .1);
-    if (!here) { Demo.hide(); Keys.grab(false); }
+    if (!here) { Demo.hide(); Keys.grab(false); rest = 0; }   /* 떠나면 재던 때도 처음부터. 다시 오면 다른 장면과 같은 때에 눌린다 */
     wake();
     /* 나가는 문: ㅇ이 스위치에 앉았으면 스위치, 아니면 ㅇ 키캡. 나가는 도중에는 바꾸지 않는다 */
     if (now.out === 0) way = null; else way ??= ball() && ball().mode === 'knob' ? 'knob' : 2;

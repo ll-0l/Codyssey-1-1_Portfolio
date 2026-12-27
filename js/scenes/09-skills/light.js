@@ -88,7 +88,7 @@
           lum+=on*(V*t*.60+vec3(.80,.62,1.)*clamp(K-.70,0.,3.)*smoothstep(0.,.2,t)*.72);lum+=vec3(.80,.62,1.)*(ink*.62+lip*.55);lum=(lum+hz*vec3(.95,.46,.85))*mix(1.,pow(tooth,1.8),rim*.85);n=1.-(1.-n)*exp(-lum*1.15);c=mix(c,n,night);}
         vec4 a=ring(p,C1,0.),b=ring(p,C2,1.);c=mix(c,glass(a.rgb,p,R1,tip),a.a);c=mix(c,glass(b.rgb,p,R2,tip2),b.a);
         o=vec4(c+(rnd(gl_FragCoord.xy)-.5)/200.,1);}`;
-    let cv, g, P = {}, quad, net, count, tex = {}, thick, cast, scene, b, W, H, ready = false, small = false, sharp = 2, wide = 0, tall = 0, sets = {}, dusk = 0, goal = 0, slow = .016, seen = 0, then = 0;
+    let cv, g, P = {}, quad, net, count, tex = {}, thick, cast, scene, b, W, H, ready = false, small = false, sharp = 2, wide = 0, tall = 0, sets = {}, dusk = 0, goal = 0, slow = .016, seen = 0, then = 0, spot = null;
 
     function program(vs, fs) {
       const p = g.createProgram();
@@ -170,6 +170,8 @@
     /* 느린 기기에서는 그림을 조금 작게 그려 움직임을 부드럽게 지킨다 */
     function pace(now) { if (then && now - then < .25) { slow += (now - then - slow) * .05; if (++seen > 60 && slow > .026 && sharp > 1) { sharp = Math.max(1, sharp - .35); seen = 0; slow = .016; resize(b, W, H); } } then = now; }
     function bind(p, list) { g.useProgram(p.p); list.forEach(([n, t, kind], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(kind || g.TEXTURE_2D, t); g.uniform1i(p.u[n], i); }); return p.u; }
+    /* 그림자의 끝이 x, y일 때 그림자 글자가 놓이는 상자: 왼쪽, 위, 오른쪽, 아래. 화면 옆으로는 나가지 않는다 */
+    function lay(s, x, y) { const z = s.word.size, half = (wide - .75) * z / 2, wx = clamp(x, s.word.side + half, s.w - s.word.side - half), wy = y + s.shadow.r + s.word.gap + .42 * z; return [wx - half, wy - .6 * z, wx + half, wy + .5 * z]; }
     function draw(s, e, time) {
       if (!ready || !b) return; const gap = time - then; pace(time); if (sets[goal ? 'night' : 'day']) dusk = still.matches ? goal : clamp(dusk + Math.sign(goal - dusk) * Math.min(gap, .05) / .6, 0, 1);
       const day = sets.day || sets.night, night = sets.night || sets.day;
@@ -184,10 +186,10 @@
       const dx = (e.x - r1[0]) / e.L, dy = (e.y - r1[1]) / e.L, l2 = r2[2] * Math.min(.53 + (s.w > s.h ? .26 : .1) * clamp((e.L / r1[2] - .53) / 2, 0, 1), 1);
       g.uniform4f(u.box, b.x, b.y, b.k, d); g.uniform2f(u.size, s.w, s.h); g.uniform2f(u.screen, W, H); g.uniform3f(u.R1, r1[0], r1[1], r1[2]); g.uniform3f(u.R2, r2[0], r2[1], r2[2]); g.uniform3f(u.C1, r1[6], r1[7], r1[8]); g.uniform3f(u.C2, r2[6], r2[7], r2[8]);
       g.uniform3f(u.H1, r1[3], r1[4], r1[5]); g.uniform3f(u.H2, r2[3], r2[4], r2[5]); g.uniform2f(u.tip, e.x, e.y); g.uniform2f(u.tip2, r2[0] + dx * l2, r2[1] + dy * l2); g.uniform1f(u.shape, r1[2] + (s.shadow.r - r1[2]) * e.grow); g.uniform1f(u.grow, e.grow); g.uniform1f(u.seed, time % 1);
-      const z = s.word.size, wy = e.y + s.shadow.r + s.word.gap + .42 * z, half = (wide - .75) * z / 2, px = b.k * d; g.uniform4f(u.word, clamp(e.x, s.word.side + half, s.w - s.word.side - half), wy, wide ? z : 0, clamp(dx / dy, -1, 1) * .3); g.uniform3f(u.wordT, wide * z / 2, tall * z / 2, Math.max(0, Math.log2(128 / (z * px)))); g.uniform1f(u.lod, Math.max(0, Math.log2(CN / (2.8 * s.shadow.r * px))));
+      const z = s.word.size, px = b.k * d; spot = lay(s, e.x, e.y); g.uniform4f(u.word, (spot[0] + spot[2]) / 2, spot[1] + .6 * z, wide ? z : 0, clamp(dx / dy, -1, 1) * .3); g.uniform3f(u.wordT, wide * z / 2, tall * z / 2, Math.max(0, Math.log2(128 / (z * px)))); g.uniform1f(u.lod, Math.max(0, Math.log2(CN / (2.8 * s.shadow.r * px))));
       g.uniform1f(u.night, dusk); g.bindVertexArray(quad); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     }
-    return { init, load, resize, draw, get ready() { return ready; } };
+    return { init, load, resize, draw, lay, get ready() { return ready; }, get word() { return wide ? spot : null; } };
   })();
 
   Object.assign(Site.nine, { Light });

@@ -13,6 +13,8 @@
   const TIDY = 0.45;                 // 머무는 길이의 어디부터 저절로 정리하나
   const HURRY = 0.45;                // 스크롤이 문장을 기다리며 멈춰 있거나 저절로 꽂힐 때는 이만큼으로 줄여 켠다
   const EMBER = [0, 0, 0.06, 0.18, 0.18];                 // 꽂힌 가닥 수에 따라 전선에 닿는 전구 빛
+  const ENOUGH = 3;                  // 방문자가 이만큼 꽂으면(넷 가운데 셋) 나머지는 저절로 꽂힌다
+  const BREATH = 380;                // 셋째가 꽂힌 소리와 빛을 본 뒤 나머지가 움직이기까지(1000분의 1초)
   const BLINK = [[0, 0.18], [0.16, 0.42], [0.3, 0.2], [0.46, 0.22], [0.58, 0.55], [0.72, 0.34], [1, 0.62]];   // 켜지기 직전의 깜빡임. css의 eight-flicker와 같은 박자
   const blink = (t) => {
     const i = Math.max(1, BLINK.findIndex(([at]) => at >= t));
@@ -112,8 +114,16 @@
     count(wires.count);
     phase('dark');
   };
+  /* 셋째를 꽂으면 나머지는 저절로 꽂힌다. 켜진 불에서 하나를 뽑아 셋이 된 때는 아니다. 마지막 전선을 이미 쥐고 있으면 놓을 때까지 기다린다 */
+  let soon = 0;
+  const rest = () => {
+    if (wires.count !== ENOUGH || !here()) return;
+    if (wires.held) soon = setTimeout(rest, 300); else wires.finish();
+  };
   wires.addEventListener('change', ({ detail }) => {
     count(detail.count);
+    clearTimeout(soon);
+    if (detail.count === ENOUGH && detail.plugged) soon = setTimeout(rest, BREATH);
     if (detail.count === 4) light();
     else if (bright()) dim();
     else {

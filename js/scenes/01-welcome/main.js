@@ -1,4 +1,5 @@
 /* 1번 첫 화면: 유리 조각에 덮인 이름. 마우스와 손가락에 조각이 비켜나고, 누르거나 스크롤하면 걷히며 인사가 나온다.
+   인사가 나온 뒤에는 어디를 눌러도 2번으로 넘어간다(js/core/tap.js). 키보드로는 조각을 다시 덮을 수 있다
    유리는 .view의 그림 위에 WebGL로 그린다. WebGL이 없거나 움직임 줄이기를 켜면 처음부터 드러난 이름을 보여 준다 */
 (() => {
   'use strict';
@@ -23,6 +24,8 @@
   let last = 0;
   let hint = 0;
   let rest = 0;
+  let met = 0;                          // 인사가 나온 때. 덮여 있으면 0
+  const READ = 1400;                    // 인사를 읽을 만큼의 시간(ms). 이때부터 눌러서 넘어간다
 
   const pick = () => getComputedStyle(view).getPropertyValue('--art').trim() || 'wide';
   const smooth = (t) => t * t * (3 - 2 * t);
@@ -59,6 +62,7 @@
   const words = () => {
     const open = !glass || Boolean(shards?.open);
     scene.classList.toggle('met', open);
+    met = open ? met || performance.now() : 0;
     cover.hidden = !glass;
     cover.setAttribute('aria-pressed', String(open));
   };
@@ -147,7 +151,8 @@
 
   /* ---------- 그리기: 움직이는 것이 있을 때만 다음 장을 그린다 ---------- */
   function draw(now) {
-    const dt = Math.min(Math.max((now - last) / 16.7, 0.25), 2.5) || 1;   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
+    const lag = (now - last) / 16.7;
+    const dt = Math.min(Math.max(lag, 0.25), 2.5) || 1;   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = now;
     if (opening && film(now)) {
       frame = opening.started && active && !document.hidden ? requestAnimationFrame(draw) : 0;
@@ -156,6 +161,7 @@
     const at = hand.step(dt);
     const touch = at && (!shards.open || at.held) ? at : null;   // 이름이 드러난 뒤에는 끌 때만 남은 조각이 움직인다
     const ghost = touch || shards.open || calm.matches ? null : cue.hand(now);
+    if (shards.open && !touch) for (let i = Math.min(Math.ceil(lag / 2.5), 8); i > 1; i--) shards.step(2.5, null);   // 느린 기기에서도 조각이 제때 다 날아가 글자와 반달을 가리지 않는다
     const live = shards.step(dt, calm.matches ? null : touch || ghost) || ghost;
     const moving = camera.step(dt, shards.open, calm.matches, shards.open ? smooth(left) : 0);
     const moved = light.step(dt, touch || ghost, SCENES[key].size);
@@ -251,7 +257,8 @@
       return;
     }
     cover.addEventListener('click', (event) => {
-      if (!hand.dragged) act(event.detail ? place(event) : middle());   // 키보드로 누르면 가운데서 걷힌다
+      if (hand.dragged || (shards?.open && event.detail)) return;       // 드러난 뒤에 누르면 넘어간다. 그 일은 js/core/tap.js가 한다
+      act(event.detail ? place(event) : middle());                      // 키보드로 누르면 가운데서 걷힌다
     });
     document.addEventListener('site:theme', relight);
     document.addEventListener('visibilitychange', wake);
@@ -287,5 +294,6 @@
     const radius = r / w / zoom * wide;
     return { x: view.offsetLeft + (x - cx) / zoom / w * wide, y: view.offsetTop + (y - cy) / zoom / h * view.offsetHeight, rx: radius, ry: radius, tilt: 0 };
   });
+  Object.defineProperty(Site.welcome, 'read', { get: () => Boolean(met) && !opening && !Site.boot?.now && performance.now() - met > READ });
   start();
 })();

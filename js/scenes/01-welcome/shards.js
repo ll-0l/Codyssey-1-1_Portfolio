@@ -36,6 +36,20 @@
         return d < least ? [shy[0] + dx / d * least, shy[1] + dy / d * least] : [x, y];
       };
 
+      /* 화면 밖으로 날아가는 조각도 작업 바로보기 위를 지나지 않는다. 가는 길이 거기에 걸리면 가까운 쪽 옆으로 비켜 난다 */
+      const aside = (s, an) => {
+        if (!shy) return an;
+        const dx = shy[0] - s.x, dy = shy[1] - s.y, d = Math.hypot(dx, dy) || 1, wide = shy[2] + Math.max(s.w, s.h) * 1.28;
+        const to = Math.atan2(dy, dx), off = Math.atan2(Math.sin(an - to), Math.cos(an - to)), least = Math.asin(Math.min(wide / d, 1)) + .12;
+        return Math.abs(off) < least ? to + (off < 0 ? -least : least) : an;
+      };
+      const skirt = (s, dt) => {
+        const dx = s.x - shy[0], dy = s.y - shy[1], d = Math.hypot(dx, dy) || 1, wide = shy[2] + Math.max(s.w, s.h) * 1.28;
+        if (d > wide) return;
+        const [nx, ny] = [dx / d, dy / d], into = Math.min(s.vx * nx + s.vy * ny, 0), out = (wide - d) * Math.min(.12 * dt, 1);    // 안으로 드는 빠르기를 없애고 가장자리로 밀어 낸다
+        s.vx -= nx * into; s.vy -= ny * into; s.x += nx * out; s.y += ny * out;
+      };
+
       return {
         data, count: items.length, shapes: new Float32Array(items.flatMap((s) => s.home)),
         get open() { return open; },
@@ -49,7 +63,7 @@
           for (const s of items) {
             const dx = s.x - at.x, dy = s.y - at.y, d = Math.hypot(dx, dy) || 1;
             if (open) { const e = (cfg.burst || 26) * U * (.55 + s.k) / (1 + d / (520 * U)) / s.heavy; s.vx += dx / d * e; s.vy += dy / d * e; s.vr += (s.k2 - .5) * .22; }
-            const far = Math.max(W, H) * (.75 + s.k * .5), an = Math.atan2(s.hy - at.y, s.hx - at.x) + (s.k2 - .5) * .7;
+            const far = Math.max(W, H) * (.75 + s.k * .5), an = aside(s, Math.atan2(s.hy - at.y, s.hx - at.x) + (s.k2 - .5) * .7);
             s.ox = s.rest ? s.rest[0] : s.hx + Math.cos(an) * far; s.oy = s.rest ? s.rest[1] : s.hy + Math.sin(an) * far; if (s.rest) [s.ox, s.oy] = clear(s, s.ox, s.oy); s.or = s.r0 + (s.k2 - .5) * (s.rest ? .5 : 2.6);
             if (instant) { s.lone = open && s.rest ? 1 : 0; s.x = open ? s.ox : s.hx; s.y = open ? s.oy : s.hy; s.r = open ? s.or : s.r0; s.vx = s.vy = s.vr = 0; }
           }
@@ -83,7 +97,7 @@
             }
             const drag = Math.pow(.87, dt);
             s.vx = (s.vx + ax * dt) * drag; s.vy = (s.vy + ay * dt) * drag; s.vr = (s.vr + ar * dt) * drag;
-            s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt; if (open && s.rest) [s.x, s.y] = clear(s, s.x, s.y);
+            s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt; if (open && s.rest) [s.x, s.y] = clear(s, s.x, s.y); else if (open && shy) skirt(s, dt);
             const away = Math.hypot(s.x - s.hx, s.y - s.hy), z = 1 - Math.min(away / (900 * U), .35);
             if (Math.abs(s.vx) + Math.abs(s.vy) > .02 * U || Math.abs(s.vr) > .0004) live = true;
             s.lone += ((s.rest && open ? 1 : 0) - s.lone) * .06 * dt; s.f = 1 + (s.k2 * .6 - .15) * s.lone;

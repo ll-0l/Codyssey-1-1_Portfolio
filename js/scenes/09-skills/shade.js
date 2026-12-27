@@ -43,7 +43,7 @@
       const L = Math.hypot(x - O[0], y - O[1]), l = span(x, y), t = T(O[0] + (x - O[0]) * (s.shadow.y - O[1]) / Math.max(y - O[1], (s.shadow.y - O[1]) * .3)), i = Math.round(t), f = t - i;
       return { x, y, L, grow: ease(.80, .99, L / l), far: clamp(L / l, 0, 1.1), t: i + Math.sign(f) * .5 * Math.pow(Math.abs(f) * 2, 3), near: Math.abs(f), n: i };
     }
-    return { place, aim, take, pull, drop, home, calm, go, step, get at() { return woke && reach() > .8 ? Math.round(T(tx)) : 0; }, get held() { return held; } };
+    return { place, aim, take, pull, drop, home, calm, go, step, get at() { return woke && reach() > .8 ? Math.round(T(tx)) : 0; }, get goal() { return this.at ? [atX(this.at), s.shadow.y] : null; }, get held() { return held; } };
   })();
 
   Object.assign(Site.nine, { Shade });

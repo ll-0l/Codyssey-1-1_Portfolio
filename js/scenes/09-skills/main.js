@@ -40,7 +40,14 @@
   }
   const wake = () => { if (active && !covered && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); } };
   /* 10번으로 넘어가는 이음(pull.js)이 쓰는 것: 지금 종이의 자리, 지금 모습을 그린 캔버스(빛이 없으면 null), 덮인 동안 쉬기 */
-  Object.assign(Site.nine, { seat: () => [b.x, b.y, b.w, b.h], shoot: () => { if (!shown || !end) return null; Light.draw(scene, end, performance.now() / 1000); return $('paper'); }, rest: on => { covered = on; wake(); } });
+  Object.assign(Site.nine, { seat: () => [b.x, b.y, b.w, b.h], shoot: () => { if (!shown || !end) return null; Light.draw(scene, end, performance.now() / 1000); return $('paper'); }, rest: on => { covered = on; wake(); },
+    /* 그림자로 비친 "Ryeong's Skills"가 화면에서 차지하는 상자. 미끄러지는 중이면 설 자리까지 함께 넣는다. 캔버스에 그린 글자라 다른 코드가 잴 수 없다(js/core/onward.js가 비켜 앉는다) */
+    label: () => {
+      if (!shown || !Light.word) return null;
+      const high = stage.getBoundingClientRect().top, seat = ([l, t, r, o], y) => [b.x + l * b.k, high + y + t * b.k, b.x + r * b.k, high + y + o * b.k];
+      const is = seat(Light.word, b.y), to = Shade.goal ? seat(Light.lay(scene, ...Shade.goal), top - scene.pan * b.k) : is, [left, y, right, bottom] = is.map((v, i) => (i < 2 ? Math.min : Math.max)(v, to[i]));
+      return { left, top: y, right, bottom, width: right - left, height: bottom - y };
+    } });
   stage.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { if (seen && (seen[0] !== e.clientX || seen[1] !== e.clientY)) Shade.aim(...at(e)); seen = [e.clientX, e.clientY]; return; }   // 화면이 열릴 때 저절로 오는 신호는 움직임이 아니다
     if (!down || down.id !== e.pointerId) return; if (!Shade.held && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) Shade.take();

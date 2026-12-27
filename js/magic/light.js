@@ -8,6 +8,8 @@
   const STEAM = { wide: [0.86, 1.06], grow: 0.10, spin: 1, rise: 0.55, from: [-0.05, 0.1] };
   const FLAT = { wide: [0.86, 1.06], grow: 0.28, spin: 1, rise: 0.05, from: [0, 0] };
 
+  const SWELL = { wake: 0.016, tap: 0.03 };   // ㅇ에 다가갔을 때와 눌렀을 때 다른 시간이 비치는 자리가 커지는 만큼(화면 짧은 쪽의 비율). 숨 쉬듯 조금만(의령 12/27 19:41)
+
   const FAST = 0.026;                     // 한 장이 이보다 오래 걸리면(초) 느린 것으로 본다
   const LEAST = 0.4;                      // 이보다 거칠어진 뒤로는 더 낮추지 않는다
 
@@ -146,7 +148,7 @@
       me.pull = me.at.map((v, i) => (v - was[i]) / Math.max(dt, 0.001));
       awake(dt);
       me.tap = Math.max(0, me.tap - dt * 0.55);
-      const wide = me.way || me.plain || !me.spec.open ? 0 : me.spec.open + 0.075 * me.wake + 0.30 * Math.sin(Math.PI * clamp(me.tap)) ** 1.2;
+      const wide = me.way || me.plain || !me.spec.open ? 0 : me.spec.open + SWELL.wake * me.wake + SWELL.tap * Math.sin(Math.PI * clamp(me.tap)) ** 1.2;
       me.open = near(me.open, wide, fade(dt, 4.2));
       me.show = near(me.show, me.way || me.plain ? 0 : 1, fade(dt, me.way || me.plain ? 9 : 3));
       const { reach, size, rings, kind } = me.spec;

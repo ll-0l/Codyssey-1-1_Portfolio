@@ -1,23 +1,32 @@
-/* 아래로 이어진다는 표시: 화면 맨 아래 가운데에 아주 옅게 세로로 놓인 점 세 개와 "Scroll or Click"(손가락으로 쓰는 기기는 Tap).
+/* 아래로 이어진다는 표시: 화면 맨 아래 가운데에서 둥둥 떠 있는, 세로로 놓인 점 세 개와 "Scroll or Click"(손가락으로 쓰는 기기는 Tap).
    점이 위에서 아래로 세 번 흐르면 사라지고, 방문자가 아무것도 하지 않고 멈춰 있으면 다시 나타난다. 스크롤하거나 만지면 바로 물러난다.
-   나오는 때는 눌러서도 넘어갈 수 있는 때와 같다(js/core/tap.js의 Site.tap): 2~8번은 만지기가 끝나 문장이 나온 뒤, 9번은 역량 글이 나온 뒤, 10번은 마지막 작품, 11번은 다 들어온 뒤.
+   나오는 때는 눌러서도 넘어갈 수 있는 때와 같다(js/core/tap.js의 Site.tap): 1번은 인사가 나온 뒤, 2~8번은 만지기가 끝나 문장이 나온 뒤, 9번은 역량 글이 나온 뒤, 10번은 마지막 작품, 11번은 다 들어온 뒤.
    색과 자리는 css/lead.css가 장면마다 정한다 */
 (() => {
   'use strict';
   const STILL = 0.9;                     // 화면이 이만큼(초) 멈춰 있으면 나타난다
   const FLOW = 5.4;                      // 점이 세 번 흐르는 시간(초). css/lead.css의 1.8초 × 3
   const REST = 4;                        // 사라진 뒤 이만큼 아무것도 하지 않으면 다시 나타난다(초)
+  const RISE = 7;                        // 둥둥 떠오르는 높이(px). css/lead.css의 onward-float와 맞춘다
   const LEAVE = 0.9;                     // 옅어지는 시간(초). css/lead.css와 맞춘다
+  const LINE = '.line > *';
   /* 표시 가까이 내려올 수 있는 글과 물건. 글은 줄의 상자가 아니라 글자만큼만 잰다 */
-  const TEXTS = { 5: '.line > *', 8: '.stage p', 9: '#nine-skill p', 10: '.reel-line', 11: '.about, .meta, .notice-text' };
-  const THINGS = { 11: '.deck3d, .turn, .every, .retry, .tape' };
-  /* 가운데나 제자리가 막혔을 때 앉는 빈 곳. 9번은 눕힌 휴대폰에서만 */
-  const ASIDE = { 9: '72%', 11: '13%' };
-  const SHADE = 150;                     // 눕힌 휴대폰의 9번은 글의 왼쪽 이만큼(px)에 그림자로 비친 "Ryeong's Skills"가 있다
+  const TEXTS = { 1: '.hello > *', 2: LINE, 3: LINE, 4: LINE, 5: LINE, 6: LINE, 7: LINE, 8: '.stage p', 9: '#nine-skill :is(h2, h3, p)', 10: '.reel-line', 11: '.about, .meta, .notice-text' };
+  const THINGS = { 1: '.half-moon', 11: '.deck3d, .turn, .every, .retry, .tape' };
+  const UP = '[data-top]';               // 오른쪽 아래의 맨 위로 버튼
+  /* 제자리가 막혔을 때 앉는 빈 곳. 9번은 가로로 넓은 화면에서만 */
+  const ASIDE = { 9: '86%', 11: '13%' };
+  const FLAT = { 1: '22%', 9: '72%', 11: '8.5%' }; // 눕힌 휴대폰에서는
+  const EDGE = 10;                       // 화면 옆에서 떨어질 거리(px)
+  const NEXT = 24;                       // 9번의 오른쪽 빈 곳에서 맨 위로 버튼과 떨어질 거리(px)
+  const GAP6 = 1.95;                     // 넓은 화면의 6번에서 키보드와 휴대폰 사이에 글자가 앉을 너비: 키 하나의 배수
+  const ROOM = { tight: 48, bare: 26 };  // 세로 화면의 10번에서 점까지 앉는 데, 글자만 앉는 데 드는 높이(px)
+  const SHADE = { flat: 150, wide: 0.21 };   // 9번은 글의 왼쪽 이만큼에 그림자로 비친 "Ryeong's Skills"가 있다. 눕힌 휴대폰은 px, 넓은 화면은 너비의 비율
   const page = document.documentElement;
   const main = document.querySelector('main');
   if (!main || !Site.stage) return;
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+  const upright = matchMedia('(max-aspect-ratio: 1/1)');
   const flat = matchMedia('(max-height: 480px) and (min-aspect-ratio: 5/4)');
 
   const mark = Object.assign(document.createElement('p'), { className: 'onward' });
@@ -45,32 +54,61 @@
   };
   const rects = (scene) => {
     const all = (names) => (names ? [...document.querySelectorAll(`[data-scene="${scene}"] :is(${names})`)].filter((el) => getComputedStyle(el).visibility !== 'hidden') : []);
-    const beside = scene === '9' && flat.matches ? SHADE : 0;
+    const beside = scene !== '9' || upright.matches ? 0 : flat.matches ? SHADE.flat : SHADE.wide * innerWidth;
     const text = (el) => {
       const at = document.createRange();
       at.selectNodeContents(el);
       const { left, right, top, bottom, width, height } = at.getBoundingClientRect();
       return { left: left - beside, right, top, bottom, width, height };
     };
-    return [...all(TEXTS[scene]).map(text), ...all(THINGS[scene]).map((el) => el.getBoundingClientRect())].filter(({ width, height }) => width && height);
+    const more = scene === '9' ? [Site.nine?.label?.(), document.querySelector(UP)?.getBoundingClientRect()] : [];     // 그림자 글자는 캔버스에 있어 9번이 자리를 알려 준다
+    return [...all(TEXTS[scene]).map(text), ...all(THINGS[scene]).map((el) => el.getBoundingClientRect()), ...more].filter((box) => box?.width && box.height);
   };
-  const crowded = (scene) => {
-    const [box, line] = [dots, words].map((el) => el.getBoundingClientRect());
-    return rects(scene).some(({ left, right, top, bottom }) => left < line.right + 8 && right > line.left - 8 && bottom > box.top + 3 && top < line.bottom - 2);
+  const crowded = (scene, rise = 0) => {
+    const line = words.getBoundingClientRect();
+    const box = dots.offsetHeight ? dots.getBoundingClientRect() : line;
+    return rects(scene).some(({ left, right, top, bottom }) => left < line.right + 8 && right > line.left - 8 && bottom > box.top + 3 - rise && top < line.bottom - 2);
   };
-  /* 10번은 맨 아래에 거르기 버튼이 있어 그 바로 위에 앉는다 */
+  /* 세로 화면의 10번은 소개 글이 필름에 찍혀 있어 상자로 잴 수 없다. 렌즈의 자리로 글의 아랫줄을 셈해 거르기 버튼까지 남은 높이(px)를 구한다 */
+  const under = (pills) => {
+    const reel = document.getElementById('scene-10');
+    const [y, r] = ['y', 'r'].map((name) => parseFloat(getComputedStyle(reel).getPropertyValue(`--lens-${name}`)));
+    const rows = reel.querySelector('.reel-line').textContent.length > 20 ? 1 : 0;       // 이보다 긴 글은 필름에서 두 줄이 된다
+    return pills.top - (y + r * (1.2 + 0.11 * rows));
+  };
+  /* 10번은 맨 아래의 거르기 버튼 바로 위에, 넓은 화면의 6번은 키보드의 오른쪽 끝 옆에 앉는다. 그 밖의 자리는 css/lead.css가 정한다 */
+  const place = (scene, pills) => {
+    const put = (name, value) => (value === null ? mark.style.removeProperty(name) : mark.style.setProperty(name, `${Math.round(value)}px`));
+    const keys = scene === '6' && !upright.matches && !flat.matches ? [...document.querySelectorAll('#six-keys button')].map((el) => el.getBoundingClientRect()) : [];
+    const last = keys.sort((a, b) => b.right - a.right)[0];
+    put('--low', pills ? innerHeight - pills.top : null);
+    put('--mid', pills ? pills.left + pills.width / 2 : last?.width ? last.right + last.width * 0.2 + words.offsetWidth / 2 + 8 : null);
+  };
+  /* 글이나 버튼에 닿으면 작게 줄이고, 옆의 빈 곳으로 비키고, 그래도 닿으면 점을 떼고 글자만 앉고, 그래도 닿으면 나오지 않는다. 납작한 화면의 11번은 카세트가 가운데 아래까지 차서 왼쪽 빈 곳에, 9번은 그림자가 왼쪽으로 기울면 오른쪽 빈 곳에, 눕힌 휴대폰의 1번은 인사 왼쪽에 앉는다 */
   const seat = (scene) => {
-    const pills = scene === '10' && document.querySelector('.reel-filter')?.getBoundingClientRect();
-    const put = (name, value) => (pills ? mark.style.setProperty(name, `${value()}px`) : mark.style.removeProperty(name));
-    put('--low', () => innerHeight - pills.top);
-    put('--mid', () => pills.left + pills.width / 2);
-    /* 글이나 버튼에 닿으면 작게 줄여 비켜 앉고, 그래도 닿으면 나오지 않는다. 납작한 화면의 11번은 카세트가 가운데 아래까지 차서 왼쪽 빈 곳에, 9번은 그림자가 왼쪽으로 기울면 오른쪽 빈 곳에 앉는다 */
-    const side = scene === '9' && !flat.matches ? null : ASIDE[scene];
-    const seats = [[false], [true], ...(side ? [[false, side], [true, side]] : [])];
-    return seats.some(([tight, mid]) => {
-      mark.classList.toggle('tight', tight);
-      if (mid) mark.style.setProperty('--mid', mid);
-      return !crowded(scene);
+    const pills = (scene === '10' && document.querySelector('.reel-filter')?.getBoundingClientRect()) || null;
+    const wear = (size) => { mark.classList.toggle('tight', size !== ''); mark.classList.toggle('bare', size === 'bare'); };
+    wear('');
+    place(scene, pills);
+    if (pills && upright.matches) {
+      const room = under(pills);
+      wear(room < ROOM.tight ? 'bare' : 'tight');
+      return room > ROOM.bare;
+    }
+    const room = scene === '6' && !upright.matches && !flat.matches ? document.querySelector('#six-keys button').offsetWidth * GAP6 : Infinity;
+    if (words.offsetWidth > room || (scene === '8' && flat.matches)) { wear('tight'); place(scene, pills); }
+    const own = mark.style.getPropertyValue('--mid');
+    const up = scene === '9' && !flat.matches && document.querySelector(UP)?.getBoundingClientRect();
+    const beside = up?.width ? `${Math.round(Math.min(innerWidth * parseFloat(ASIDE[9]) / 100, up.left - NEXT - words.offsetWidth / 2))}px` : null;     // 창이 좁으면 맨 위로 버튼에서 떨어질 만큼 당겨 앉는다
+    const side = scene === '9' && upright.matches ? null : beside ?? (flat.matches ? FLAT : ASIDE)[scene];
+    const mids = side ? [own, side] : [own];
+    const seats = mark.classList.contains('tight') ? [['tight', own], ['bare', own]] : [...mids.flatMap((mid) => [['', mid], ['tight', mid]]), ...mids.map((mid) => ['bare', mid])];
+    return seats.some(([size, mid]) => {
+      wear(size);
+      mark.style.setProperty('--mid', mid);
+      const { left, width } = words.getBoundingClientRect();
+      if (left < EDGE) mark.style.setProperty('--mid', `${Math.ceil(EDGE + width / 2)}px`);
+      return !crowded(scene, RISE);
     });
   };
   const show = (scene) => {

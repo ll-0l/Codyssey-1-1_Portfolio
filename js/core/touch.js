@@ -14,7 +14,8 @@
   const ALONE = 0.36;                        // 저절로 자라는 빠르기(1초에). 만지는 장면이 모두 같은 때에 끝난다
   const MORE = 0.6;                          // 만지다 멈춘 사람에게는 문구가 다시 떠 있을 틈을 이만큼 더 준다(초)
   const STOP = 1;                            // 위로 되돌아가다가 이만큼 서 있으면(초) 다시 온 것으로 본다. 시범도 저절로 자라는 것도 처음부터 다시 한다
-  const NEAR = 0.92;                         // 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 거의 다 된 채로 멈춰 있지 않게
+  const NEAR = 0.7;                          // 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 끝까지 문지르느라 지치지 않게(의령 12/27 19:41)
+  const REST = 1.2;                          // 그때 자라는 빠르기. 손으로 가장 빨리 키울 때의 배수
   const MINE = 1.3;                          // 마우스가 pad 너비의 이만큼을 쉬지 않고 문질러야 만진 것으로 본다. 그 전에는 지나가는 중이라 시범을 거두지 않는다
   const made = new Map();                    // 장면마다 방문자가 키워 놓은 만큼. js/core/lead.js가 문구를 거둘 때를 정한다
   const READ = 1.6;                          // 문장이 나온 뒤 다음 장면으로 데려가기까지 적어도 기다리는 때(초)
@@ -33,7 +34,7 @@
     let speed = 0;
     let hand = 0;            // 아직 쓰지 않은 문지른 길이
     let rub = 0;             // 손의 빠르기
-    let extra = 0;           // 다 자란 뒤에 더 문지른 길이
+    let extra = 0;           // 문장을 읽은 뒤에 더 문지른 길이
     let told = 0;            // 문장이 나온 뒤 지난 때(초)
     let idle = 0;            // 방문자가 제대로 만지지 않은 때(초)
     let busy = 0;            // 요즘 문지른 길이. 쉬면 줄어든다
@@ -80,7 +81,8 @@
       return true;
     };
     const grow = (dt) => {
-      const want = now.out > 0 || alone || (own && !back && far > NEAR) ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
+      const rest = own && !back && far >= NEAR;
+      const want = now.out > 0 || alone || rest ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
       rub = near(rub, hand / dt, dt * 12);
       busy = clamp(busy + hand - dt * 0.9, 0, 1.6);
       if (at.down && hand > 0 || busy > MINE || (far > trial + 0.08 && rub > 0.02)) mine = true;
@@ -91,7 +93,7 @@
       if (now.in < 0.98 || (back && now.hold < 0.02)) { far = speed = 0; own = false; if (now.in === 1) back = false; finger.hide(); return; }
       if (guide(dt, want)) { speed = 0; return; }
       if (back) { speed = -2.2; far = Math.max(now.hold > 0.3 ? far : 0, far + speed * dt); if (now.hold > 0.3) speed = 0; return; }
-      const pull = want > far + 0.002 ? clamp((want - far) * 5, 0.12, now.out > 0 ? 4 : hurry ? 0.9 : alone ? ALONE : fast * 1.6) : 0;
+      const pull = want > far + 0.002 ? clamp((want - far) * 5, 0.12, now.out > 0 ? 4 : hurry ? 0.9 : alone ? ALONE : fast * (rest ? REST : 1.6)) : 0;
       const to = Math.max(Math.min(fast, rub / reach), pull);
       led = pull > 0 && pull >= rub / reach;
       speed = near(speed, to, dt * (to > speed ? 7 : slow * 2.4));
@@ -114,7 +116,7 @@
         el.classList.toggle('touched', far > 0.01);
         el.classList.toggle('handled', at.down || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다
         paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, demo: Boolean(ghost) && !alone, led, at, told: done ? told : 0, now });
-        if (done && told > READ && extra > more) go();
+        if (done && extra > more) go();
         if (far !== before) Site.stage.redraw();
       }
       const riding = rider.step();                   // 도착한 자리를 지키는 동안에도 끝까지 셈한다. 도중에 멎으면 나중에 되돌아왔을 때 그 자리로 끌려간다
@@ -164,7 +166,7 @@
         const long = move ? move([x, y], [at.x, at.y], box) : Math.hypot(x - at.x, (y - at.y) * box.height / box.width);
         const step = Math.min(0.6, long) * (at.down ? 1 : HOVER);
         hand += step;
-        if (far >= 1) extra += step;
+        if (told > READ) extra += step;               // 저절로 마저 완성되는 동안 이어지던 손짓은 넘어가려는 것이 아니다
         if (step > 0.004) back = false;
       }
       Object.assign(at, { x, y, seen: true });

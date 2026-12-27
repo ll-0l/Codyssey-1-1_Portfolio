@@ -13,6 +13,7 @@
   const calm = Site.calm;
   const SCROLL = { from: 0.32, to: 0.74 };  // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 물레를 돌리나. 그 앞은 방문자가 만질 자리
   const RAISE = 0.3;                        // 자라는 동안 그릇이 떠오르는 데 쓰는 몫
+  const ENOUGH = 0.7;                       // 손으로 이만큼 키우면 나머지는 물레가 마저 돌려 완성한다
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
   const LAP = { in: 0.6, out: 1.6 };        // 가로 그림에서 그릇 둘레를 크게 돌리는 손: 시범의 빛이 도는 길의 몇 배 안쪽부터 몇 배 바깥까지
   const MEANT = 1.1;                        // 누르지 않은 마우스는 이만큼(바퀴 수) 이어서 문질러야 만진 것으로 본다. 그냥 지나가는 마우스에는 물레만 조금 돈다
@@ -82,11 +83,12 @@
   /* 물레가 돈 만큼 자라게 한다. 스크롤이 바라는 만큼보다 덜 돌았으면 물레가 서둘러 돈다 */
   const follow = (dt) => {
     const t = clamp((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
-    const want = now.out > 0 || alone ? 1 : t * t * (3 - 2 * t);
+    const enough = state === 'grow' && here() && Math.max(wheel.grown, growth.whole) >= ENOUGH;      // 이만큼 자랐으면 손을 대고 있든 떼든 나머지는 물레가 마저 돌려 완성한다
+    const want = now.out > 0 || alone || enough ? 1 : t * t * (3 - 2 * t);
     if (state === 'spin' && want > 0) { state = 'grow'; pause = 0; }
     if (state === 'grow' && here() && !at.down && pause > Site.finger.ALONE[7]) alone = true;      // 조금 돌리다 멈춘 사람에게도 나머지를 마저 보인다
     const growing = state === 'grow';
-    wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : hurry ? 2.8 : alone ? 0.95 : 1.4, growing });
+    wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : hurry ? 2.8 : enough ? 1.4 : alone ? 0.95 : 1.4, growing });
     stage.spun = wheel.spun;
     if (growing) growth.lift(wheel.grown, RAISE, dt * (now.out > 0 ? 4 : 1.3));
   };
