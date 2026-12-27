@@ -214,7 +214,8 @@
   const top = (el) => {
     const scene = find(el);
     const place = rest(scene?.el ?? el);
-    if (!scene?.in || calm.matches) return Math.round(place);
+    if (calm.matches && scene) return Math.round(place + (Number(scene.el.dataset.stop) || 0) * Math.max(0, scene.el.offsetHeight - innerHeight));
+    if (!scene?.in) return Math.round(place);
     return Math.round(place + seat(scene));
   };
   /* 메뉴로 가는 중(going)에는 돋보기처럼 스스로 멈추는 장면이 붙잡지 않는다.

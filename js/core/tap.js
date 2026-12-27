@@ -1,15 +1,18 @@
 /* 다 끝난 장면을 한 번 누르면 다음 장면으로 넘어간다. 2번부터 8번까지, 10번의 마지막 작품, 11번이 같은 규칙을 따른다(9번의 누르기는 js/scenes/09-skills/main.js가 맡는다).
    만지는 장면에서 눌러도 되는 때는 스크롤을 놓아주는 때와 같다: 문장이 나와 읽을 만큼 지났고, 그림도 다 완성된 뒤(Site.pause.done).
    눌러서 넘어갈 수 있는 장면은 Site.tap.open으로 알린다. 아래로 이어진다는 표시(js/core/onward.js)가 이때 나온다.
+   움직임 줄이기에서는 장면이 붙지 않고 차례로 놓이며 그림과 글이 처음부터 다 있다. 장면이 제자리에 서 있으면 되고, 누르면 다음 장면으로 바로 간다.
    그 전에 댄 손, 끌거나 쓴 손, 오래 누른 손, 미끄러지던 화면을 세운 손은 누르기로 치지 않는다. 버튼과 링크는 제 할 일을 한다 */
 (() => {
   'use strict';
   const SLOP = 10;                      // 누른 채 이만큼 움직이면 끌거나 쓴 것(px)
   const LONG = 600;                     // 이보다 오래 누르면 누르기가 아니다(ms)
   const SLID = 120;                     // 화면이 움직인 지 이만큼 안에 댄 손은 화면을 세운 것(ms)
+  const NEAR = 0.06;                    // 움직임 줄이기에서 제자리에 섰다고 보는 거리: 화면 높이의 배수
   const OWN = 'a, button, input, select, textarea, label, summary';
   /* 장면에서 만지던 물건은 버튼이어도, 할 일을 다 했으면 눌러서 넘어간다. 6번의 키캡은 화면이 켜져 있는 동안만 */
   const THING = '.touch-pad, .strap-grip, .plug, #six-flip[aria-checked="true"] ~ #six-keys button';
+  const { calm } = Site;
   const page = document.documentElement;
   const scenes = [...document.querySelectorAll('.scene[data-pause]')].map((el) => ({ el, here: false }));
   let slid = -SLID;
@@ -27,15 +30,17 @@
     const every = desk.querySelector('[data-view="all"] .every');
     return !every || every.getBoundingClientRect().bottom < innerHeight - 40;
   };
-  const on = () => Site.pause.turn(1);
+  const all = [...document.querySelectorAll('main [data-scene]')];
+  const on = (el) => { if (calm.matches) Site.stage.go(all[all.indexOf(el) + 1]); else Site.pause.turn(1); };
+  const ended = ({ el, here }) => (calm.matches ? Math.abs(scrollY - Site.stage.top(el)) < innerHeight * NEAR : here && Site.pause.done(el));
   /* 납작한 화면의 11번은 "모두 보기"가 화면 아래에 걸린다. 그때는 먼저 그 버튼이 보이게 내려가고, 한 번 더 누르면 넘어간다 */
-  const down = () => {
+  const down = (el) => {
     const every = [...desk.querySelectorAll('.every')].find((el) => el.offsetWidth);
     const far = every ? Math.ceil(every.getBoundingClientRect().bottom + 24 - innerHeight) : 0;
-    if (far > 0) scrollBy({ top: far, behavior: Site.calm.matches ? 'auto' : 'smooth' }); else on();
+    if (far > 0) scrollBy({ top: far, behavior: calm.matches ? 'auto' : 'smooth' }); else on(el);
   };
   const places = [
-    ...scenes.map((scene) => ({ el: scene.el, when: () => scene.here && Site.pause.done(scene.el), go: on })),
+    ...scenes.map((scene) => ({ el: scene.el, when: () => ended(scene), go: on })),
     { el: skills, when: () => page.classList.contains('skills-on') && Boolean(skills.querySelector('.met')) && !Site.pull?.going },
     { el: reel, when: () => Boolean(Site.reel?.last), go: () => Site.reel.next(), free: (event) => !Site.reel.owns(event) },
     { el: desk, when: seated, go: down, free: ({ target }) => !target.closest('.deck3d, .tape') || Boolean(target.closest('.cast')) }
@@ -46,7 +51,7 @@
   const free = (event, place = open()) => {
     if (!place?.go || !event.target.closest?.('main')) return false;
     const own = event.target.closest(OWN);
-    return (!own || own.matches(THING)) && (place.free?.(event) ?? true);
+    return (!own || (!calm.matches && own.matches(THING))) && (place.free?.(event) ?? true);
   };
 
   addEventListener('scroll', () => { slid = performance.now(); }, { passive: true });
@@ -64,7 +69,7 @@
   addEventListener('pointerup', ({ pointerId }) => {
     const ok = press?.id === pointerId && performance.now() - press.time < LONG;
     press = null;
-    if (ok) setTimeout(() => open()?.go?.());                                       // 손을 뗀 일이 다 끝난 다음에
+    if (ok) setTimeout(() => { const place = open(); place?.go?.(place.el); });   // 손을 뗀 일이 다 끝난 다음에
   }, { passive: true });
 
   Site.tap = { get open() { return open()?.el ?? null; } };

@@ -162,3 +162,14 @@
 #skills>.stage {
   box-shadow: 0 -2px var(--ground);
 }
+/* 움직임 줄이기에서는 장면이 붙지 않고 차례로 놓인다. 9번만은 길게 붙여 두어, 스크롤하는 동안 다섯 역량이 하나씩 나온다 */
+@media (prefers-reduced-motion: reduce) {
+  .js #skills {
+    height: 400lvh;
+  }
+  .js #skills>.stage {
+    position: sticky;
+    top: 0;
+    height: 100lvh;
+  }
+}
