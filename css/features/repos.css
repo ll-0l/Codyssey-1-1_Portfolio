@@ -308,6 +308,7 @@
   overflow: hidden;
   transform: translate(var(--cast-x),var(--cast-y));
   will-change: transform, opacity;
+  pointer-events: none;     /* 흐린 가장자리가 위의 언어 버튼까지 덮는다. 누르는 것은 아래의 버튼이 받는다 */
 }
 .cast::before,
 .cast::after {

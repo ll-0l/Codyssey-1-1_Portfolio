@@ -15,10 +15,10 @@
   const LINE = '.line > *';
   /* 표시 가까이 내려올 수 있는 글과 물건. 글은 줄의 상자가 아니라 글자만큼만 잰다 */
   const TEXTS = { 1: '.hello > *', 2: LINE, 3: LINE, 4: LINE, 5: LINE, 6: LINE, 7: LINE, 8: '.stage p', 9: '#nine-skill :is(h2, h3, p)', 10: '.reel-line', 11: '.about, .meta, .notice-text' };
-  const THINGS = { 1: '.half-moon', 11: '.deck3d, .turn, .every, .retry, .tape' };
+  const THINGS = { 1: '.half-moon', 10: '.reel-filter :is(.ui-pills, button), .reel-ring b', 11: '.deck3d, .turn, .every, .retry, .tape' };
   const UP = '[data-top]';               // 오른쪽 아래의 Home 버튼. 없는 판도 있다
   const MENU = '[data-nav-toggle]';
-  const RIGHT = ['4', '9', '11'];        // 가로로 넓은 화면에서 오른쪽 아래에 앉는 장면
+  const RIGHT = ['4', '9', '10', '11'];        // 가로로 넓은 화면에서 오른쪽 아래에 앉는 장면
   const BESIDE = 0.86;                   // 4번과 9번이 앉는 자리(화면 너비의 비율). 창이 좁으면 Home 버튼에서 떨어질 만큼 당겨 앉는다
   /* 제자리가 막혔을 때 앉는 빈 곳 */
   const FLAT = { 1: '22%', 8: '75%', 9: '72%', 11: '8.5%' }; // 눕힌 휴대폰에서는. 8번은 전구와 맨 위로 버튼 사이
@@ -27,6 +27,7 @@
   const SNUG = 14;                       // 글이 길어 그래도 닿으면 작은 글자로 Home 버튼에 이만큼까지 다가간다(px)
   const GAP6 = 1.95;                     // 넓은 화면의 6번에서 키보드와 휴대폰 사이에 글자가 앉을 너비: 키 하나의 배수
   const ROOM = { tight: 48, bare: 26 };  // 세로 화면의 10번에서 점까지 앉는 데, 글자만 앉는 데 드는 높이(px)
+  const RIM = 1.17;                      // 10번 돋보기의 테까지: 렌즈 반지름의 배수
   const SHADE = { flat: 150, wide: 0.21 };   // 9번은 글의 왼쪽 이만큼에 그림자로 비친 "Ryeong's Skills"가 있다. 눕힌 휴대폰은 px, 넓은 화면은 너비의 비율
   const page = document.documentElement;
   const main = document.querySelector('main');
@@ -74,6 +75,11 @@
   const crowded = (scene, rise = 0) => {
     const line = words.getBoundingClientRect();
     const box = dots.offsetHeight ? dots.getBoundingClientRect() : line;
+    if (scene === '10' && mark.classList.contains('aside')) {      // 돋보기는 둥글어서 상자가 아니라 테까지의 거리로 본다
+      const { x, y, r } = Site.reel.place();
+      const from = Math.hypot(x - Math.min(line.right, Math.max(line.left, x)), y - Math.min(line.bottom, Math.max(box.top - rise, y)));
+      if (from < r * RIM) return true;
+    }
     return rects(scene).some(({ left, right, top, bottom }) => left < line.right + 8 && right > line.left - 8 && bottom > box.top + 3 - rise - (CLEAR[scene] ?? 0) && top < line.bottom - 2);
   };
   /* 세로 화면의 10번은 소개 글이 필름에 찍혀 있어 상자로 잴 수 없다. 렌즈의 자리로 글의 아랫줄을 셈해 거르기 버튼까지 남은 높이(px)를 구한다 */
@@ -83,7 +89,7 @@
     const rows = reel.querySelector('.reel-line').textContent.length > 20 ? 1 : 0;       // 이보다 긴 글은 필름에서 두 줄이 된다
     return pills.top - (y + r * (1.2 + 0.11 * rows));
   };
-  /* 10번은 맨 아래의 거르기 버튼 바로 위에, 넓은 화면의 6번은 키보드의 오른쪽 끝 옆에 앉는다. 그 밖의 자리는 css/lead.css가 정한다 */
+  /* 세로 화면과 눕힌 휴대폰의 10번은 맨 아래의 거르기 버튼 바로 위에, 넓은 화면의 6번은 키보드의 오른쪽 끝 옆에 앉는다. 그 밖의 자리는 css/lead.css가 정한다 */
   const place = (scene, pills) => {
     const put = (name, value) => (value === null ? mark.style.removeProperty(name) : mark.style.setProperty(name, `${Math.round(value)}px`));
     const keys = scene === '6' && !upright.matches && !flat.matches ? [...document.querySelectorAll('#six-keys button')].map((el) => el.getBoundingClientRect()) : [];
@@ -91,7 +97,7 @@
     put('--low', pills ? innerHeight - pills.top : null);
     put('--mid', pills && !upright.matches ? parseFloat(getComputedStyle(document.getElementById('scene-10')).getPropertyValue('--lens-x')) || pills.left + pills.width / 2 : last?.width ? last.right + last.width * 0.2 + words.offsetWidth / 2 + 8 : null);
   };
-  /* 가로로 넓은 화면의 4번, 9번, 11번은 오른손에 가까운 오른쪽 아래, Home 버튼의 왼쪽에 앉는다. 11번은 "모두 보기"와 Home 사이의 한가운데가 먼저이고, 납작한 창이라 카세트에 닿으면 Home 바로 옆까지 간다. Home이 없으면 머리글의 메뉴 버튼과 오른쪽 끝을 맞춘다. [글자 크기, 가운데 자리]를 앉아 볼 순서대로 돌려준다 */
+  /* 가로로 넓은 화면의 4번, 9번, 10번, 11번은 오른손에 가까운 오른쪽 아래, Home 버튼의 왼쪽에 앉는다. 11번은 "모두 보기"와 Home 사이의 한가운데가 먼저이고, 납작한 창이라 카세트에 닿으면 Home 바로 옆까지 간다. Home이 없으면 머리글의 메뉴 버튼과 오른쪽 끝을 맞춘다. [글자 크기, 가운데 자리]를 앉아 볼 순서대로 돌려준다 */
   const right = (scene) => {
     const up = document.querySelector(UP)?.getBoundingClientRect();
     const edge = document.querySelector(MENU)?.getBoundingClientRect().right ?? innerWidth;
@@ -104,11 +110,27 @@
     mark.classList.remove('tight');
     return [...['', 'tight'].flatMap((size) => mids.map((mid) => [size, mid])), ['tight', snug]].map(([size, mid]) => [size, `${Math.round(mid)}px`]);
   };
+  /* 자리를 차례로 앉아 보고, 아무것에도 닿지 않는 첫 자리에 앉는다 */
+  const sit = (seats, scene, wear) => seats.some(([size, mid]) => {
+    wear(size);
+    mark.style.setProperty('--mid', mid);
+    const { left, width } = words.getBoundingClientRect();
+    if (left < EDGE) mark.style.setProperty('--mid', `${Math.ceil(EDGE + width / 2)}px`);
+    return !crowded(scene, RISE);
+  });
   /* 글이나 버튼에 닿으면 작게 줄이고, 옆의 빈 곳으로 비키고, 그래도 닿으면 점을 떼고 글자만 앉고, 그래도 닿으면 나오지 않는다. 눕힌 휴대폰의 11번은 카세트가 가운데 아래까지 차서 왼쪽에, 9번은 그림자가 왼쪽으로 기울면 오른쪽 빈 곳에, 눕힌 휴대폰의 1번은 인사 왼쪽에 앉는다 */
   const seat = (scene) => {
     const pills = (scene === '10' && document.querySelector('.reel-filter')?.getBoundingClientRect()) || null;
     const wear = (size) => { mark.classList.toggle('tight', size !== ''); mark.classList.toggle('bare', size === 'bare'); };
     wear('');
+    mark.classList.remove('aside');
+    if (pills && !upright.matches && !flat.matches) {      // 넓은 화면의 10번은 오른쪽 아래가 먼저다. 막히면 아래의 옛 자리로 간다
+      mark.classList.add('aside');
+      place(scene, null);
+      if (sit(right(scene), scene, wear)) return true;
+      mark.classList.remove('aside');
+      wear('');
+    }
     place(scene, pills);
     if (pills && upright.matches) {
       const room = under(pills);
@@ -118,18 +140,12 @@
     const room = scene === '6' && !upright.matches && !flat.matches ? document.querySelector('#six-keys button').offsetWidth * GAP6 : Infinity;
     if (words.offsetWidth > room || (scene === '8' && flat.matches)) { wear('tight'); place(scene, pills); }
     const own = mark.style.getPropertyValue('--mid');
-    const near = RIGHT.includes(scene) && !flat.matches && !upright.matches ? right(scene) : [];
+    const near = scene !== '10' && RIGHT.includes(scene) && !flat.matches && !upright.matches ? right(scene) : [];
     const side = flat.matches ? FLAT[scene] : scene === '11' ? '13%' : null;
     const mids = scene === '11' && near.length ? [side] : side ? [own, side] : [own];
     const sizes = mark.classList.contains('tight') ? ['tight'] : ['', 'tight'];
     const seats = [...near, ...mids.flatMap((mid) => sizes.map((size) => [size, mid])), ...mids.map((mid) => ['bare', mid])];
-    return seats.some(([size, mid]) => {
-      wear(size);
-      mark.style.setProperty('--mid', mid);
-      const { left, width } = words.getBoundingClientRect();
-      if (left < EDGE) mark.style.setProperty('--mid', `${Math.ceil(EDGE + width / 2)}px`);
-      return !crowded(scene, RISE);
-    });
+    return sit(seats, scene, wear);
   };
   let seen = [];                         // 바로 앞에 잰 9번 글의 자리
   let looks = 0;

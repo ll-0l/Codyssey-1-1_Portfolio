@@ -11,7 +11,7 @@
   const SLID = 120;                     // 화면이 움직인 지 이만큼 안에 댄 손은 화면을 세운 것(ms)
   const TWICE = 500;                    // 유리를 걷는 누름 뒤 이만큼 안에 또 누른 것은 톡톡 누른 것이다(ms)
   const NEAR = 0.06;                    // 움직임 줄이기에서 제자리에 섰다고 보는 거리: 화면 높이의 배수
-  const OWN = 'a, button, input, select, textarea, label, summary';
+  const OWN = 'a, button, input, select, textarea, label, summary, .ui-pills';   // 거르기는 칸 사이를 눌러도 넘어가지 않는다
   /* 장면에서 만지던 물건은 버튼이어도, 할 일을 다 했으면 눌러서 넘어간다. 6번의 키캡은 화면이 켜져 있는 동안만 */
   const THING = '.touch-pad, .strap-grip, .plug, #six-flip[aria-checked="true"] ~ #six-keys button';
   const { calm } = Site;
@@ -52,7 +52,7 @@
     ...scenes.map((scene) => ({ el: scene.el, when: () => ended(scene), go: on })),
     { el: skills, when: () => page.classList.contains('skills-on') && Boolean(skills.querySelector('.met')) && !Site.pull?.going },
     { el: reel, when: () => Boolean(Site.reel?.last), go: () => Site.reel.next(), free: (event) => !Site.reel.owns(event) },
-    { el: desk, when: seated, go: down, free: ({ target }) => !target.closest('.deck3d, .tape') || Boolean(target.closest('.cast')) }
+    { el: desk, when: seated, go: down, free: ({ target }) => !target.closest('.deck3d, .tape') }
   ];
   /* 지금 눌러서 넘어갈 수 있는 장면 */
   const open = () => (page.classList.contains('riding') ? undefined : places.find(({ when }) => when()));

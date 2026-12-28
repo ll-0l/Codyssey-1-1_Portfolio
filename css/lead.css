@@ -344,12 +344,22 @@
   --lip: rgba(34, 16, 58, .9);
   --mist: transparent;
 }
-/* 11번 책상 */
+/* 11번 책상. 넓은 화면의 10번도 오른쪽 아래의 같은 책상 위에 앉는다. 낮에는 조금 그늘진 자리라 더 짙은 남색으로 */
+.onward.aside[data-at="10"],
 .onward[data-at="11"] {
   --ink: #5c1838;
   --lip: rgba(255, 222, 214, .8);
   --mist: transparent;
 }
+.onward.aside[data-at="10"] {
+  --ink: #2a1548;
+}
+/* 창이 좁아 작은 글자로 앉으면 돋보기의 그림자 안이라 밝은 글자로 */
+.onward.aside.tight[data-at="10"] {
+  --ink: #fff3e2;
+  --lip: rgba(34, 16, 58, .9);
+}
+[data-theme="dark"] .onward.aside[data-at="10"],
 [data-theme="dark"] .onward[data-at="11"] {
   --ink: #ffe3f1;
   --lip: rgba(48, 12, 54, .85);
