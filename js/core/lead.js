@@ -1,4 +1,4 @@
-/* 만지는 장면(2~8번)에서 할 동작을 짧게 알려 준다. 빛 한 알이 만지는 길을 시범으로 보이기 시작하면(js/core/finger.js) 그 물건 곁에 옅게 빛나는 글자가 떠오른다.
+/* 만지는 장면(2~8번)에서 할 동작을 짧게 알려 준다. 그 물건 곁에 옅게 빛나는 글자가 먼저 떠오르고, 이어서 빛 한 알이 만지는 길을 시범으로 보인다(때는 js/core/finger.js).
    장면마다 하는 일이 달라 글자도 장면마다 다르다. 처음 만지는 2번에서는 빛이 한 번 둥글게 번져 나와 어디를 볼지 알린다.
    들어오면 나와서 만질 때까지 떠 있다. 만진 것은 물건이 실제로 반응한 것만 친다. 마우스가 지나가거나, 빈 곳을 누르거나, 스크롤한 것은 아니다.
    살짝 스친 것으로는 물러나지 않는다. 장면이 5분의 1쯤 나아간 때부터 서서히 옅어지고, 끝내지 않고 멈추면 다시 나온다. 장면이 다 만들어지거나 저절로 만들어지기 시작하면 더 나오지 않는다.
@@ -25,6 +25,7 @@
   const READ = 2;                        // 나온 뒤 적어도 이만큼은 떠 있다(초)
   const REST = 3;                        // 만지다 멈춘 뒤 다시 나올 때까지(초)
   const SOON = 0.6;                      // 저절로 만들어지기 이만큼 전에 비킨다(초)
+  const SETTLE = 500;                    // 창 크기가 바뀐 뒤 물건이 새 자리에 앉을 때까지 기다렸다가 문구를 놓는다(ms)
   const TRY = 8;                         // 저절로 만들어지기 시작하고도 이만큼 지나도록 끝나지 않으면 다시 알려 준다(초)
   const KEYS = '#six-keys button';       // 6번은 한 번 누르면 곧 끝나므로 누른 때를 만진 때로 친다
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
@@ -84,7 +85,8 @@
   let here = null;                       // 다 들어와 멈춰 있는 장면
   let wait = 0;
   let fresh = true;                      // 2번의 빛이 아직 번져 나오지 않았나
-  let known = false;                     // 물건의 자리를 아나. 이 장면의 첫 시범이 알려 준다
+  let ready = 0;                         // 창 크기가 바뀐 뒤 물건이 새 자리에 앉을 때(ms)
+  let known = false;                     // 물건의 자리를 아나. 이 장면이 때를 세기 시작하면 안다
   let touched = false;                   // 이 장면에서 만진 적이 있나
   let quiet = 0;                         // 만지지 않은 때(초)
   let grown = 0;                         // 방문자가 만들어 놓은 만큼
@@ -114,12 +116,14 @@
     const top = clamp(thing.top - area.top + y * thing.height - h / 2, EDGE.top, area.height - EDGE.bottom - h);
     Object.entries({ left, top }).forEach(([name, value]) => { words.style[name] = `${Math.round(value)}px`; });
   };
-  const alone = () => Site.finger.ALONE[here.dataset.scene] - SOON;      // 이 장면이 저절로 만들어지기 조금 전(초)
+  /* 저절로 만들어지기까지 남은 때(초). 지났으면 음수 */
+  const left = () => Site.finger.ALONE - Site.finger.clock().idle;
+  const counted = () => Boolean(here.contains(Site.finger.clock()?.pad ?? null));
   /* 지금 떠 있어야 하나 */
   const due = () => {
     if (here.dataset.told === 'yes' || main.inert || document.hidden || hold > AWAY) return false;
     if (touched && quiet < REST) return false;
-    return quiet < alone() || quiet > alone() + TRY;
+    return left() > SOON || left() < -TRY;
   };
   const look = () => {
     clearTimeout(wait);
@@ -129,12 +133,14 @@
     if (!document.hidden) quiet += Math.min(0.5, (now - last) / 1000);
     last = now;
     const more = far(here);
-    if (more > grown + 0.002 && quiet < alone()) { quiet = 0; touched ||= more >= ENOUGH; }      // 저절로 만들어지는 것은 만진 것이 아니다
+    if (more > grown + 0.002 && known && left() > SOON) { quiet = 0; touched ||= more >= ENOUGH; }      // 저절로 만들어지는 것은 만진 것이 아니다
     grown = more;
     const spot = Site.finger.spot();
-    if (spot && !known) { known = true; quiet = 0; }      // 그림이 늦게 와 기다린 때는 세지 않는다
+    if (!known && now > ready && counted()) { known = true; quiet = 0; }      // 그림이 늦게 와 기다린 때는 세지 않는다
+    if (!known) return;
+    if (here.id === FIRST && fresh && spot && show) { fresh = false; puff(here.querySelector('.stage'), spot); }
     if (!due()) { if (here.dataset.told === 'yes' || main.inert || !show || now - show.at > READ * 1000) leave(); return; }
-    if (show || !known) return;
+    if (show) return;
     const ask = ASK[here.dataset.scene];
     const at = upright.matches ? 'tall' : 'wide';
     const stage = here.querySelector('.stage');
@@ -149,7 +155,6 @@
     words.classList.add('on');
     here.classList.add('leading');      // 저절로 다 만들어지면 이 글자가 곧바로 비킨다(css/lead.css)
     show = { el: here, words, at: now };
-    if (here.id === FIRST && fresh && spot) { fresh = false; puff(stage, spot); }
   };
   let hold = 0;
   Object.keys(ASK).map((n) => document.getElementById(`scene-${n}`)).filter(Boolean).forEach((el) => {
@@ -162,6 +167,6 @@
     });
   });
   ['pointerdown', 'click'].forEach((name) => addEventListener(name, ({ target }) => { if (here?.contains(target) && target.closest?.(KEYS)) feel(); }, { passive: true, capture: true }));
-  Site.stage.size(() => { leave(); known = false; });      // 물건의 자리가 바뀐다. 다음 시범이 새 자리를 알려 주면 다시 나온다
+  Site.stage.size(() => { leave(); known = false; ready = performance.now() + SETTLE; });
   document.addEventListener('site:restart', () => { leave(); fresh = true; start(); });
 })();

@@ -2,19 +2,23 @@
    물건도 그만큼 함께 움직였다가 돌아온다. 방문자가 만지면 바로 물러난다. 쓰는 곳은 js/core/touch.js, 자리는 css/touch.css */
 (() => {
   'use strict';
-  const FIRST = 0.35;                    // 들어온 뒤 첫 시범까지(초)
-  const LONG = 3;                        // 시범 한 번의 길이(초)
-  const AGAIN = 14;                      // 그래도 끝나지 않으면 이만큼 쉬고 다시 보인다(초). FREE보다 길어야 저절로 완성되기 바로 앞에 시범이 또 끼지 않는다
+  /* 만지는 장면(2~8번)이 모두 같이 쓰는 순서와 때(초). 안내 문구가 먼저 뜨고(js/core/lead.js), 빛이 시범을 세 번 보이고, 그래도 아무도 만지지 않으면 저절로 완성되기 시작한다.
+     만지는 동안에는 세지 않고, 손을 떼면 처음부터 다시 센다 */
+  const WORDS = 0.35;                    // 들어온 뒤 안내 문구까지
+  const LEAD = 1.5;                      // 문구를 읽고 나서 첫 시범까지
+  const LONG = 3;                        // 시범 한 번의 길이
+  const TIMES = 3;                       // 시범을 보이는 횟수
+  const REST = 4;                        // 시범과 시범 사이에 따라 해 볼 틈
+  const AFTER = 5;                       // 마지막 시범이 끝나고 저절로 완성되기 시작할 때까지
+  const FIRST = WORDS + LEAD;
+  const ALONE = FIRST + LONG * TIMES + REST * (TIMES - 1) + AFTER;      // 들어온 때부터 저절로 완성되기 시작할 때까지
+  const AGAIN = 14;                      // 저절로 완성하지 않는 동안(8번에서 다른 창에 다녀왔을 때) 그 뒤로 시범을 다시 보이는 사이
   const FADE = 0.35;                     // 나타나고 사라지는 시간(초)
   const TAIL = 0.95;                     // 지나간 길이 빛으로 남는 시간(초)
-  /* 시범이 끝난 뒤 방문자가 직접 만져 볼 수 있게 기다려 주는 때(초). 이만큼 지나도록 아무도 만지지 않을 때만 장면이 저절로 완성되기 시작한다.
-     만지는 동안에는 세지 않고, 손을 떼면 처음부터 다시 센다. 눌러 볼 것이 많은 6번과 끌어다 꽂는 8번은 조금 더 준다 */
-  const FREE = { 2: 10, 3: 10, 4: 10, 5: 10, 6: 12, 7: 10, 8: 12 };
-  const ALONE = Object.fromEntries(Object.entries(FREE).map(([n, free]) => [n, FIRST + LONG + free]));      // 들어온 때부터 세면
   const ROOM = 90;                       // 만지는 자리 밖으로 빛이 번질 여백(px)
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const chance = (a, b) => a + (b - a) * Math.random();
-  let where = null;                      // 그 빛이 지나는 물건의 자리(창의 상자). js/core/lead.js가 문구를 그 곁에 놓는다
+  let clock = null;                      // 지금 때를 세고 있는 장면: { pad: 빛이 지나는 물건의 자리, idle: 만지지 않은 때(초) }. js/core/lead.js가 문구를 그 곁에, 그 때에 맞춰 놓는다
   let now = null;                        // 지금 보이는 시범의 자리(창의 점). js/magic/main.js가 방문자의 빛을 여기로 데려온다
 
   /* 번지는 빛 한 점. 한 번만 그려 두고 크기를 바꿔 찍는다 */
@@ -109,10 +113,14 @@
     };
 
     return {
-      /* 가만히 있은 때(초)로 시범의 어디쯤인지 셈한다. 0이면 쉬는 중, 0보다 크고 1보다 작으면 문지르는 중. again: 다음 시범까지 쉬는 때(초) */
-      turn(idle, again = AGAIN) {
-        const t0 = (idle - FIRST) % (LONG + again);
-        return idle > FIRST && t0 < LONG ? t0 / LONG : 0;
+      /* 만지지 않은 때(초)로 시범의 어디쯤인지 셈한다. 0이면 쉬는 중, 0보다 크고 1보다 작으면 보이는 중. 보일 수 있는 동안 장면이 매번 부른다.
+         more: 저절로 완성될 때가 지나도 시범을 이어 보이나 */
+      turn(idle, more = false) {
+        clock = { pad, idle };
+        if (idle <= FIRST || (idle >= ALONE && !more)) return 0;
+        const shown = idle - FIRST;
+        const t0 = idle >= ALONE ? (idle - ALONE) % (LONG + AGAIN) : shown < (LONG + REST) * TIMES ? shown % (LONG + REST) : LONG;
+        return t0 < LONG ? t0 / LONG : 0;
       },
       /* 자리를 옮긴다. spot이 없으면 서서히 물러난다. down: 누르는 모습 */
       show(spot, dt, down = true) {
@@ -131,7 +139,6 @@
           const speed = last ? Math.hypot(x - last.x * size[0], y - last.y * size[1]) / dt : 0;
           if (Math.random() < dt * (5 + Math.min(16, speed * 0.03))) sparks.push({ x: x + chance(-8, 8), y: y + chance(-8, 8), go: [chance(-14, 14), chance(-26, 4)], r: chance(1.6, 5), age: 0, long: chance(0.6, 1.5) });
           const area = pad.getBoundingClientRect();
-          where = area;
           now = [area.left + x, area.top + y];
         } else now = null;
         while (trail.length > (shown ? 1 : 0) && trail[0].age > TAIL) trail.shift();
@@ -143,5 +150,5 @@
       hide() { if (shown || trail.length) clear(); }
     };
   };
-  Site.finger = Object.assign(finger, { ALONE, FREE, spot: () => now, box: () => where, streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
+  Site.finger = Object.assign(finger, { ALONE, TIMES, spot: () => now, clock: () => clock, box: () => clock?.pad.getBoundingClientRect(), streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
 })();

@@ -95,6 +95,7 @@
     let from = [0, 0];
     let idle = 0;                       // 방문자가 만지지 않은 때(초)
     return {
+      get idle() { return idle; },
       /* 그림이 바뀌면 자리를 다시 잡는다. size: 그림의 크기, ring: 고리의 가운데와 안팎 반지름(그림 px) */
       seat(form, [W, H], [cx, cy, , outer]) {
         from = FROM[form].map((value) => value * outer);

@@ -86,22 +86,26 @@
   inset: -40px -58px;
   background: radial-gradient(closest-side, var(--bloom), var(--bloom) 20%, var(--edge) 58%, transparent);
 }
-/* 5번: 구름에 드리운 손 그림자의 보라 */
+/* 5번: 낮에는 밝은 구름 위라 손 그림자의 짙은 보라로 쓰고 둘레에 햇빛을 두른다. 밤에는 밝은 글자 뒤에 그늘을 깐다 */
 #scene-5 .lead-words {
-  --core: #fbf6ff;
-  --ray: #fff;
-  --rim: rgba(232, 214, 255, .9);
-  --glow: rgba(200, 180, 250, .6);
-  --air: rgba(178, 158, 232, .4);
-  --bloom: rgba(112, 102, 146, .54);
-  --edge: rgba(126, 116, 158, .3);
+  --core: #2a2060;
+  --ray: #6d4cc4;
+  --rim: rgba(255, 252, 244, .95);
+  --glow: rgba(255, 244, 222, .85);
+  --air: rgba(255, 226, 170, .6);
+  --bloom: rgba(255, 249, 236, .72);
+  --edge: rgba(255, 248, 232, .4);
+  --show: 1;
+  font-weight: 800;
 }
 [data-theme="dark"] #scene-5 .lead-words {
-  --rim: rgba(226, 200, 255, .9);
-  --glow: rgba(186, 154, 240, .6);
-  --air: rgba(158, 122, 216, .4);
-  --bloom: rgba(70, 46, 88, .56);
-  --edge: rgba(84, 56, 94, .3);
+  --core: #fffaf0;
+  --ray: #fff;
+  --rim: rgba(44, 22, 70, .95);
+  --glow: rgba(52, 28, 78, .8);
+  --air: rgba(196, 160, 255, .35);
+  --bloom: rgba(50, 28, 74, .7);
+  --edge: rgba(64, 38, 84, .38);
 }
 /* 6번: 분홍 키보드 판과 화면 불빛 */
 #scene-6 .lead-words {
@@ -134,7 +138,7 @@
   --bloom: rgba(255, 160, 64, .2);
 }
 .lead-words.on {
-  opacity: .84;
+  opacity: var(--show, .84);
   transition: opacity 1.1s;
 }
 .lead-words.on span::before {
@@ -299,7 +303,8 @@
 [data-theme="dark"] .onward[data-at="8"] {
   --mist: rgba(26, 20, 68, .84) 12%;
 }
-/* 가로로 넓은 화면의 2번과 7번은 물레의 짙은 판과 물 위에 놓여, 글자를 밝게 하고 뒤에 그 그늘을 깐다. 4번과 9번은 오른쪽 아래가 막혔을 때만 여기 적은 컵 옆과 왼쪽 빈 종이에 앉는다(오른쪽 아래와 6번의 키보드 옆은 js/core/onward.js가 놓는다) */
+/* 넓은 화면에서는 모든 장면이 오른쪽 아래의 Home 왼쪽에 크게 앉는다(.aside). 자리는 js/core/onward.js가 놓는다.
+   그 자리가 모두 막혔을 때만 4번과 9번은 아래에 적은 컵 옆과 왼쪽 빈 종이에 앉고, 2번과 7번은 물레의 짙은 판과 물 위라 글자를 밝게 하고 그 그늘을 깐다 */
 @media (min-aspect-ratio: 1/1) {
   .onward[data-at="4"] {
     --mid: 42%;
@@ -307,8 +312,8 @@
   .onward[data-at="9"] {
     --mid: 14%;
   }
-  .onward[data-at="2"],
-  .onward[data-at="7"] {
+  .onward:not(.aside)[data-at="2"],
+  .onward:not(.aside)[data-at="7"] {
     --ink: #fff3ea;
     --lip: rgba(56, 22, 60, .9);
     --mist: rgba(72, 34, 74, .66);
@@ -379,6 +384,27 @@
     --lip: rgba(255, 226, 194, .85);
     --mist: rgba(224, 182, 154, .7);
   }
+}
+/* 넓은 화면의 큰 글자. 막힌 장면에서도 이보다 작아지지 않게 두 크기만 둔다 */
+.onward.aside {
+  padding: 10px 30px 6px;
+  font-size: 24px;
+  line-height: 30px;
+}
+.onward.aside b {
+  width: 7px;
+  height: 7px;
+  margin-bottom: 5px;
+}
+.onward.aside.tight {
+  bottom: var(--low);
+  font-size: 20px;
+  line-height: 25px;
+}
+.onward.aside.tight b {
+  width: 5px;
+  height: 5px;
+  margin-bottom: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
   .onward.on,

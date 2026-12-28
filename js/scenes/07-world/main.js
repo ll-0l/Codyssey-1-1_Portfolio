@@ -16,6 +16,8 @@
   const ENOUGH = 0.7;                       // 손으로 이만큼 키우면 나머지는 물레가 마저 돌려 완성한다
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
   const LAP = { in: 0.6, out: 1.6 };        // 가로 그림에서 그릇 둘레를 크게 돌리는 손: 시범의 빛이 도는 길의 몇 배 안쪽부터 몇 배 바깥까지
+  const HOVER = 0.5;                        // 누르지 않고 마우스만 지나간 것은 절반만 친다. 다른 데로 가던 마우스가 세계를 다 키워 버리지 않게
+  const AGAIN = 3;                          // 돌리다 멈춘 뒤 때를 다시 세기까지(초). js/core/lead.js의 문구가 이때 다시 나온다
   const MEANT = 1.1;                        // 누르지 않은 마우스는 이만큼(바퀴 수) 이어서 문질러야 만진 것으로 본다. 그냥 지나가는 마우스에는 물레만 조금 돈다
   const SIDE = 40;                          // 막 들어왔을 때 댄 손가락이 물레를 돌리는 것으로 보일 만큼 옆으로 움직인 길이(px)
   const LONG = 700;                         // 또는 이만큼 대고 있으면(ms)
@@ -51,6 +53,7 @@
 
   const night = () => page.dataset.theme === 'dark';
   const side = () => (night() ? 'N' : 'D');
+  const sun = () => (night() ? 1 : 0);
 
   const here = () => now.in === 1 && now.out === 0;
   /* 막 들어와 화면이 붙잡혀 있는 동안 댄 손가락은 앞 장면에서 이어 쓸던 중일 수 있다. 옆으로도 움직이거나 오래 대고 있어야 물레를 만진 것으로 본다 */
@@ -87,7 +90,7 @@
     const enough = state === 'grow' && here() && Math.max(wheel.grown, growth.whole) >= ENOUGH;      // 이만큼 자랐으면 손을 대고 있든 떼든 나머지는 물레가 마저 돌려 완성한다
     const want = now.out > 0 || alone || enough ? 1 : t * t * (3 - 2 * t);
     if (state === 'spin' && want > 0) { state = 'grow'; pause = 0; }
-    if (state === 'grow' && here() && !at.down && pause > Site.finger.ALONE[7] && !alone) alone = waited = true;      // 조금 돌리다 멈춘 사람에게도 나머지를 마저 보인다
+    if (state === 'grow' && here() && !at.down && pause - AGAIN > Site.finger.ALONE && !alone) alone = waited = true;      // 조금 돌리다 멈춘 사람에게도 나머지를 마저 보인다
     const growing = state === 'grow';
     wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : hurry ? 2.8 : enough ? 1.4 : alone ? 0.95 : 1.4, growing });
     stage.spun = wheel.spun;
@@ -126,7 +129,7 @@
       const [x, y] = foot(u, v);
       const r = kind === 'p' ? 0.15 : 0.07;
       state = 'grow';
-      growth.touch(x * growth.w, y * growth.h, r * growth.w, dt * 5.5 * (at.moved > 0 ? 1 : 0.35));
+      growth.touch(x * growth.w, y * growth.h, r * growth.w, dt * 5.5 * (at.down ? (at.moved > 0 ? 1 : 0.35) : at.moved > 0 ? HOVER : 0));
       at.moved = Math.max(0, at.moved - dt * 6);
     }
     if (wet && at.moved > 0) {
@@ -143,7 +146,7 @@
       /* 빛이 물레를 돌려 보이는 동안 그릇의 입술도 조금 피어났다 가라앉는다 */
       const t = light.turn(idle);
       swell = near(swell, here() && t > 0.25 && stage.loaded[side()] ? 0.32 : 0, dt * (t > 0.25 ? 2.4 : 1.6));
-      alone = waited = idle > Site.finger.ALONE[7] && !t;                                    // 시범 도중에 자라기 시작하면 시범이 완성한 것처럼 보인다
+      alone = waited = idle >= Site.finger.ALONE;
     } else {
       const left = Math.ceil(stage.turn * scene.turns) / scene.turns - stage.turn;
       stage.turn += Math.min(left, dt * 0.1);
@@ -171,7 +174,7 @@
       stage.glow = Math.min(1, stage.glow + dt / 2.2);
     }
     /* 해가 지고 뜨는 데 2초. 반대쪽 그림을 다 받은 뒤에 넘어간다 */
-    const to = night() ? 1 : 0;
+    const to = sun();
     if (stage.dark !== to && stage.loaded[side()]) stage.dark = to ? Math.min(1, stage.dark + dt / 2) : Math.max(0, stage.dark - dt / 2);
     const off = night() ? 'D' : 'N';
     if (stage.dark === to && stage.loaded[side()] && stage.loaded[off]) stage.free(off);
@@ -179,12 +182,13 @@
 
   /* 글자 없는 시범: 빛이 물레 판을 돌려 보이고, 판도 그만큼 돈다. 만지기 시작하면 물러난다. 저절로 자랄 때는 빛이 함께 돌린다 */
   const lead = (dt) => {
-    pause += dt;
+    pause = at.down ? 0 : pause + dt;
     if (pause > 0.5) rubbed = Math.max(0, rubbed - dt);
     const before = ghost;
-    const t = state === 'spin' && here() ? light.turn(idle) : 0;
+    const more = state === 'grow' && !alone && !at.down && growth.whole < ENOUGH;      // 돌리다 멈춘 사람에게도 처음부터 다시 보인다. 이때는 길만 보이고 물레는 돌리지 않는다
+    const t = here() && (state === 'spin' || more) ? light.turn(state === 'spin' ? idle : pause - AGAIN) : 0;
     ghost = t ? demo.path(t, scene) : state === 'grow' && alone && here() && !at.down ? demo.round(stage.time, scene) : null;
-    if (t && before) turn(before, ghost, true);
+    if (t && before && state === 'spin') turn(before, ghost, true);
     light.show(ghost && demo.spot(ghost, box), dt);
   };
 
@@ -210,11 +214,19 @@
     stage.look = [near(stage.look[0], tilt[0], dt * 3), near(stage.look[1], tilt[1], dt * 3)];
     growth.step(dt * clamp(wheel.speed * 1.5, 0.1, 1.6) * (state === 'grow' ? wheel.driven : 1), at.on);      // 손이 멈추면 번지던 것도 멈춘다
     ripple.step(dt);
-    if (!skip() && stage.draw()) el.classList.add('live');
+    if (!el.classList.contains('live')) fresh();
+    else if (!skip()) stage.draw();
     frame = seen() ? requestAnimationFrame(tick) : 0;
+  };
+  /* 쉬는 사이에 낮밤이 바뀌었으면 화면에 나오기 전에 그 모습으로 다시 그려 둔다. 해가 지고 뜨는 것은 보고 있을 때만 */
+  const fresh = () => {
+    if ((frame && el.classList.contains('live')) || !live) return;
+    if (stage.dark !== sun() && stage.loaded[side()]) stage.dark = sun();
+    if (stage.dark === sun() && stage.draw()) el.classList.add('live');
   };
   const wake = () => {
     if (frame || !seen()) return;
+    fresh();
     last = performance.now();
     frame = requestAnimationFrame(tick);
   };
@@ -282,7 +294,7 @@
     growth.resize(want === 'p' ? 90 : 160, scene);
     [hand[0], hand[1]] = [scene.clay[0], scene.clay[1] - scene.clay[3] * 0.7];
     hand[2] = want === 'p' ? 0.04 : 0.087;
-    stage.dark = night() ? 1 : 0;
+    stage.dark = sun();
     if (done) finish(); else reset();
     if (!done && part) {
       state = 'grow';
@@ -323,7 +335,14 @@
     }, () => { away = false; show(); });
     document.addEventListener('site:theme', () => {
       if (away) return;
-      if (!stage.loaded[side()]) stage.load(scene, side()).catch((error) => console.warn(error));
+      if (!stage.loaded[side()]) {
+        if (!frame) el.classList.remove('live');      // 쉬는 동안 바뀌었으면 새 그림을 다 받을 때까지 정지 그림을 보인다
+        stage.load(scene, side()).then(fresh).catch((error) => {
+          console.warn(error);
+          if (el.classList.contains('live')) return;
+          live = false; kind = ''; delete el.dataset.told;      // 끝내 못 받으면 정지 그림과 문장을 보인다. 다음에 다시 열 때 새로 받는다
+        });
+      }
       wake();
     });
   });
@@ -358,7 +377,8 @@
     if (state === 'spin' && !shown && meant() && stage.loaded[side()]) state = 'grow';
     const way = over ? plain * Math.sign(b[0] - a[0]) * (Math.abs(b[0] - a[0]) * scene.ratio > Math.abs(b[1] - a[1]) * 0.3) : lap ? round(...b) - round(...a) : angle(...b) - angle(...a);
     const turns = over ? way : spin(way);
-    wheel.push(Math.abs(turns) > plain * 0.3 ? turns : 0, plain * 0.6);
+    const much = shown || at.down ? 1 : HOVER;
+    wheel.push(Math.abs(turns) > plain * 0.3 ? turns * much : 0, plain * 0.6 * much);
   };
   const spin = (way) => way - Math.round(way);
   const point = (event) => {

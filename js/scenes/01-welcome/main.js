@@ -294,6 +294,15 @@
     const radius = r / w / zoom * wide;
     return { x: view.offsetLeft + (x - cx) / zoom / w * wide, y: view.offsetTop + (y - cy) / zoom / h * view.offsetHeight, rx: radius, ry: radius, tilt: 0 };
   });
+  /* 남은 유리 조각이 화면의 어디에 있는지. "Scroll or Click"(js/core/onward.js)이 비켜 앉는 데 쓴다 */
+  Object.defineProperty(Site.welcome, 'bits', { get: () => {
+    if (!shards || !camera) return [];
+    const { size: [w, h] } = SCENES[key];
+    const [cx, cy, zoom] = camera.view;
+    const at = view.getBoundingClientRect();
+    const [kx, ky] = [at.width / w / zoom, at.height / h / zoom];
+    return shards.stay.map(([x, y, hw, hh]) => new DOMRect(at.left + (x - hw - cx) * kx, at.top + (y - hh - cy) * ky, hw * 2 * kx, hh * 2 * ky));
+  } });
   Object.defineProperty(Site.welcome, 'read', { get: () => Boolean(met) && !opening && !Site.boot?.now && performance.now() - met > READ });
   start();
 })();

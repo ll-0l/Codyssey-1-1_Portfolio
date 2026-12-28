@@ -166,6 +166,8 @@
       if (!mine[when]) mine[when] = await Promise.all(['paper', 'rings'].map(x => picture(`images/09-skills/${k}${mark}-${x}.webp`)));
       if (mine !== sets) return; if (!ready) { dusk = goal; ready = true; }
     }
+    /* 쉬는 사이에 낮밤이 바뀌었으면 서서히 바꾸지 않고 바로 맞춘다. 바뀐 것이 있으면 true */
+    function settle() { if (!ready || dusk === goal || !sets[goal ? 'night' : 'day']) return false; dusk = goal; return true; }
     function resize(box, w, h) { b = box; W = w; H = h; const d = Math.min(devicePixelRatio || 1, sharp); cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     /* 느린 기기에서는 그림을 조금 작게 그려 움직임을 부드럽게 지킨다 */
     function pace(now) { if (then && now - then < .25) { slow += (now - then - slow) * .05; if (++seen > 60 && slow > .026 && sharp > 1) { sharp = Math.max(1, sharp - .35); seen = 0; slow = .016; resize(b, W, H); } } then = now; }
@@ -189,7 +191,7 @@
       const z = s.word.size, px = b.k * d; spot = lay(s, e.x, e.y); g.uniform4f(u.word, (spot[0] + spot[2]) / 2, spot[1] + .6 * z, wide ? z : 0, clamp(dx / dy, -1, 1) * .3); g.uniform3f(u.wordT, wide * z / 2, tall * z / 2, Math.max(0, Math.log2(128 / (z * px)))); g.uniform1f(u.lod, Math.max(0, Math.log2(CN / (2.8 * s.shadow.r * px))));
       g.uniform1f(u.night, dusk); g.bindVertexArray(quad); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     }
-    return { init, load, resize, draw, lay, get ready() { return ready; }, get word() { return wide ? spot : null; } };
+    return { init, load, settle, resize, draw, lay, get ready() { return ready; }, get right() { return ready && Boolean(sets[goal ? 'night' : 'day']); }, get word() { return wide ? spot : null; } };
   })();
 
   Object.assign(Site.nine, { Light });

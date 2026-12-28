@@ -143,7 +143,7 @@
   const step = () => form.pitch * form.r / PER * place().s;   // 필름 한 칸이 화면에서 차지하는 길이
   const draw = (part = 1, bare = false) => {  // part: 선명함(1이면 화면의 점 그대로), bare: 필름에 비친 이름 없이
     const dark = isDark(), time = night > .5 ? 'night' : 'day';
-    if (!gl || !artReady || !tex[`${form.key}-u`] || !(has('day') || has('night'))) return;
+    if (!gl || !artReady || !tex[`${form.key}-u`] || !(has('day') || has('night')) || !(fits() || root.classList.contains('ready'))) return;
     const ratio = Math.min(devicePixelRatio || 1, 3, Math.sqrt(6.2e6 / (stage.clientWidth * stage.clientHeight))) * part, w = Math.round(stage.clientWidth * ratio), h = Math.round(stage.clientHeight * ratio);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h); const p = place(), day = has('day') ? 'day' : 'night', eve = has('night') ? 'night' : 'day';
@@ -157,7 +157,7 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3); root.classList.add('ready');
   };
 
-  Site.reel.shoot = (bare) => { bend = 0; draw(1, bare); return canvas; };   // 옆 장면으로 넘어가는 전환이 지금 렌즈에 보이는 작품을 찍어 쓴다. 이름 없이(bare) 찍었으면 바로 한 번 더 찍어 되돌릴 것
+  Site.reel.shoot = (bare) => { bend = 0; fresh(); draw(1, bare); return canvas; };   // 옆 장면으로 넘어가는 전환이 지금 렌즈에 보이는 작품을 찍어 쓴다. 이름 없이(bare) 찍었으면 바로 한 번 더 찍어 되돌릴 것
 
   /* ---------- 필름의 순서 ---------- */
   const at_ = (k) => form === TALL ? now[mod(k, now.length)] : (k >= cut ? now[mod(k - cut, now.length)] : old[mod(k, old.length)]);
@@ -385,7 +385,12 @@
   /* ---------- 움직임 ---------- */
   let turning = false;
   const pace = { part: 1, gap: 16, count: 0, soft: false, at: 0 };   // 느린 기기에서는 필름이 흐르는 동안만 덜 촘촘히 그리고, 멈추면 다시 또렷하게 그린다
-  const wake = () => { if (turning || !gl) return; turning = true; last = performance.now(); requestAnimationFrame(frame); };
+  /* 쉬는 사이에 낮밤이 바뀌었으면 화면에 나오기 전에 그 모습으로 다시 그려 둔다. 서서히 바뀌는 것은 보고 있을 때만.
+     새 그림을 받는 동안에는 캔버스를 감춰(ready를 떼고) 바뀌기 전 모습이 비치지 않게 한다 */
+  const watched = () => turning && root.classList.contains('ready');
+  const fits = () => has(isDark() ? 'night' : 'day');
+  const fresh = () => { const goal = isDark() ? 1 : 0; if (watched() || night === goal) return; if (!fits()) { root.classList.remove('ready'); return; } night = goal; draw(); };
+  const wake = () => { if (turning || !gl) return; fresh(); turning = true; last = performance.now(); requestAnimationFrame(frame); };
   const frame = (time) => {
     turning = visible && !document.hidden;   // 화면에 없을 때는 고리를 멈춘다. 다시 보이면 wake가 돌린다
     if (!turning) return;
@@ -438,7 +443,7 @@
   const fetchPlates = async () => {
     if (!awake) return;                    // 가까이 가기 전에는 그림을 받지 않는다
     const key = form.key;
-    try { await Promise.all([need(key, 'uv'), need(key, isDark() ? 'night' : 'day')]); if (night === 0 && isDark() && !has('day')) night = 1; dirty = true; } catch { root.classList.add('plain'); }
+    try { await Promise.all([need(key, 'uv'), need(key, isDark() ? 'night' : 'day')]); if (night === 0 && isDark() && !has('day')) night = 1; fresh(); dirty = true; } catch { root.classList.add('plain'); }
   };
 
   /* ---------- 손과 마우스 ---------- */
@@ -521,7 +526,7 @@
       now = old = works.map((w, i) => i); build();
       form = upright() ? TALL : WIDE; night = isDark() ? 1 : 0;
       new ResizeObserver(measure).observe(stage); Site.stage.size(measure, seat); addEventListener('scroll', follow, { passive: true });   // 창 크기가 바뀌면 길이를 먼저 고치고, 보던 작품의 자리는 js/core/stage.js가 지킨다
-      new MutationObserver(() => { fetchPlates(); if (artReady) needNotes().then(() => { dirty = true; }); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      new MutationObserver(() => { fresh(); fetchPlates(); if (artReady) needNotes().then(() => { dirty = true; }); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       new IntersectionObserver((seen) => { visible = seen.at(-1).isIntersecting; dirty = true; if (visible) wake(); }).observe(stage);
       document.addEventListener('visibilitychange', () => { if (visible) wake(); });
       canvas.addEventListener('webglcontextlost', () => root.classList.add('plain'));

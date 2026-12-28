@@ -53,6 +53,9 @@
       return {
         data, count: items.length, shapes: new Float32Array(items.flatMap((s) => s.home)),
         get open() { return open; },
+        get stay() {                                 // 이름이 드러난 뒤 가장자리에 남은 조각의 상자. 그림의 테두리에는 빈 곳이 있어 유리가 보이는 만큼(.7)만 센다 [가운데 x, 가운데 y, 너비의 절반, 높이의 절반]
+          return open ? items.filter((s) => s.rest).map((s) => { const c = Math.abs(Math.cos(s.r)), n = Math.abs(Math.sin(s.r)); return [s.x, s.y, Math.max(s.w * c, s.h * n) * s.f * .7, Math.max(s.w * n, s.h * c) * s.f * .7]; }) : [];
+        },
         avoid(spot, text) {                          // 창 크기가 바뀔 때마다 다시 잰다
           [shy, line] = [spot, text];
           if (open) for (const s of items) if (s.rest) { [s.ox, s.oy] = clear(s, ...s.rest); [s.x, s.y] = clear(s, s.x, s.y); }

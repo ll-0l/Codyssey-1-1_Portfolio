@@ -24,7 +24,7 @@
     rings.forEach((r, i) => pen.drawImage(glass, i * cell, 0, cell, cell, b.x + r[6] * b.k, top + r[7] * b.k, r[8] * b.k, r[8] * b.k));
   };
   /* 받다가 끊기면 조금 뒤에 다시 받는다 */
-  const fetchLight = (times = 3) => Light.load(key, Theme.dark).catch(error => { if (times) setTimeout(fetchLight, 1500, times - 1); else console.warn(error.message); });
+  const fetchLight = (times = 3) => Light.load(key, Theme.dark).then(() => fresh()).catch(error => { if (times) setTimeout(fetchLight, 1500, times - 1); else console.warn(error.message); });
   /* 역량 글은 화면이 다 내려간 자리를 기준으로 놓는다 */
   const settle = () => Skills.place(scene, { ...b, y: top - scene.pan * b.k }, W, H);
   const at = e => [(e.clientX - b.x) / b.k, (e.clientY - top) / b.k];
@@ -32,15 +32,17 @@
   function tick(n) {
     if (!active || covered) { looping = false; return; }   // 화면에 없을 때는 쉰다
     const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = end = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
-    if (gl) { Light.draw(scene, e, n / 1000); if (Light.ready && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
+    if (gl) { if (!shown) Light.settle(); Light.draw(scene, e, n / 1000); if (Light.right && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
     Skills.follow(e, scene, b); if (coming) meet(false); else if (e.grow > .5) meet(true);
     if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }
     const r = scene.shadow.r * 2.3 * b.k; Object.assign(bar.style, { left: `${b.x + e.x * b.k}px`, top: `${b.y + e.y * b.k}px`, width: `${r}px`, height: `${r}px` });
     requestAnimationFrame(tick);
   }
-  const wake = () => { if (active && !covered && !looping) { looping = true; last = performance.now(); requestAnimationFrame(tick); } };
+  /* 쉬는 동안 낮밤이 바뀌었으면 화면에 나오기 전에 그 모습으로 다시 그려 둔다. 서서히 바뀌는 것은 보고 있을 때만 */
+  const fresh = () => { if (gl && !looping && Light.settle() && shown && end) Light.draw(scene, end, performance.now() / 1000); };
+  const wake = () => { if (active && !covered && !looping) { fresh(); looping = true; last = performance.now(); requestAnimationFrame(tick); } };
   /* 10번으로 넘어가는 이음(pull.js)이 쓰는 것: 지금 종이의 자리, 지금 모습을 그린 캔버스(빛이 없으면 null), 덮인 동안 쉬기 */
-  Object.assign(Site.nine, { seat: () => [b.x, b.y, b.w, b.h], shoot: () => { if (!shown || !end) return null; Light.draw(scene, end, performance.now() / 1000); return $('paper'); }, rest: on => { covered = on; wake(); },
+  Object.assign(Site.nine, { seat: () => [b.x, b.y, b.w, b.h], shoot: () => { if (!shown || !end) return null; fresh(); Light.draw(scene, end, performance.now() / 1000); return $('paper'); }, rest: on => { covered = on; wake(); },
     /* 그림자로 비친 "Ryeong's Skills"가 화면에서 차지하는 상자. 미끄러지는 중이면 설 자리까지 함께 넣는다. 캔버스에 그린 글자라 다른 코드가 잴 수 없다(js/core/onward.js가 비켜 앉는다) */
     label: () => {
       if (!shown || !Light.word) return null;
@@ -67,7 +69,11 @@
   stage.addEventListener('click', e => { const ok = tap && e.timeStamp - tap.time < LONG; tap = null; if (!ok || coming) return; if (met) leave(); else Shade.go(1); });
   bar.addEventListener('keydown', e => { if (e.key === 'Enter') leave(); });
   bar.addEventListener('input', () => Shade.go(Math.max(1, +bar.value)));
-  document.addEventListener('site:theme', () => { if (gl) fetchLight(); still().catch(() => {}); });
+  document.addEventListener('site:theme', () => {
+    if (gl) fetchLight();
+    if (!looping && shown && !Light.right) { shown = false; stage.classList.remove('ready'); }   // 쉬는 동안 바뀌었고 새 그림을 아직 받는 중이면, 다 받을 때까지 아래 캔버스의 그림을 보인다
+    still().catch(() => {});
+  });
   let wait; Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(layout, 100); });
   document.fonts.ready.then(settle); document.fonts.addEventListener('loadingdone', settle);
   layout();

@@ -70,6 +70,7 @@
   /* ---------- 메뉴, 이름표, 반달로 옮긴 뒤의 뒤로 가기와 앞으로 가기 ----------
      브라우저에 맡기면 # 자리(12번은 제자리보다 한 화면 위)로 먼저 가고, 천천히 스크롤하며 지나는 10번에 붙잡힌다.
      그래서 기록마다 번호(step)와 떠난 자리(place)를 적어 두고 바로 그 자리에 세운다 */
+  const save = () => Site.keep.write(KEY, JSON.stringify(left ?? read()), 'sessionStorage');
   const trail = new Map();              // 번호 → 떠난 자리. 새로고침하면 비지만, 링크로 떠난 자리는 기록에도 남아 있다
   const mark = (more) => history.replaceState({ step: now, ...more }, '');
   let now = history.state?.step ?? 0;
@@ -81,6 +82,7 @@
     mark({ place: from });
     now += 1;
     history.pushState({ step: now }, '', hash);
+    save();
   };
   addEventListener('popstate', ({ state }) => {
     trail.set(now, read());
@@ -96,7 +98,10 @@
   Site.place = { read, step };
 
   /* ---------- 새로고침과 다른 페이지에서 뒤로 가기 ---------- */
-  addEventListener('pagehide', () => { Site.keep.write(KEY, JSON.stringify(left ?? read()), 'sessionStorage'); });
+  addEventListener('pagehide', save);
+  /* 브라우저가 메모리를 아끼려고 페이지를 껐다가 저절로 다시 열 때는(사파리에서 잦다) pagehide가 오지 않는다. 스크롤이 멈출 때마다 적어 둔다 */
+  let still = 0;
+  addEventListener('scroll', () => { clearTimeout(still); still = setTimeout(save, 400); }, { passive: true });
   const saved = () => {
     try { return JSON.parse(Site.keep.read(KEY, 'sessionStorage')); } catch { return null; }
   };
