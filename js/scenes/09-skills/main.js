@@ -30,7 +30,7 @@
   const at = e => [(e.clientX - b.x) / b.k, (e.clientY - top) / b.k];
   let active = false, looping = false, coming = false, covered = false, end = null;   // covered: 10번으로 넘어가는 그림(pull.js)이 화면을 다 덮었다
   function tick(n) {
-    if (!active || covered) { looping = false; return; }   // 화면에 없을 때는 쉰다
+    if (!active || covered) { looping = false; if (shown && !Light.right) swap(); return; }   // 화면에 없을 때는 쉰다
     const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = end = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
     if (gl) { if (!shown) Light.settle(); Light.draw(scene, e, n / 1000); if (Light.right && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
     Skills.follow(e, scene, b); if (coming) meet(false); else if (e.grow > .5) meet(true);
@@ -40,6 +40,8 @@
   }
   /* 쉬는 동안 낮밤이 바뀌었으면 화면에 나오기 전에 그 모습으로 다시 그려 둔다. 서서히 바뀌는 것은 보고 있을 때만 */
   const fresh = () => { if (gl && !looping && Light.settle() && shown && end) Light.draw(scene, end, performance.now() / 1000); };
+  /* 낮밤이 바뀌었는데 쉬는 동안(바뀌자마자 쉬러 갈 때도) 새 그림을 아직 받는 중이면, 다 받을 때까지 아래 캔버스의 그림을 보인다 */
+  const swap = () => { if (!looping && shown && !Light.right) { shown = false; stage.classList.remove('ready'); } still().catch(() => {}); };
   const wake = () => { if (active && !covered && !looping) { fresh(); looping = true; last = performance.now(); requestAnimationFrame(tick); } };
   /* 10번으로 넘어가는 이음(pull.js)이 쓰는 것: 지금 종이의 자리, 지금 모습을 그린 캔버스(빛이 없으면 null), 덮인 동안 쉬기 */
   Object.assign(Site.nine, { seat: () => [b.x, b.y, b.w, b.h], shoot: () => { if (!shown || !end) return null; fresh(); Light.draw(scene, end, performance.now() / 1000); return $('paper'); }, rest: on => { covered = on; wake(); },
@@ -71,8 +73,7 @@
   bar.addEventListener('input', () => Shade.go(Math.max(1, +bar.value)));
   document.addEventListener('site:theme', () => {
     if (gl) fetchLight();
-    if (!looping && shown && !Light.right) { shown = false; stage.classList.remove('ready'); }   // 쉬는 동안 바뀌었고 새 그림을 아직 받는 중이면, 다 받을 때까지 아래 캔버스의 그림을 보인다
-    still().catch(() => {});
+    swap();
   });
   let wait; Site.stage.size(() => { clearTimeout(wait); wait = setTimeout(layout, 100); });
   document.fonts.ready.then(settle); document.fonts.addEventListener('loadingdone', settle);

@@ -14,6 +14,8 @@
   const REST = 250;                     // 스크롤이 이만큼 조용하면 다 멎은 것
   const FRAMES = 4;                     // 화면이 버벅이는 동안을 조용한 것으로 잘못 보지 않게, 그동안 적어도 이만큼은 그려져야 한다
   const FRAME = 34;                     // 화면이 한 번 그려지는 데 걸리는 긴 쪽의 시간
+  const SPILL = 400;                    // 버튼을 누른 뒤 이만큼은 같은 쪽 휠을 남은 미끄러짐으로 친다(ms)
+  const GAP = 600;                      // 버벅여도 미끄러짐이 이보다 오래 쉬지는 않는다(ms)
   const TURN = 40;                      // 거꾸로 이만큼은 가야 돌아선 것(px)
   const DOWN = ['ArrowDown', 'PageDown', ' '];
   const UP = ['ArrowUp', 'PageUp'];
@@ -31,6 +33,7 @@
   let sizes = [];                       // 요즘 휠의 [때, 크기]. 남은 미끄러짐은 줄기만 하고, 새 손짓은 다시 커진다
   let newest = false;
   let spill = false;
+  let before = { time: -1e4, push: 0 }; // 바로 앞의 휠
   let pressed = 0;                      // 버튼이나 링크를 누른 때. 0이면 그 앞의 미끄러짐은 끝났다
   const still = () => { spill = false; pressed = 0; };
   let heading = 1;
@@ -70,12 +73,15 @@
     return now - stuck > 300 && performance.now() - drawn < FRAME * 2 && sizes.length > 2 && sizes.slice(-2).every(grows);
   };
 
+  /* 버벅이는 기기에서는 미끄러짐도 띄엄띄엄 와서 새 손짓처럼 보인다. 누른 바로 뒤이거나 앞의 것보다 줄어들며 같은 쪽으로 오면 남은 미끄러짐으로 친다 */
+  const trails = ({ timeStamp: now, deltaY }) => Math.sign(deltaY) === Math.sign(before.push) && now - before.time < GAP && (now - pressed < SPILL || Math.abs(deltaY) < Math.abs(before.push));
   addEventListener('wheel', (event) => {
     if (event.ctrlKey || !event.deltaY) return;
     touched = false;
     newest = weigh(event);
-    spill = pressed > 0 && (event.timeStamp <= pressed || !newest);    // 화면이 버벅이면 먼저 굴린 휠이 누른 것보다 늦게 오기도 한다
+    spill = pressed > 0 && (event.timeStamp <= pressed || !newest || trails(event));    // 화면이 버벅이면 먼저 굴린 휠이 누른 것보다 늦게 오기도 한다
     if (!spill) still();
+    before = { time: event.timeStamp, push: event.deltaY };
     push();
   }, { passive: true, capture: true });
   addEventListener('touchstart', () => { finger = touched = true; still(); }, { passive: true, capture: true });
