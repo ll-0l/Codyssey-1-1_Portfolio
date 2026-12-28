@@ -59,8 +59,8 @@
       if (x === 1) arrive();
       return Boolean(trip || stay);
     };
-    /* 갈 자리를 받는다. 이 구간의 일이 아니면 false */
-    const ride = (to) => {
+    /* 갈 자리를 받는다. 이 구간의 일이 아니면 false. skip: 처음부터 지나간 것으로 칠 시간(0~1) */
+    const ride = (to, skip = 0) => {
       const [start, end] = span();
       const inside = (y) => y > start - NEAR && y < end + NEAR;
       if (!inside(to) || !inside(scrollY)) return false;
@@ -70,7 +70,8 @@
       stay = null;
       if (touched && innerWidth === page.clientWidth) page.classList.add('halt');     // 손을 뗀 뒤의 미끄러짐을 끊는다(js/core/pause.js와 같다)
       page.classList.add('riding');     // 스크롤이 멈추는 자리(pause.js, reel.js)가 붙잡지 않게
-      trip = { from: scrollY, to, start: performance.now(), time: Math.max(LEAST, time * far / (end - start)), line: [start, end] };
+      const long = Math.max(LEAST, time * far / (end - start));
+      trip = { from: scrollY, to, start: performance.now() - long * skip, time: long, line: [start, end] };
       return true;
     };
     ['touchstart', 'pointerdown'].forEach((event) => addEventListener(event, stop, { passive: true }));

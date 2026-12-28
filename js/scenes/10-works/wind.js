@@ -73,8 +73,8 @@
   const ask = () => { frame ||= requestAnimationFrame(step); };
 
   /* 한 번 넘기면 끝까지. 돋보기(reel.js)가 갈 자리를 알려 준다. 이 구간의 일이 아니면 false */
-  const ride = (to) => {
-    if (!on() || !rider.ride(to)) return false;
+  const ride = (to, skip) => {
+    if (!on() || !rider.ride(to, skip)) return false;
     ask();
     return true;
   };
