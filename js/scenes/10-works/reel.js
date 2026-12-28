@@ -440,10 +440,15 @@
     const p = place(); [['x', p.x], ['y', p.y], ['r', p.r]].forEach(([k, v]) => page.style.setProperty(`--lens-${k}`, `${v.toFixed(1)}px`));
     settleText(); fetchPlates(); follow(); report(); dirty = true;
   };
+  /* 3D를 못 그리면 돋보기 대신 짧은 목록을 보인다. 이미 아래 장면에 가 있었으면 10번의 길이가 달라져도 그 장면에 그대로 선다 */
+  const asList = (on = true) => {
+    const change = () => root.classList.toggle('plain', on);
+    if (root.getBoundingClientRect().bottom <= 1) Site.stage.keep(change); else change();
+  };
   const fetchPlates = async () => {
     if (!awake) return;                    // 가까이 가기 전에는 그림을 받지 않는다
     const key = form.key;
-    try { await Promise.all([need(key, 'uv'), need(key, isDark() ? 'night' : 'day')]); if (night === 0 && isDark() && !has('day')) night = 1; fresh(); dirty = true; } catch { root.classList.add('plain'); }
+    try { await Promise.all([need(key, 'uv'), need(key, isDark() ? 'night' : 'day')]); if (night === 0 && isDark() && !has('day')) night = 1; fresh(); dirty = true; } catch { asList(); }
   };
 
   /* ---------- 손과 마우스 ---------- */
@@ -511,10 +516,10 @@
   const empty = () => { if (form === TALL || !(glide || base || cut)) return; glide = null; base = cut = 0; old = now; hover = -99; rested = -1; follow(); };
   /* 메모리가 모자라면 브라우저가 그래픽을 거두어 갔다가 돌려준다. 돌아오면 처음부터 다시 준비하고, 끝내 안 돌아오면 목록을 보인다 */
   let late = 0;
-  const lost = (e) => { e.preventDefault(); artReady = false; root.classList.remove('ready'); clearTimeout(late); late = setTimeout(() => root.classList.add('plain'), 4000); };
+  const lost = (e) => { e.preventDefault(); artReady = false; root.classList.remove('ready'); clearTimeout(late); late = setTimeout(() => asList(), 4000); };
   const back = async () => {
     const near = awake; clearTimeout(late); awake = false; tex = {}; wait = {}; pictures = noted = null;
-    try { await start(); if (near) await prepare(); root.classList.remove('plain'); measure(); dirty = true; if (visible) wake(); } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); root.classList.add('plain'); }
+    try { await start(); if (near) await prepare(); asList(false); measure(); dirty = true; if (visible) wake(); } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); asList(); }
   };
 
   /* ---------- 시작 ---------- */
@@ -545,7 +550,7 @@
       await new Promise((close) => Site.stage.near(root, close, EARLY));
       if (!await start()) throw new Error('webgl2');
       await prepare(); wake();
-      Site.stage.far(root, release, () => prepare().catch(() => root.classList.add('plain')), EARLY);
-    } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); root.classList.add('plain'); }
+      Site.stage.far(root, release, () => prepare().catch(() => asList()), EARLY);
+    } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); asList(); }
   })();
 })();

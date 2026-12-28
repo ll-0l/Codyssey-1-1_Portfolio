@@ -95,6 +95,7 @@
   const far = (el) => {
     const n = Number(el.dataset.scene);
     if (n === 5) return Site.strap?.far?.() ?? 0;
+    if (n === 6) return Site.six?.far?.() ?? 0;
     if (n === 7) { const { clay = 0, whole = 0 } = Site.seven?.growth ?? {}; return (clay + whole) / 2; }
     if (n === 8) return Math.max(0, (Number(el.dataset.count) || 1) - 1) / 3;       // 넷 가운데 하나는 처음부터 꽂혀 있다
     return Site.touch?.far?.(el) ?? 0;

@@ -86,32 +86,30 @@
   inset: -40px -58px;
   background: radial-gradient(closest-side, var(--bloom), var(--bloom) 20%, var(--edge) 58%, transparent);
 }
-/* 5번: 뒤에 구름의 그늘을 깔고 그 위에서 빛나게 한다. 낮은 창으로 든 햇빛의 금빛, 밤은 밝은 글자와 짙은 그늘 */
+/* 5번: 6번과 같은 색, 결, 굵기로 옅게 빛난다. 뒤의 구름이 6번보다 밝아서 그늘만 글자 끝까지 넓게 깐다 */
 #scene-5 .lead-words {
-  --core: #fffdf2;
-  --ray: #fff;
-  --rim: rgba(224, 138, 44, .95);
-  --glow: rgba(255, 194, 90, .95);
-  --air: rgba(255, 188, 98, .8);
-  --bloom: rgba(92, 80, 134, .8);
-  --show: 1;
-  font-weight: 800;
-}
-/* 낮의 그늘은 글자를 따라 길게 깔아야 양 끝 글자도 또렷하다 */
-[data-theme="light"] #scene-5 .lead-words::before {
-  inset: -14px -22px;
-  background: var(--bloom);
-  border-radius: 40px;
-  filter: blur(20px);
+  --core: #fff6f4;
+  --rim: rgba(198, 158, 200, .9);
+  --glow: rgba(186, 138, 186, .7);
+  --air: rgba(190, 128, 244, .5);
+  --bloom: rgba(104, 88, 140, .68);
+  --edge: rgba(116, 100, 150, .42);
+  --far: rgba(124, 110, 156, .14);
+  --show: .9;
 }
 [data-theme="dark"] #scene-5 .lead-words {
-  --core: #fffaf0;
-  --ray: #fff;
-  --rim: rgba(44, 22, 70, .95);
-  --glow: rgba(52, 28, 78, .8);
-  --air: rgba(196, 160, 255, .35);
-  --bloom: rgba(50, 28, 74, .7);
-  --edge: rgba(64, 38, 84, .38);
+  --core: #fff6f4;
+  --rim: rgba(206, 150, 176, .85);
+  --glow: rgba(180, 110, 156, .55);
+  --air: rgba(190, 128, 244, .5);
+  --bloom: rgba(60, 38, 88, .68);
+  --edge: rgba(74, 48, 100, .42);
+  --far: rgba(80, 54, 104, .14);
+  --show: .88;
+}
+#scene-5 .lead-words::before {
+  inset: -38px -88px;
+  background: radial-gradient(closest-side, var(--bloom), var(--bloom) 22%, var(--edge) 56%, var(--far) 80%, transparent);
 }
 /* 6번: 분홍 키보드 판과 화면 불빛 */
 #scene-6 .lead-words {
@@ -233,20 +231,33 @@
 .onward i {
   display: block;
 }
+/* 글자 위의 유리 ㅇ. 이름의 ㅇ 하나가 세 자리를 차례로 내려가고, 지나온 자리에는 유리의 잔상이 남았다가 커지며 사라진다. 모든 화면이 같은 모양이고, 좁을수록 ㅇ과 내려가는 거리만 준다.
+   --ring은 유리 ㅇ 한 개의 크기(그림의 가장자리에는 그림자 자리가 조금 있다), --lap은 앞 ㅇ과 겹치는 만큼. 쉬는 동안에는 위로 갈수록 옅은 잔상 그대로 멈춰 있다 */
+.onward {
+  --ring: 28px;
+  --lap: -.34;
+}
 .onward i {
-  width: 10px;
+  width: var(--ring);
   margin: 0 auto;
-  padding: 1px 0 3px;
 }
 .onward b {
   display: block;
-  width: 6px;
-  height: 6px;
-  margin: 0 auto 4px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 5px 1px var(--lip);
-  opacity: .45;
+  width: var(--ring);
+  height: var(--ring);
+  margin: 0 0 calc(var(--ring) * var(--lap));
+  background: url(../images/top/ring-day.webp) center/100% no-repeat;
+  opacity: .16;
+}
+[data-theme="dark"] .onward b {
+  background-image: url(../images/top/ring-night.webp);
+}
+.onward b:nth-child(2) {
+  opacity: .4;
+}
+.onward b:last-child {
+  margin-bottom: 0;
+  opacity: 1;
 }
 .onward.tight {
   bottom: max(0px, var(--low) - 8px);
@@ -255,40 +266,40 @@
   font-size: 15px;
   line-height: 18px;
 }
-.onward.tight b {
-  width: 4px;
-  height: 4px;
-  margin-bottom: 2px;
+/* 글자는 그대로 두고 ㅇ만 작게(.mini) */
+.onward.mini {
+  --ring: 18px;
+  --lap: -.5;
+}
+.onward.tight {
+  --ring: 20px;
+}
+.onward.tight.mini {
+  --ring: 16px;
+  --lap: -.8;
 }
 /* 세로 화면의 10번은 필름에 찍힌 글과 거르기 버튼의 한가운데 */
 .onward.tight[data-at="10"] {
   bottom: calc(var(--low) + 2px);
 }
-.onward.tight i {
-  padding: 0 0 1px;
+/* 위에 ㅇ이 앉을 높이가 없으면 글자의 왼쪽 옆에서 같은 움직임을 한다 */
+.onward.tight.bare {
+  --ring: 18px;
+  --lap: -1;
 }
-/* 그래도 좁으면 점은 두고 글자만 */
 .onward.bare i {
-  display: none;
+  position: absolute;
+  right: calc(100% - 26px);
+  bottom: 2px;
 }
 .onward.flow b {
-  animation: onward 1.8s ease-in-out 3 both;
+  animation: ring-ghost 1.8s 3 both;
 }
 .onward.flow b:nth-child(2) {
-  animation-delay: .2s;
+  animation-delay: .26s;
 }
-.onward.flow b:nth-child(3) {
-  animation-delay: .4s;
-}
-@keyframes onward {
-  0%, 75%, 100% {
-    opacity: .45;
-    transform: none;
-  }
-  30% {
-    opacity: 1;
-    transform: scale(1.25);
-  }
+.onward.flow b:last-child {
+  animation: ring-land 1.8s .52s 3 both;
 }
 [data-theme="dark"] .onward {
   --ink: #fff4dc;
@@ -323,6 +334,15 @@
     --ink: #fff3ea;
     --lip: rgba(56, 22, 60, .9);
     --mist: rgba(72, 34, 74, .66);
+  }
+}
+/* 컴퓨터의 좁은 창에서도 2번과 7번은 물레 위에 앉는다. 더 좁으면(4:5보다) 물레 아래의 구름이라 짙은 글자 그대로 */
+@media (min-aspect-ratio: 4001/5000) and (max-aspect-ratio: 1/1) {
+  .onward.aside[data-at="2"],
+  .onward.aside[data-at="7"] {
+    --ink: #fff3ea;
+    --lip: rgba(56, 22, 60, .9);
+    --mist: rgba(72, 34, 74, .5);
   }
 }
 /* 눕힌 휴대폰의 6번은 가운데 아래에 키보드가, 7번은 세계가, 8번은 이름이 있어 옆의 빈 구름에 앉는다 */
@@ -398,45 +418,16 @@
   line-height: 30px;
 }
 .onward.aside {
-  --ring: 38px;                   /* 유리 ㅇ 한 개. 그림의 가장자리에는 그림자 자리가 조금 있다 */
+  --ring: 38px;
+  --low: 16px;
 }
-/* 넓은 화면의 점 세 개는 이름의 유리 ㅇ이다. 하나가 세 자리를 차례로 내려가고, 지나온 자리에는 유리의 잔상이 남았다가 번지며 사라진다.
-   쉬는 동안에는 위로 갈수록 옅은 잔상 그대로 멈춰 있다 */
-.onward.aside i {
-  width: var(--ring);
-  padding: 0;
+/* 낮은 창의 4번은 바로 위에 컵 손잡이가 있어 잔상을 더 촘촘히 겹친다 */
+.onward.aside.tight[data-at="4"] {
+  --lap: -.6;
 }
-.onward.aside b {
-  width: var(--ring);
-  height: var(--ring);
-  margin: 0 0 calc(var(--ring) * -.34);
-  border-radius: 0;
-  background: url(../images/top/ring-day.webp) center/100% no-repeat;
-  box-shadow: none;
-  opacity: .16;
-}
-[data-theme="dark"] .onward.aside b {
-  background-image: url(../images/top/ring-night.webp);
-}
-.onward.aside b:nth-child(2) {
-  opacity: .4;
-}
-.onward.aside b:last-child {
-  margin-bottom: 0;
-  opacity: 1;
-}
-.onward.aside.flow b {
-  animation: ring-ghost 1.8s 3 both;
-}
-.onward.aside.flow b:nth-child(2) {
-  animation-delay: .26s;
-}
-.onward.aside.flow b:last-child {
-  animation: ring-land 1.8s .52s 3 both;
-}
-/* 10번과 11번의 낮은 책상이 유리와 비슷한 붉은색이라, 글자 둘레와 같은 밝은 빛을 유리 뒤에 둔다 */
-[data-theme="light"] .onward.aside:is([data-at="10"], [data-at="11"]) i {
-  filter: drop-shadow(0 0 1px rgba(255, 236, 224, .95)) drop-shadow(0 0 7px rgba(255, 232, 214, .8));
+/* 10번과 11번의 낮은 책상이 유리와 비슷한 붉은색이라, 유리 둘레에 밝은 테를 깐다. 움직이는 유리 위에 filter를 걸면 맥 사파리에서 유리가 처음에 안 보일 때가 있어 그림으로만 한다 */
+[data-theme="light"] :is(.onward.aside[data-at="10"], .onward[data-at="11"]) b {
+  background: url(../images/top/ring-day.webp) center/100% no-repeat, radial-gradient(circle at 49.6% 53.4%, transparent 38%, rgba(255, 240, 230, .95) 43% 45.5%, transparent 50%);
 }
 /* 앞자리에서 떨어져 내려와, 다음 자리로 떠난 뒤에는 잔상만 남아 커지며 옅어진다. 흐림(filter)은 움직이지 않는다: 사파리 엔진에서 페이지가 꺼진다 */
 @keyframes ring-ghost {
@@ -503,14 +494,22 @@
   font-size: 20px;
   line-height: 25px;
 }
+/* 컴퓨터의 좁은 창에서 글 바로 밑에 앉을 때 */
+.onward.aside.tight.mini {
+  --ring: 17px;
+  --lap: -.66;
+}
+.onward.aside.tight.bare {
+  --ring: 24px;
+  --lap: -1;
+}
+.onward.aside.tight.mini[data-at="10"] {
+  --lap: -.88;
+}
 @media (prefers-reduced-motion: reduce) {
   .onward.on,
   .onward.flow b,
-  .onward.aside.flow b,
-  .onward.aside.flow b:last-child {
+  .onward.flow b:last-child {
     animation: none;
-  }
-  .onward:not(.aside).flow b {
-    opacity: .8;
   }
 }

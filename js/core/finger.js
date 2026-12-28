@@ -10,6 +10,7 @@
   const TIMES = 3;                       // 시범을 보이는 횟수
   const REST = 4;                        // 시범과 시범 사이에 따라 해 볼 틈
   const AFTER = 5;                       // 마지막 시범이 끝나고 저절로 완성되기 시작할 때까지
+  const ENOUGH = 0.45;                   // 방문자가 만져서 이만큼 만들었으면 나머지는 저절로 마저 완성된다. 하나씩 세는 6번과 8번은 여기에 가장 가까운 개수로
   const FIRST = WORDS + LEAD;
   const ALONE = FIRST + LONG * TIMES + REST * (TIMES - 1) + AFTER;      // 들어온 때부터 저절로 완성되기 시작할 때까지
   const AGAIN = 14;                      // 저절로 완성하지 않는 동안(8번에서 다른 창에 다녀왔을 때) 그 뒤로 시범을 다시 보이는 사이
@@ -150,5 +151,5 @@
       hide() { if (shown || trail.length) clear(); }
     };
   };
-  Site.finger = Object.assign(finger, { ALONE, TIMES, spot: () => now, clock: () => clock, box: () => clock?.pad.getBoundingClientRect(), streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
+  Site.finger = Object.assign(finger, { ALONE, ENOUGH, TIMES, spot: () => now, clock: () => clock, box: () => clock?.pad.getBoundingClientRect(), streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
 })();

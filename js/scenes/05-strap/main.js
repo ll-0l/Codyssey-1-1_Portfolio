@@ -10,7 +10,8 @@
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
   const smooth = (t) => t * t * (3 - 2 * t);
   const SCROLL = { from: 0.12, to: 0.5 };   // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 손잡이를 내리나
-  const ENOUGH = 0.45;                      // 이만큼 끌고 놓으면 끝까지 내려간다
+  const { ENOUGH } = Site.finger;           // 이만큼 끌어 내리면 놓지 않아도 나머지는 저절로 내려간다
+  const SURE = 0.12;                        // 시범이 내려 둔 고리를 쥐기만 한 것은 아니게, 적어도 이만큼은 끌어야 한다
 
   const motion = Site.strap.motion();
   const hand = Site.strap.hand();
@@ -18,7 +19,7 @@
   let live = null;                          // 지금 쓰는 겹 그림
   let form = '';
   let pulled = false;                       // 손으로 끝까지 내렸는지
-  let drag = null;                          // { from, start }
+  let drag = null;                          // { from, start, want, done: 저절로 내려가기 시작했나 }
   let demo = null;                          // 빛이 손잡이를 내려 보이는 시범(hint.js)
   let led = 0;                              // 시범이 지금 끌어 내린 만큼
   let hover = false;                        // 커서가 고리 위에 있는지
@@ -29,7 +30,7 @@
   const unit = () => live.box.clientWidth / live.size[0];
   const byScroll = () => smooth(clamp((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from)));
   /* 스크롤이나 방문자의 손이 바라는 만큼. 그림자 손이 쥐고 나면 아이가 끝까지 당긴다 */
-  const want = () => (drag ? drag.want : now.out > 0 || pulled ? 1 : byScroll());
+  const want = () => (drag && !drag.done ? drag.want : now.out > 0 || pulled || drag?.done ? 1 : byScroll());
   const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
   const aim = () => {
     motion.pull.to = hand.holding ? 1 : Math.max(want(), led);
@@ -66,7 +67,7 @@
     hand.tick(gap, motion.pull.value, want());
     show(gap);
     aim();
-    motion.tick(gap, Boolean(drag || led), hand.shut);
+    motion.tick(gap, Boolean((drag && !drag.done) || led), hand.shut);
     const idle = motion.pull.value > 0.015 || drag ? 0 : 1;
     waiting = clamp(waiting + Math.sign(idle - waiting) * gap / 0.18);
     paint(stamp / 1000);
@@ -139,14 +140,16 @@
   const move = (y) => {
     const to = drag.start + (y - drag.from) / live.drop;
     /* 끝에서는 고무줄처럼 조금만 더 간다 */
+    drag.done ||= to >= ENOUGH && to - drag.start > SURE;
     drag.want = to > 1 ? 1 + (to - 1) * 0.12 : to < 0 ? to * 0.12 : to;
   };
   const drop = () => {
     if (!drag) return;
+    const { done } = drag;
     const moved = drag.want !== drag.start;       // 시범이 내려 둔 것을 누르기만 했으면 도로 올라간다
     drag = null;
     scene.classList.remove('held');
-    pulled = hand.caught || (moved && motion.pull.value > ENOUGH);
+    pulled = done || hand.caught || (moved && motion.pull.value > ENOUGH);
     rest();
     aim();
     wake();

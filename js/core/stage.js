@@ -239,6 +239,15 @@
     const away = Math.min(top(home), lowest) - scrollY;
     if (Math.abs(away) > 2) scrollTo({ top: scrollY + away, behavior: 'instant' });
   };
+  /* 위쪽 장면의 길이를 바꾸는 일(change)을 하는 동안, 지금 서 있는 장면을 손대기 전까지 지킨다 */
+  const keep = (change) => {
+    const el = home ?? [...document.querySelectorAll('[data-scene]')].findLast((scene) => top(scene) <= scrollY + 4);
+    change();
+    if (going || !el) return;
+    home = el;
+    measure();
+    stay();
+  };
   ['wheel', 'touchstart', 'keydown', 'pointerdown', 'popstate'].forEach((name) => addEventListener(name, letGo, { passive: true, capture: true }));
   document.addEventListener('click', (event) => {   // 메뉴와 본문의 # 링크. 스크롤은 features/scroll.js가 한다
     const id = event.target.closest?.('a[href^="#"]')?.hash.slice(1);
@@ -285,8 +294,9 @@
   const aims = [];
   /* aim: 기억한 자리를 받아, 새 크기에서 보여 줄 자리로 고쳐 주는 함수(10번) */
   const size = (fit, aim) => { fits.push(fit); if (aim) aims.push(aim); };
-  addEventListener('resize', () => {
-    if (scenes.length && scenes[0].stage.offsetWidth === W && tall() === H) return;
+  const same = () => !scenes.length || (scenes[0].stage.offsetWidth === W && tall() === H);
+  const refit = () => {
+    if (scenes.length && same()) return;
     if (!spot || Math.abs(seen - spot.y) > 1.5) spot = where(seen, lines);     // 크기를 끌어 바꾸는 동안에는 처음 기억한 자리를 계속 쓴다
     measure();
     fits.forEach((fit) => fit());
@@ -297,7 +307,8 @@
     sized = performance.now();
     hands = false;
     settle();
-  });
+  };
+  addEventListener('resize', refit);
   calm.addEventListener('change', () => { scenes.forEach(Site.portal.clear); scenes.forEach(({ stage }) => stage.classList.remove('wait', 'behind', 'ahead', 'warm')); measure(); });
   /* 키보드로 다른 장면의 버튼에 닿으면 그 장면으로 간다 */
   document.addEventListener('focusin', ({ target }) => {
@@ -306,6 +317,7 @@
   });
   /* 창 크기를 따라 늦게 자리를 잡는 것(저장소 목록 등)이 있어도 기억한 자리를 지킨다 */
   new ResizeObserver(() => {
+    if (!same()) { refit(); return; }      // 사파리는 창 크기가 바뀐 것을 resize보다 여기에 먼저 알리기도 한다. 재기만 하면 뒤따라온 resize가 이미 맞춘 줄 알고 그냥 지나간다
     measure();
     if (Site.stage.sizing && Math.abs(seen - spot.y) < 1.5) settle();
     else stay();
@@ -315,7 +327,7 @@
   let font = '';
   Object.defineProperty(Site, 'font', { get: () => font || (font = getComputedStyle(page).getPropertyValue('--font').trim()) || 'sans-serif' });
 
-  Site.stage = { add, near, far, size, top, go, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get shown() { return shown; }, get tall() { return H; }, get sizing() { return performance.now() - sized < 900; } };
+  Site.stage = { add, near, far, size, top, go, keep, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get shown() { return shown; }, get tall() { return H; }, get sizing() { return performance.now() - sized < 900; } };
   measure();
   update(scrollY);
   /* 주소에 #장면이 있으면 그 자리에서 시작한다 */
