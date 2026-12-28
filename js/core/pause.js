@@ -216,7 +216,7 @@
   /* 보고 있던 데서부터 그쪽 끝까지 넘긴다. 스크롤이 이미 저만치 가 있어도 전환은 건너뛰지 않는다 */
   const carry = (join, way) => {
     const [first, to] = [start(join, way), goal(join, way)];
-    const seen = Site.stage.shown;
+    const seen = join.ride ? Site.pull.seen : Site.stage.shown;     // 9→10의 그림은 늦추지 않고 스크롤을 바로 따른다. 늦춘 자리로 되돌리면 손을 뗄 때 그림이 뒤로 튄다
     const from = (first - seen) * way > 0 ? first : (seen - scrollY) * way > 0 ? scrollY : seen;
     if (join.ride) {
       if (Math.abs(scrollY - from) > 1) scrollTo({ top: from, behavior: 'instant' });

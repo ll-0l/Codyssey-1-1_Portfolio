@@ -27,6 +27,7 @@
 
   let t = 0;
   let covered = false;                  // 그림이 화면을 다 덮었나
+  let seen = scrollY;                   // 마지막으로 그린 스크롤 자리
   let frame = 0;
   const on = () => !calm.matches && art.ready && !reel.classList.contains('plain');
 
@@ -45,6 +46,7 @@
   const step = () => {
     frame = 0;
     const riding = rider.step();
+    seen = scrollY;
     const near = clamp(1 - reel.getBoundingClientRect().top / lead());
     const before = t;
     t = near > 0.997 ? 1 : near < 0.003 ? 0 : near;
@@ -101,6 +103,7 @@
     ride,
     go,
     get going() { return rider.going; },
+    get seen() { return seen; },
     get lead() { return on() ? lead() : 0; },
     get share() { return on() ? (HOLD - ROOM) / HOLD : 1; }
   };

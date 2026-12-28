@@ -252,9 +252,9 @@
       get tired() { return pace.tired; },
       /* took: 앞 장에서 여기까지 실제로 걸린 때 */
       frame(dt, took = dt) {
+        if (pace.count(took)) light.resize();   // 크기를 바꾸면 캔버스가 비워진다. 그리기 전에 바꿔야 빛이 한 장 동안 꺼지지 않는다
         step(dt);
         paint();
-        if (pace.count(took)) light.resize();
       },
       resize() {
         const sharp = Math.min(devicePixelRatio || 1, SHARP) * pace.fine;

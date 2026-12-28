@@ -184,7 +184,7 @@
     letOff();
     if (!bend && Math.abs(scrollY - top() - to * step()) < 2) { trip = null; return; }     // 이미 그 자리
     if (calm.matches || !pinned()) { trip = { to, until: performance.now() + 900 }; bend = 0; slide(top() + to * step()); return; }
-    const from = gone + bend; bend = 0;    // 끌려온 자리에서 이어서 떠난다
+    const from = gone + bend;              // 끌려온 자리에서 이어서 떠난다. bend는 첫 걸음(carry)이 스크롤로 바꿔 놓을 때 없앤다. 먼저 없애면 필름이 한 장 동안 앞 자리로 튀어 깜빡인다
     trip = { to, until: Infinity, from, t: 0, time: TRIP * Math.sqrt(Math.max(Math.abs(to - from), .4)), y: null }; stir();
   };
   /* ---------- 작품마다 걸리는 자리 ---------- */
@@ -219,6 +219,7 @@
     if (Site.stage.going || (trip.y !== null && !Site.stage.sizing && Math.abs(scrollY - trip.y) > 3)) { trip = null; return; }   // 메뉴나 스크롤 막대가 옮겼다
     trip.t = Math.min(trip.t + ms / trip.time, 1);
     scrollTo({ top: top() + (trip.t === 1 ? trip.to : undo(trip.from + (trip.to - trip.from) * flow(trip.t))) * step(), behavior: 'instant' });
+    bend = 0; follow();                    // scroll 신호는 다음 장에야 온다. 기다리지 않고 필름을 바로 맞춘다
     trip.y = scrollY; if (trip.t === 1) trip = null;
   };
   const stir = (time) => {                 // 버티고, 넘기고, 되돌아오는 동안만 돈다
