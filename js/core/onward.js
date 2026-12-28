@@ -38,6 +38,7 @@
   const EDGE = 10;                       // 화면 옆에서 떨어질 거리(px)
   const NEXT = 20;                       // 오른쪽 아래에서 Home 버튼과 떨어질 거리(px)
   const SNUG = 14;                       // 왼쪽이 막혀 있으면 Home 버튼에 이만큼까지 다가간다(px)
+  const BEZEL6 = 8;                      // 6번 휴대폰 그림의 테 두께(px)
   const APART6 = 26;                     // 6번의 왼쪽 구름에 앉을 때 키보드에서 떨어질 거리(px)
   const ROOM = { wide: 52, tight: 74, mini: 44, bare: 26 };  // 세로 화면의 10번에서 컴퓨터의 큰 글자, ㅇ까지, 작은 ㅇ까지, ㅇ이 글자 옆에 앉는 데 드는 높이(px)
   const RIM = 1.17;                      // 10번 돋보기의 테까지: 렌즈 반지름의 배수
@@ -87,7 +88,8 @@
     };
     const more = scene === '9' ? [Site.nine?.label?.()] : [];     // 그림자 글자는 캔버스에 있어 9번이 자리를 알려 준다
     if (scene === '1' && mark.classList.contains('aside')) more.push(...(Site.welcome?.bits ?? []));      // 유리 조각도 캔버스에 있다
-    if (!upright.matches || mouse.matches) more.push(document.querySelector(UP)?.getBoundingClientRect());
+    const up = document.querySelector(UP);
+    if (up && (scene === '6' ? getComputedStyle(up).visibility !== 'hidden' : !upright.matches || mouse.matches)) more.push(up.getBoundingClientRect());      // 세로 화면의 6번에는 Home이 나오지 않는다
     const things = mark.classList.contains('aside') ? WIDE[scene] ?? THINGS[scene] : THINGS[scene];
     return [...all(TEXTS[scene]).map(text), ...all(things).map((el) => el.getBoundingClientRect()), ...more].filter((box) => box?.width && box.height);
   };
@@ -165,10 +167,30 @@
     if (left < EDGE) mark.style.setProperty('--mid', `${Math.ceil(EDGE + width / 2)}px`);
     return !crowded(scene, RISE);
   });
+  /* 세로 화면의 6번은 자판과 휴대폰 그림이 맨 아래까지 찬다. 휴대폰 오른쪽의 구름에 세 줄로 쌓아 앉고(.stack),
+     화면이 길어 그 구름이 좁으면 휴대폰 그림 안, 스위치 밑에 앉는다 */
+  const phone6 = (wear) => {
+    const { left, right, bottom, width } = document.getElementById('six-phone').getBoundingClientRect();
+    if (!width) return false;
+    const gap = innerWidth - right - BEZEL6;
+    const fits = (aside, size) => {
+      mark.classList.toggle('aside', aside);
+      wear(size);
+      return gap >= words.offsetWidth + (aside ? 16 : 4);
+    };
+    if ((mouse.matches && (fits(true, 'stack') || fits(true, 'tight stack'))) || fits(false, 'tight stack')) {
+      mark.style.setProperty('--mid', `${Math.round(right + BEZEL6 + gap / 2)}px`);
+      return true;
+    }
+    wear('tight bare');
+    mark.style.setProperty('--mid', `${Math.round((left + right) / 2) + 10}px`);
+    mark.style.setProperty('--low', `${Math.round(innerHeight - bottom) + 10}px`);
+    return true;
+  };
   /* 글이나 버튼에 닿으면 작게 줄이고, 옆의 빈 곳으로 비키고, 그래도 닿으면 ㅇ을 글자 왼쪽 옆으로 내리고(.bare), 그래도 닿으면 나오지 않는다. 눕힌 휴대폰의 11번은 카세트가 가운데 아래까지 차서 왼쪽에, 9번은 그림자가 왼쪽으로 기울면 오른쪽 빈 곳에, 눕힌 휴대폰의 1번은 인사 왼쪽에 앉는다 */
   const seat = (scene) => {
     const pills = (scene === '10' && document.querySelector('.reel-filter')?.getBoundingClientRect()) || null;
-    const wear = (size) => ['tight', 'mini', 'bare'].forEach((name) => mark.classList.toggle(name, size.split(' ').includes(name)));
+    const wear = (size) => ['tight', 'mini', 'bare', 'stack'].forEach((name) => mark.classList.toggle(name, size.split(' ').includes(name)));
     wear('');
     mark.classList.remove('aside');
     if (mouse.matches ? !flat.matches : !upright.matches && !flat.matches) {      // 넓은 화면과 컴퓨터의 좁은 창은 모두 오른쪽 아래, Home의 왼쪽이 먼저다. 막히면 아래의 옛 자리로 간다
@@ -190,6 +212,7 @@
       wear(room < ROOM.mini ? 'tight bare' : room < ROOM.tight ? 'tight mini' : 'tight');
       return room > ROOM.bare;
     }
+    if (scene === '6' && upright.matches && phone6(wear)) return true;
     if (scene === '8' && flat.matches) { wear('tight'); place(scene, pills); }
     const own = mark.style.getPropertyValue('--mid');
     const side = flat.matches ? FLAT[scene] : scene === '11' ? '13%' : null;

@@ -97,12 +97,18 @@
     const grown = calm.matches ? 1 : SWELL, out = at => .5 + (at - .5) * grown;   /* 그림판이 가운데에서 커진 만큼 ㅇ도 바깥에 있다 */
     return { x: p.offsetLeft + out(c[0]) * wide, y: p.offsetTop + out(c[1]) * p.offsetHeight, rx: r * wide * grown, ry: r * wide * grown, tilt: 0 };
   }
-  /* 이음 그림(js/core/film.js)이 놓일 자리. 높이와 가운데가 물건 그림과 같고, 남는 옆은 film.js가 채운다. 휴대폰보다 넓은 세로 화면이면 null */
-  function film(kind) {
-    const { clientWidth: W, clientHeight: h } = $('stage'), p = $('plate'), tall = kind === 'tall', w = h * (tall ? 780 / 1688 : 1.6);
-    return tall !== (key === 'p') || (tall && W > w * 1.3) ? null : { x: p.offsetLeft + (p.offsetWidth - w) / 2, y: p.offsetTop, w, h };
+  /* 이음 그림(js/core/film.js)이 놓일 자리. 높이와 가운데가 물건 그림과 같고, 남는 옆은 film.js가 채운다. kind는 그림 모양(shape)이고, 지금 놓인 물건 그림과 맞지 않으면 null */
+  const RATIO = { tall: 780 / 1688, sq: 4 / 3, wide: 1.6 };
+  /* 휴대폰보다 넓은 세로 화면(태블릿, 정사각형에 가까운 창)은 물건 배치는 세로 그대로이고 옆이 넓은 묶음(sq)을 쓴다 */
+  function shape() {
+    const { clientWidth: W, clientHeight: h } = $('stage');
+    return W / h >= 4 / 3 ? 'wide' : W > h * RATIO.tall * 1.3 ? 'sq' : 'tall';
   }
-  return { AIR, SWELL, night, ring, film, dark: () => dark, layout, solved, lamp, put, toPhone, press: (i, on) => turn('downs', i, on), hover: (i, on) => turn('hovers', i, on), get: () => view, name: () => key };
+  function film(kind) {
+    const h = $('stage').clientHeight, p = $('plate'), w = h * RATIO[kind];
+    return (kind === 'wide') === (key === 'p') ? null : { x: p.offsetLeft + (p.offsetWidth - w) / 2, y: p.offsetTop, w, h };
+  }
+  return { AIR, SWELL, night, ring, film, shape, dark: () => dark, layout, solved, lamp, put, toPhone, press: (i, on) => turn('downs', i, on), hover: (i, on) => turn('hovers', i, on), get: () => view, name: () => key };
   })();
 
   Object.assign(Site.six, { VIEWS, LETTERS, calm, View });

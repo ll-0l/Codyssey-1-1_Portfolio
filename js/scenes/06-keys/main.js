@@ -163,6 +163,6 @@
     if (!active && helped && now.out === 0) { helped = false; reset(); }   /* 저절로 눌린 것은 앞으로 되돌아가면 비워, 다시 만져 볼 수 있게 한다 */
   });
   /* 7번으로 가는 이음 그림은 ㅇ이 스위치에 앉은 모습에서 시작한다 */
-  Site.film.place(scene, (side, kind) => (ready ? View.film(kind) : null));
+  Site.film.place(scene, (side, kind) => (ready ? View.film(kind) : null), View.shape);
   Site.stage.setRing(scene, 'enter', () => ready && View.ring(2)); Site.stage.setRing(scene, 'exit', () => ready && View.ring(way ?? 2));
 })();

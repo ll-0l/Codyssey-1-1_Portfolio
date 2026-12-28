@@ -129,6 +129,30 @@
   transform-style: preserve-3d;
   will-change: transform;
 }
+/* 화면 위에서 내려오는 동안의 납작한 앞면 */
+.flip-flat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: 3%/4.6%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.flip-flat .player .deck3d {
+  perspective: none;
+}
+.flip-flat .deck3d :is(.box, .face) {
+  transform: none;
+  transform-style: flat;
+}
+.flip-flat .deck3d :is(.edge, [data-side="front"] .back, [data-side="back"] .front) {
+  display: none;
+}
+.flip-cam[hidden],
+.flip-flat[hidden] {
+  display: none;
+}
 .flip-face {
   position: absolute;
   inset: 0;
@@ -171,7 +195,7 @@
   background: url(../../images/12-ending/film.webp) 0 0/240px;
 }
 /* 앞면은 지금 보던 저장소 카세트의 사본. 책상에 놓인 모양에서 그림자와 여백만 뺀다 */
-.flip-face .repos {
+:is(.flip-face, .flip-flat) .repos {
   position: absolute;
   left: 0;
   top: 0;
@@ -180,18 +204,18 @@
   padding: 0;
   transform-origin: 0 0;
 }
-.flip-face .player {
+:is(.flip-face, .flip-flat) .player {
   display: block;
   width: auto;
   height: 100%;
 }
-.flip-face .player::before,
-.flip-face .cast {
+:is(.flip-face, .flip-flat) .player::before,
+:is(.flip-face, .flip-flat) .cast {
   display: none;
 }
-.flip-face :is(.deck3d, .shell) {
+:is(.flip-face, .flip-flat) :is(.deck3d, .shell) {
   height: 100%;
 }
-.flip-face > .repos > .shell {
+:is(.flip-face, .flip-flat) > .repos > .shell {
   box-shadow: none;
 }

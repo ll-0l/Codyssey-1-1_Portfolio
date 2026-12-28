@@ -10,6 +10,7 @@ Site.ending.FLIP = (() => {
   const area = desk.querySelector('.repos-area');
   const calm = Site.calm;
   const BODY = { left: 0.0361, top: 0.0474, wide: 0.9279, high: 0.9051 };   // 투명 카세트 그림에서 몸통이 차지하는 자리
+  const DOWN = 0.24;                                                        // 카세트가 화면 위로 지나가 버렸을 때, 뒤집히기 전에 내려오는 데 쓰는 만큼
   const DEEP = 0.105;                                                       // 두께: 너비의 배수
 
   const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -24,7 +25,7 @@ Site.ending.FLIP = (() => {
   floor.append(plane, pool);
   const flip = Object.assign(make('div', ''), { id: 'end-flip' });
   const [cast, foot] = ['flip-cast', 'flip-foot'].map((name) => make('canvas', name));
-  const [cam, tape, film] = ['flip-cam', 'flip-tape', 'flip-film'].map((name) => make('div', name));
+  const [cam, tape, film, sheet] = ['flip-cam', 'flip-tape', 'flip-film', 'flip-flat'].map((name) => make('div', name));
   const face = (side) => {
     const el = make('div', `flip-face ${side}`);
     const [gleam, dim] = ['gleam', 'dim'].map((name) => make('i', name));
@@ -37,12 +38,12 @@ Site.ending.FLIP = (() => {
   back.el.prepend(copy);
   tape.append(front.el, back.el);
   cam.append(tape);
-  flip.append(cast, foot, cam, film);
+  flip.append(cast, foot, cam, sheet, film);
   [floor, flip].forEach((el) => { el.setAttribute('aria-hidden', 'true'); el.inert = true; });
   document.getElementById('end-sky').after(floor);
   document.getElementById('end-desk').after(flip);
 
-  let t = 0;
+  let whole = 0;                        // 진행률
   let at = null;                        // 이음이 시작될 때 잰 자리. null이면 다시 잰다
   let shot = false;                     // 12번 카세트를 찍어 두었나
 
@@ -67,6 +68,7 @@ Site.ending.FLIP = (() => {
     holder.style.height = `${start.h}px`;
     holder.style.transform = `scale(${at.w / start.w},${at.h / start.h})`;
     front.el.prepend(holder);
+    sheet.replaceChildren(...(at.drop ? [holder.cloneNode(true)] : []));
   };
   /* 두께: 둥근 모서리를 따라 가는 판을 이어 붙인다. 앞쪽 반은 크림색 몸통, 뒤쪽 반은 투명한 몸통 */
   const wall = (dark) => {
@@ -127,9 +129,12 @@ Site.ending.FLIP = (() => {
     const cv = boxOf(document.getElementById('end-cv'));
     const end = { x: cv.x + (BODY.left + BODY.wide / 2 - 0.5) * cv.w, y: cv.y + (BODY.top + BODY.high / 2 - 0.5) * cv.h, w: cv.w * BODY.wide, h: cv.h * BODY.high };
     const start = seen ? { ...boxOf(deck), seen } : { x: wide / 2, y: high * 0.42, w: end.w, h: end.h, seen };
+    /* 화면이 낮아(눕힌 휴대폰) 카세트가 위로 지나가 버렸으면, 보이는 데까지 내려온 다음 거기서 뒤집힌다 */
+    const drop = start.y - start.h / 2 < 0 ? Math.min(high * 0.5, start.h / 2 + 72) - start.y : 0;
+    start.y += drop;
     const w = Math.max(start.w, end.w);
     const made = room.classList.contains('made') ? parseFloat(getComputedStyle(room).getPropertyValue('--dy')) || 0 : 0;
-    at = { start, end, wide, high, made, edge: document.getElementById('end-desk').offsetTop + made, w, h: w * end.h / end.w, deep: w * DEEP };
+    at = { start, end, drop, wide, high, made, edge: document.getElementById('end-desk').offsetTop + made, w, h: w * end.h / end.w, deep: w * DEEP };
     const { x, y } = start;
     const size = start.w * 0.9;
 
@@ -139,6 +144,7 @@ Site.ending.FLIP = (() => {
     const spot = { x: x + start.w * 0.36, y: y - start.h / 2 + start.w * 0.13 };
     Object.assign(pool.style, { width: `${size}px`, height: `${size}px`, left: `${spot.x - size / 2}px`, top: `${spot.y - size / 2}px`, transformOrigin: `${wide / 2 - spot.x + size / 2}px ${high - spot.y + size / 2}px` });
     pool.hidden = !seen;
+    Object.assign(sheet.style, { width: `${w}px`, height: `${at.h}px` });
     Object.assign(tape.style, { width: `${w}px`, height: `${at.h}px`, left: `${-w / 2}px`, top: `${-at.h / 2}px` });
     tape.style.setProperty('--thick', `${at.deep}px`);
     shade(cast, { w: start.w, h: start.h, soft: start.w * 0.045, color: dark ? '#1b0c28' : '#7a3558' });
@@ -151,7 +157,13 @@ Site.ending.FLIP = (() => {
   /* ---------- 그리기 ---------- */
   const draw = () => {
     if (!at) read();
-    const { start, end, wide, high, edge, made } = at;
+    const { start, end, drop, wide, high, edge, made } = at;
+    room.style.setProperty('--come', Math.max(ease(0, 0.09, whole), 0.001).toFixed(3));
+    const t = drop ? clamp((whole - DOWN) / (1 - DOWN)) : whole;             // 내려오는 동안에는 납작한 사본만 움직이고, 뒤집기는 그 뒤에 시작한다
+    const away = drop * (1 - ease(0, DOWN, whole));
+    sheet.hidden = !away;
+    cam.hidden = Boolean(away);
+    if (away) sheet.style.transform = `translate(${start.x - start.w / 2}px,${start.y - away - start.h / 2}px) scale(${start.w / at.w},${start.h / at.h})`;
     const near = high * 1.3;
     const long = high * 3;
     /* 고개 들기: 먼 끝이 수평선에 닿는 기울기를 찾는다 */
@@ -186,12 +198,12 @@ Site.ending.FLIP = (() => {
     /* 그림자: 처음엔 11번의 비스듬한 그림자, 들리면 멀어지고, 서면 바닥에 닿는 그늘 */
     const lift = ease(0.04, 0.5, t);
     cast.style.opacity = 0.9 * (1 - ease(0.14, 0.55, t));
-    cast.style.transform = `translate(${start.x - start.w / 2 + start.w * (0.04 + lift * 0.1)}px,${start.y - start.h / 2 + start.h * (0.075 + lift * 0.62)}px) scale(${mix(1, Math.max(0.25, flat), ease(0.14, 0.4, t)) * mix(1, 1.12, lift)},${mix(0.985, 0.5, lift)})`;
+    cast.style.transform = `translate(${start.x - start.w / 2 + start.w * (0.04 + lift * 0.1)}px,${start.y - away - start.h / 2 + start.h * (0.075 + lift * 0.62)}px) scale(${mix(1, Math.max(0.25, flat), ease(0.14, 0.4, t)) * mix(1, 1.12, lift)},${mix(0.985, 0.5, lift)})`;
     const land = ease(0.55, 0.9, t);
     foot.style.opacity = Math.max(0.55 * land, 0.001);
     foot.style.transform = `translate(${end.x - end.w * 0.53}px,${end.y - end.h / 2 + end.h * mix(1.12, 0.965, land)}px) scaleX(${mix(0.5, 1, land)})`;
 
-    Object.entries({ '--come': ease(0, 0.09, t), '--land': ease(0.62, 0.82, t), '--late': ease(0.9, 1, t) })
+    Object.entries({ '--land': ease(0.62, 0.82, t), '--late': ease(0.9, 1, t) })
       .forEach(([name, value]) => room.style.setProperty(name, Math.max(value, 0.001).toFixed(3)));
   };
 
@@ -199,15 +211,15 @@ Site.ending.FLIP = (() => {
   const on = () => page.classList.contains('flips');
   const step = (now) => {
     if (!on()) return;
-    t = now.in > 0.997 ? 1 : now.in < 0.003 ? 0 : now.in;   // 화면 높이가 소수라 양쪽 끝에 서도 0과 1에서 조금 어긋날 때가 있다
-    const turning = t > 0 && t < 1;
-    room.classList.toggle('later', t <= 0);
+    whole = now.in > 0.997 ? 1 : now.in < 0.003 ? 0 : now.in;   // 화면 높이가 소수라 양쪽 끝에 서도 0과 1에서 조금 어긋날 때가 있다
+    const turning = whole > 0 && whole < 1;
+    room.classList.toggle('later', whole <= 0);
     room.classList.toggle('turning', turning);
     if (turning) draw();
     else at = null;                     // 다음 이음에서는 그때의 모습으로 다시 시작한다
-    if (t >= 1) shot = false;           // 방문자가 카세트를 새로 꾸밀 수 있다
+    if (whole >= 1) shot = false;           // 방문자가 카세트를 새로 꾸밀 수 있다
   };
-  const again = () => { at = null; shot = false; if (t > 0 && t < 1 && on()) draw(); };
+  const again = () => { at = null; shot = false; if (whole > 0 && whole < 1 && on()) draw(); };
   const settle = () => {
     const wanted = !calm.matches && room.classList.contains('live');
     page.classList.toggle('flips', wanted);
@@ -228,11 +240,11 @@ Site.ending.FLIP = (() => {
     Site.stage.near(room, () => ['day', 'night'].forEach((time) => { new Image().src = `images/12-ending/flip-${innerWidth / innerHeight < 0.8 ? 'tall' : 'wide'}-${time}.webp`; }));
     Site.stage.add(room, step);
     /* 11번을 보는 동안 미리 한 장 찍어 두면 이음이 끊기지 않고 시작한다 */
-    const early = () => { if (on() && t < 1 && !shot) snap(); };   // 넘어가는 도중에 준비되면 그때라도 채운다
+    const early = () => { if (on() && whole < 1 && !shot) snap(); };   // 넘어가는 도중에 준비되면 그때라도 채운다
     new IntersectionObserver((seen) => { if (seen.at(-1).isIntersecting) Site.turn().then(early); }).observe(room);
     room.addEventListener('site:cassette', early);
     /* 키보드로 아직 오지 않은 12번의 단추에 닿으면 12번으로 간다 */
-    room.addEventListener('focusin', ({ target }) => { if (on() && t < 1 && target !== room && target.matches(':focus-visible')) Site.stage.go(room); });
+    room.addEventListener('focusin', ({ target }) => { if (on() && whole < 1 && target !== room && target.matches(':focus-visible')) Site.stage.go(room); });
   };
-  return { start, settle, get turning() { return on() && t < 1; } };
+  return { start, settle, get turning() { return on() && whole < 1; } };
 })();

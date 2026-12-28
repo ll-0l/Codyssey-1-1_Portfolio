@@ -292,6 +292,13 @@
   right: calc(100% - 26px);
   bottom: 2px;
 }
+/* 6번의 휴대폰 옆처럼 좁고 높은 자리에는 낱말마다 줄을 바꾼다 */
+.onward.stack span {
+  width: min-content;
+  margin: 0 auto;
+  white-space: normal;
+  letter-spacing: 0;
+}
 .onward.flow b {
   animation: ring-ghost 1.8s 3 both;
 }

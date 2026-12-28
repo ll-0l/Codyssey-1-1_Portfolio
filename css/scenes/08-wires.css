@@ -33,7 +33,7 @@
   --fx: 0;
   --fy: 0;
 }
-@media (min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) {
+@media (min-width: 480px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) {
   #scene-8 :is(.view, .about-me) {
     --art: tab;
     --ar: .75;
@@ -260,7 +260,7 @@
     --rings-night: url(../../images/08-lamp/symbol-low-night.webp);
   }
 }
-@media (min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) {
+@media (min-width: 480px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) {
   .about-me {
     --sx: .00833;
     --sy: .84375;
@@ -295,7 +295,7 @@
   }
 }
 /* 구름이 거의 잘려 놓을 자리가 없는 창(아주 납작한 휴대폰 창, 정사각에 가까운 태블릿 창, 아주 긴 가로 창)에서는 전선을 덮지 않게 쉰다 */
-@media (max-width: 599px) and (min-aspect-ratio: 62/100) and (max-aspect-ratio: 1/1), (min-aspect-ratio: 88/100) and (max-aspect-ratio: 1/1), (min-aspect-ratio: 241/100) {
+@media (max-width: 479px) and (min-aspect-ratio: 62/100) and (max-aspect-ratio: 1/1), (min-aspect-ratio: 88/100) and (max-aspect-ratio: 1/1), (min-aspect-ratio: 241/100) {
   .about-me {
     display: none;
   }

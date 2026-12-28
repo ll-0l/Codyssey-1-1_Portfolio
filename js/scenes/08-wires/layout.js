@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const { LAND, PORT, TAB } = Site.eight;
-  const wide = matchMedia('(min-aspect-ratio: 1/1)'), tablet = matchMedia('(min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1)');
+  const wide = matchMedia('(min-aspect-ratio: 1/1)'), tablet = matchMedia('(min-width: 480px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1)');
 
   const place = () => (wide.matches ? LAND : tablet.matches ? TAB : PORT);
   const onLayoutChange = (fn) => [wide, tablet].forEach((q) => q.addEventListener('change', fn));

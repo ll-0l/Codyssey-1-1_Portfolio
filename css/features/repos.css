@@ -617,3 +617,19 @@ a.shell:focus-visible .hub i:last-child,
     font-size: min(29px,6.4cqw);
   }
 }
+/* 눕힌 휴대폰처럼 낮은 화면: 10번에서 감겨 온 카세트가 잘리지 않고 한눈에 들어오게 위쪽 간격과 카세트를 줄인다 */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .repos {
+    padding-top: calc(var(--head,60px) + 8px);
+  }
+  .repo-home {
+    margin-bottom: 8px;
+  }
+  .repo-status,
+  .repo-filter {
+    margin-bottom: 14px;
+  }
+  .player {
+    --tape: min(100cqi - 220px,(100svh - 200px)*1.574);
+  }
+}
