@@ -1,0 +1,326 @@
+/* 10번의 작품 목록: 필름을 펼친 인화지. 열고 닫는 일은 js/scenes/10-works/sheet.js */
+.reel-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reel-view {
+  --h: 42px;
+  --icon: 19px;
+  min-width: 88px;
+}
+.reel.plain .reel-view {
+  display: none;
+}
+.reel:not(.plain) .reel-canvas {
+  transition: opacity .6s, filter .32s, scale .32s;
+}
+.reel-listing .reel-canvas {
+  filter: blur(9px) brightness(.93);
+  scale: 1.06;
+}
+.reel-listing :is(.reel-ring,.reel-words) {
+  opacity: 0;
+  visibility: hidden;
+}
+.reel-list img {
+  display: block;
+}
+.reel-list button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  text-align: left;
+}
+.reel-list :is(.card-info,.card-name,.card-line) {
+  display: block;
+}
+.reel-list .card-name {
+  font: 800 17px/22px var(--font);
+}
+.reel-list .card-line {
+  font: 500 14px/20px var(--font);
+}
+.reel.plain .reel-list .card-info {
+  padding-top: 12px;
+}
+/* ---------- 펼친 필름 ---------- */
+.reel:not(.plain) .reel-sheet {
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='24'%3E%3Crect x='3.5' y='6' width='7' height='12' rx='2.6'/%3E%3C/svg%3E");
+  --rim: 18px;                    /* 구멍이 난 가장자리의 너비 */
+  --pin: 14px 24px;               /* 구멍 하나의 크기 */
+  --foot: 64px;                   /* 아래의 거르기에 내주는 높이 */
+  --row: 106px;                   /* 한 줄의 가장 큰 높이 */
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  right: 16px;
+  top: calc(var(--reel-top) + 39px);
+  bottom: calc(max(14px,env(safe-area-inset-bottom)) + var(--foot));
+  max-width: 480px;
+  height: min(100% - var(--reel-top) - 39px - max(14px,env(safe-area-inset-bottom)) - var(--foot),var(--count,6)*var(--row) + 10px);
+  margin: auto;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 14px;
+  transition: opacity .28s, translate .4s cubic-bezier(.2,.8,.2,1), visibility .28s;
+}
+.reel-listing .reel:not(.plain) .reel-sheet {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+}
+.reel:not(.plain) .reel-sheet::before,.reel:not(.plain) .reel-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: linear-gradient(100deg,rgba(150,160,255,.16),transparent 22% 38%,rgba(255,236,214,.17) 47%,transparent 58%), linear-gradient(#120c50,#0d0840);
+  mask: var(--hole) 0 0/var(--pin) repeat-y, var(--hole) 100% 0/var(--pin) repeat-y, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.reel:not(.plain) .reel-sheet::after {
+  display: none;
+}
+/* 필름이 책상에 떨구는 그림자 */
+.reel-listing .reel:not(.plain) .reel-sheet {
+  filter: drop-shadow(5px 9px 9px rgba(70,14,60,.42));
+}
+.reel-listing .reel:not(.plain) .reel-list {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 5px var(--rim);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  clip-path: none;
+  display: grid;
+  grid-auto-rows: minmax(max-content,1fr);
+  list-style: none;
+}
+.reel-listing .reel:not(.plain) .reel-list li:not([hidden]) ~ li {
+  box-shadow: 0 -2px rgba(160,150,235,.2);
+}
+.reel-listing .reel:not(.plain) .reel-list li[hidden] {
+  display: none;
+}
+.reel-listing .reel:not(.plain) .reel-list button {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 76px;
+  padding: 2px 0;
+  color: #fff1dc;
+}
+.reel-listing .reel:not(.plain) .reel-list img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255,236,214,.14);
+  transition: box-shadow .2s;
+}
+.reel-listing .reel:not(.plain) .reel-list [aria-current="true"] img {
+  box-shadow: 0 0 0 2px #ffd77a, 0 0 14px 2px rgba(255,200,110,.5);
+}
+.reel-listing .reel-list button:focus-visible {
+  outline: 2px solid #fff1dc;
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+.reel:not(.plain) .reel-list .card-line {
+  font: 500 13.5px/17px var(--font);
+  opacity: .92;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+/* 종류는 세로 화면에서 작은 글자 한 줄, 가로 화면에서 칩 */
+.reel-list .card-kind {
+  display: block;
+  font: 600 12px/16px var(--font);
+}
+.reel-listing .reel:not(.plain) .card-kind {
+  color: #d9c6f2;
+}
+.reel-list .card-tags {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (hover:hover) and (pointer:fine) {
+  .reel-listing .reel:not(.plain) .reel-list button:not([aria-current="true"]):hover img {
+    box-shadow: 0 0 0 2px #fff1dc;
+  }
+}
+/* 가로 화면: 필름 두 줄. Works 오른쪽에 나란히 펼친다 */
+@media (min-aspect-ratio:1/1) {
+  .reel-filter {
+    gap: 10px;
+  }
+  .reel:not(.plain) .reel-sheet {
+    --rim: 26px;
+    --pin: 20px 34px;
+    --row: 236px;
+    --mid: 22px;                  /* 두 필름 사이 */
+    left: calc(var(--side) + 160px);
+    right: calc(var(--side) + 40px);
+    top: calc(var(--head) + 12px);
+    bottom: 100px;
+    max-width: 1060px;
+    height: min(100% - var(--head) - 112px,var(--half,3)*var(--row));
+  }
+  .reel:not(.plain) .reel-sheet::before {
+    right: calc(50% + var(--mid)/2);
+  }
+  .reel:not(.plain) .reel-sheet::after {
+    display: block;
+    left: calc(50% + var(--mid)/2);
+  }
+  .reel-listing .reel:not(.plain) .reel-list {
+    grid-template: repeat(var(--half,3),minmax(118px,1fr))/1fr 1fr;
+    grid-auto-flow: column;
+    column-gap: calc(var(--mid) + 2*var(--rim));
+    padding: 0 var(--rim);
+  }
+  .reel-listing .reel:not(.plain) .reel-list button {
+    grid-template-columns: min(48%,24svh) 1fr;
+    gap: 22px;
+  }
+  .reel-listing .reel:not(.plain) .card-kind {
+    display: none;
+  }
+  .reel-listing .reel:not(.plain) .card-tags {
+    display: flex;
+  }
+  .reel-list .card-name {
+    margin: 10px 0 8px;
+    font: 400 clamp(19px,min(1.9vw,3.2svh),30px)/1.15 var(--font-title);
+    letter-spacing: -.01em;
+    text-wrap: balance;
+  }
+  .reel:not(.plain) .reel-list .card-line {
+    font: 500 16px/24px var(--font);
+  }
+}
+/* 세워 든 태블릿 */
+@media (max-aspect-ratio:1/1) and (min-width:600px) {
+  .reel:not(.plain) .reel-sheet {
+    --row: 142px;
+    max-width: 600px;
+  }
+  .reel-listing .reel:not(.plain) .reel-list button {
+    grid-template-columns: 168px 1fr;
+    gap: 22px;
+  }
+  .reel-list .card-kind {
+    font: 600 14px/20px var(--font);
+  }
+  .reel-list .card-name {
+    margin: 2px 0;
+    font: 800 21px/28px var(--font);
+  }
+  .reel:not(.plain) .reel-list .card-line {
+    font: 500 16px/23px var(--font);
+  }
+}
+/* 눕힌 휴대폰 */
+@media (min-aspect-ratio:1/1) and (max-height:480px) {
+  .reel:not(.plain) .reel-sheet {
+    --rim: 18px;
+    --pin: 14px 24px;
+    --mid: 10px;
+    left: calc(var(--side) + 112px);
+    right: 14px;
+    bottom: 88px;
+    top: calc(var(--head) + 4px);
+    height: auto;
+  }
+  .reel-listing .reel:not(.plain) .reel-list {
+    grid-template-rows: repeat(var(--half,3),minmax(max-content,1fr));
+  }
+  .reel-listing .reel:not(.plain) .reel-list button {
+    grid-template-columns: 78px 1fr;
+    gap: 10px;
+    min-height: 74px;
+  }
+  .reel-listing .reel:not(.plain) .card-tags {
+    display: none;
+  }
+  .reel-list .card-name {
+    margin: 0 0 2px;
+    font: 800 14px/19px var(--font);
+    white-space: nowrap;
+  }
+  .reel:not(.plain) .reel-list .card-line {
+    font: 500 12.5px/16px var(--font);
+  }
+}
+/* 눕힌 휴대폰의 맨 위로 화살표는 목록을 가리지 않게 거르기와 나란히 선다. 거르기와 List는 왼쪽 아래의 작품 설명을 가리지 않게 그 옆으로 붙는다 */
+@media (min-aspect-ratio:1/1) and (max-height:480px) {
+  .site.bare~.up.up {
+    bottom: min(32px,100svh - 308px);      /* 돋보기 화면은 340px보다 낮아지지 않는다 */
+  }
+  .reel:not(.plain) .reel-filter {
+    left: auto;
+    right: calc(var(--side) + 58px);
+    translate: none;
+  }
+  /* 맨 위로 화살표가 없는 취업용 */
+  html:not(:has([data-top])) .reel:not(.plain) .reel-filter {
+    right: var(--side);
+  }
+}
+@media (min-aspect-ratio:1/1) and (max-height:480px) and (max-width:699px) {
+  .reel-filter .ui-pills button {
+    padding: 0 11px;
+  }
+  .reel-view {
+    min-width: 0;
+  }
+  .reel-listing .reel:not(.plain) .reel-list button {
+    grid-template-columns: 60px 1fr;
+  }
+  .reel-list .card-name {
+    white-space: normal;
+  }
+}
+/* 휴대폰: 거르기는 왼쪽, 맨 위로 화살표는 다른 화면처럼 오른쪽 구석, List는 그 위 작품 옆 */
+@media (max-aspect-ratio:1/1) and (max-width:599px) {
+  .reel:not(.plain) .reel-filter {
+    left: var(--side);
+    transform: none;
+  }
+  .reel:not(.plain) .reel-view {
+    position: absolute;
+    left: calc(100vw - 2*var(--side));
+    bottom: calc(100% + 8px);
+    translate: -100% 0;
+  }
+  /* 맨 위로 화살표가 없는 취업용에서는 거르기가 가운데에 선다 */
+  html:not(:has([data-top])) .reel:not(.plain) .reel-filter {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  html:not(:has([data-top])) .reel:not(.plain) .reel-view {
+    left: calc(50% + 50vw - var(--side));
+  }
+  .reel:not(.plain) .reel-sheet {
+    --foot: 114px;
+  }
+  .site.bare~.up.up {
+    bottom: calc(max(14px,env(safe-area-inset-bottom)) + 5px);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .reel:not(.plain) .reel-sheet,.reel:not(.plain) .reel-canvas {
+    transition: none;
+  }
+}

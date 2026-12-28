@@ -35,6 +35,8 @@
   <link rel="stylesheet" href="css/scenes/09-skills.css">
   <link rel="stylesheet" href="css/scenes/09-pull.css">
   <link rel="stylesheet" href="css/scenes/10-works.css">
+  <link rel="stylesheet" href="css/scenes/10-ring.css">
+  <link rel="stylesheet" href="css/scenes/10-sheet.css">
   <link rel="stylesheet" href="css/scenes/10-wind.css">
   <link rel="stylesheet" href="css/scenes/11-repos.css">
   <link rel="stylesheet" href="css/scenes/12-ending.css">
@@ -150,6 +152,8 @@
   <script src="js/scenes/09-skills/pull.js" defer></script>
   <script src="js/scenes/10-works/shader.js" defer></script>
   <script src="js/scenes/10-works/reel.js" defer></script>
+  <script src="js/scenes/10-works/ring.js" defer></script>
+  <script src="js/scenes/10-works/sheet.js" defer></script>
   <script src="js/scenes/10-works/wind-art.js" defer></script>
   <script src="js/scenes/10-works/wind.js" defer></script>
   <script src="js/scenes/11-repos/main.js" defer></script>
@@ -401,8 +405,8 @@
           <button type="button" data-kind="all" aria-pressed="true"><span>All</span></button>
           <button type="button" data-kind="service" aria-pressed="false"><span>Service</span></button>
           <button type="button" data-kind="uxui" aria-pressed="false"><span>UX/UI</span></button>
-        </div></div>
-        <ol class="reel-list"></ol>
+        </div><button class="ui-chip reel-view" type="button" aria-expanded="false" aria-controls="reel-list" aria-label="List, 목록으로 보기"><i class="ui-icon i-all" aria-hidden="true"></i><span lang="en">List</span></button></div>
+        <div class="reel-sheet"><ol class="reel-list" id="reel-list"></ol></div>
       </div>
     </article>
 

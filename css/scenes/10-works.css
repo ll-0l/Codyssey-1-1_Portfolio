@@ -215,6 +215,7 @@
 }
 .reel.plain .reel-title {
   position: absolute;
+  translate: none;
   left: var(--side);
   top: var(--reel-top);
 }

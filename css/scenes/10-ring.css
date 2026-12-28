@@ -1,0 +1,80 @@
+/* 10번 돋보기의 테에 박힌 점. 자리는 js/scenes/10-works/ring.js가 렌즈에 맞춰 정한다 */
+.reel-ring {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  outline: none;
+  transition: opacity .3s;
+}
+.reel-ring[hidden],
+.reel.plain .reel-ring {
+  display: none;
+}
+.reel-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.reel-ring path {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 44px;
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: grab;
+  touch-action: none;
+}
+/* 세로 화면은 렌즈 아래쪽이라, 위아래로 쓰는 손은 필름에 넘긴다 */
+.reel-ring.tall path {
+  stroke-width: 38px;
+  touch-action: pan-y;
+}
+.reel-ring.held path {
+  cursor: grabbing;
+}
+/* 테에 박은 자개 같은 작은 점. 빛은 왼쪽 위에서 온다 */
+.reel-ring b {
+  position: absolute;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: #cfb6a9;
+  box-shadow: inset .8px .9px 1.2px rgba(60,20,90,.75), .5px .7px .3px rgba(214,170,255,.6);
+  transition: scale .25s cubic-bezier(.2,1.6,.4,1), background-color .2s;
+}
+.reel-ring b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,#fff6d4,#ffd77a 55%,#f0a63f);
+  box-shadow: 0 0 4px 1px rgba(255,214,130,.85), 0 0 12px 4px rgba(255,190,110,.45);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.reel-ring .lit {
+  scale: 1.35;
+}
+.reel-ring .lit::after {
+  opacity: 1;
+}
+.reel-ring:focus-visible .lit {
+  outline: 2px solid #fff1dc;
+  outline-offset: 3px;
+}
+[data-theme="dark"] .reel-ring b {
+  background-color: #a892b4;
+}
+@media (hover:hover) and (pointer:fine) {
+  .reel-ring:has(path:hover) b:not(.lit) {
+    background-color: #f0dccb;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .reel-ring b,.reel-ring b::after {
+    transition: none;
+  }
+}

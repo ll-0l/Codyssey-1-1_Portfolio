@@ -1,7 +1,8 @@
 /* 10번 만든 것들.
    3D로 미리 그린 빛(그림자, 반사, 렌즈 굴절) 위에 진짜 작품 그림을 올려 필름이 흐르게 한다.
    pos: 지금 돋보기 아래에 있는 필름 칸 번호(소수까지) = base(끌기, 저절로 흐르기, 거르기) + gone(스크롤이 넘긴 칸 수)
-   한 번 넘길 때 작품 하나씩, 언제나 렌즈 정중앙에서 멈춘다. 마지막 작품을 지나면 다음 장면으로 나간다
+   한 번 넘길 때 작품 하나씩, 언제나 렌즈 정중앙에서 멈춘다. 저절로 흐르거나 끌어서 옮긴 작품도, 멈추면 스크롤을 그 작품의 자리로 맞춘다(align)
+   마지막 작품에 멈추면 site:last로 알린다. 거기서 더 밀거나 누르면 다음 장면으로 나간다
    작품마다 걸리는 자리가 있다. 조금 밀면 필름이 살짝 끌려오다 버티고(bend), 정한 길이(NEED)만큼 밀어야 다음 작품으로 넘어간다 */
 (() => {
   'use strict';
@@ -129,14 +130,15 @@
     const shift = w * (.04 + Math.max(1.5 - w / h, 0) * .25), s = Math.max(most / (370 * BIG), (w / 2 + shift) / 1500), r = 370 * BIG * s;
     return { x: w / 2 + Math.max(Math.min(shift, w / 2 - r - 12), 0), y: floor - 1.025 * r, s, r };
   };
-  /* 가로 화면의 이름과 설명: 높이 y에서 왼쪽 선부터 렌즈까지 비어 있는 너비를 재서, 긴 이름도 렌즈에 닿지 않게 한다 */
+  /* 가로 화면의 이름과 설명: 높이 y에서 왼쪽 선부터 렌즈까지 비어 있는 너비를 재서, 긴 이름도 렌즈에 닿지 않게 한다. 납작한 화면에서는 거르기에도 닿지 않게(high: 두 줄일 때의 높이) */
   const settleText = () => {
     if (form === TALL || shown < 0 || root.classList.contains('plain')) return;
     const p = place(), h3 = text.querySelector('h3'), line = text.querySelector('.reel-card');
-    const room = (el) => { let y = -p.y; for (; el && el !== stage; el = el.offsetParent) y += el.offsetTop; return p.x - Math.sqrt(Math.max((p.r * 1.03) ** 2 - y * y, 0)) - text.offsetLeft - 26; };
-    h3.style.removeProperty('--name'); const big = parseFloat(getComputedStyle(h3).fontSize), wide = room(h3), fit = cutName(works[shown].name, big, wide);
+    const pills = filter.getBoundingClientRect().left - stage.getBoundingClientRect().left - 14;
+    const room = (el, high) => { let y = 0; for (; el && el !== stage; el = el.offsetParent) y += el.offsetTop; return Math.min(p.x - Math.sqrt(Math.max((p.r * 1.03) ** 2 - (y - p.y) ** 2, 0)) - 26, y + high > filter.offsetTop ? pills : Infinity) - text.offsetLeft; };
+    h3.style.removeProperty('--name'); const big = parseFloat(getComputedStyle(h3).fontSize), wide = room(h3, 2.2 * big), fit = cutName(works[shown].name, big, wide);
     h3.textContent = fit.lines.join('\n'); h3.style.setProperty('--name', `${Math.min(big, wide / fit.em).toFixed(1)}px`);
-    line.style.setProperty('--line', `${Math.max(room(line), 150).toFixed(0)}px`);
+    line.style.setProperty('--line', `${Math.max(room(line, 54), 150).toFixed(0)}px`);
   };
   const step = () => form.pitch * form.r / PER * place().s;   // 필름 한 칸이 화면에서 차지하는 길이
   const draw = (part = 1, bare = false) => {  // part: 선명함(1이면 화면의 점 그대로), bare: 필름에 비친 이름 없이
@@ -163,12 +165,13 @@
   const tell = () => {                     // 가운데 온 작품의 이름을 바꾼다
     const id = at_(form === TALL ? clamp(Math.round(pos), 0, now.length - 1) : Math.round(pos));
     if (id === shown) return;
-    const first = shown < 0, w = works[id]; shown = id;
+    const first = shown < 0, w = works[id]; shown = id; report();
     const put = () => { root.querySelector('.reel-name h3').textContent = w.name; root.querySelector('.reel-line').textContent = w.line; root.querySelector('.reel-chips').replaceChildren(...w.chips.map((c) => { const b = document.createElement('li'); b.className = 'ui-tag'; b.dataset.kind = TAGS[c]; b.textContent = c; return b; })); settleText(); words.forEach((b) => b.classList.remove('away')); };
     list.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', String(i === id)));
     if (first || calm.matches) return put();
     words.forEach((b) => { b.style.setProperty('--way', speed < 0 ? -1 : 1); b.classList.add('away'); }); clearTimeout(tell.timer); tell.timer = setTimeout(put, 200);
   };
+  const report = () => Site.tell('reel');   // 보이는 작품이나 렌즈의 자리가 바뀌었다(ring.js, sheet.js)
   const goTo = (to, time = 900) => {
     if (form === TALL) return ride(to);
     rest = 0; if (calm.matches) { base = to - gone; pos = to; dirty = true; return; }
@@ -180,12 +183,12 @@
   const pinned = () => scrollY > top() - 2 && scrollY < top() + count() * step() + 2;   // 돋보기가 화면에 꽉 차 있는 동안
   const end = () => top() + root.offsetHeight, near = () => scrollY > top() - lead() + 2 && scrollY < end() + 2;   // 옆 장면과 반씩 걸쳐 있는 동안까지
   const out = (way) => clamp(way > 0 ? end() : top() - lead(), 0, document.documentElement.scrollHeight - innerHeight);
-  const ride = (to) => {
-    letOff();
+  const ride = (to, time = TRIP) => {
+    letOff(); auto = to === 0;
     if (!bend && Math.abs(scrollY - top() - to * step()) < 2) { trip = null; return; }     // 이미 그 자리
     if (calm.matches || !pinned()) { trip = { to, until: performance.now() + 900 }; bend = 0; slide(top() + to * step()); return; }
     const from = gone + bend;              // 끌려온 자리에서 이어서 떠난다. bend는 첫 걸음(carry)이 스크롤로 바꿔 놓을 때 없앤다. 먼저 없애면 필름이 한 장 동안 앞 자리로 튀어 깜빡인다
-    trip = { to, until: Infinity, from, t: 0, time: TRIP * Math.sqrt(Math.max(Math.abs(to - from), .4)), y: null }; stir();
+    trip = { to, until: Infinity, from, t: 0, time: time * Math.sqrt(Math.max(Math.abs(to - from), .4)), y: null }; stir();
   };
   /* ---------- 작품마다 걸리는 자리 ---------- */
   const NEED = 240;                        // 이만큼 밀어야 다음 작품으로 넘어간다(px). 마우스 휠로 세 칸
@@ -197,8 +200,11 @@
   const LAPSE = 1100;                      // 덜 밀고 이만큼 쉬면 제자리로 돌아온다(ms)
   const load = { way: 0, sum: 0, x: 0, flat: false, open: false, last: 0 };   // x: 끌려온 정도(0~1), open: 멈춘 뒤 새로 민 손짓이 있었나
   let stopped = -1e4, came = 0, was = scrollY, stirring = 0;                   // 마지막으로 스크롤된 때와 그 방향
+  const FRESH = 1100;                      // 마지막 작품에 막 멈췄다고 치는 시간(ms). 남은 미끄러짐이 맨 아래 안내를 지우지 않게 한다
+  let auto = true, rested = -1, caught = 0, quiet = false, listing = false;   // auto: 가만히 두면 흐르나, rested: 멈춰 선 작품, caught: 마지막 작품에 막 멈췄다고 치는 때까지, quiet: 다음 scroll은 자리만 맞춘 것, listing: 목록을 보는 중(sheet.js)
   const letOff = () => { load.way = load.sum = load.x = 0; };
-  const busy = () => Boolean(trip) && performance.now() < trip.until;           // 다음 작품으로 가는 중
+  const busy = () => Boolean(trip) && performance.now() < trip.until;   // 다음 작품으로 가는 중
+  const atLast = () => Math.abs(scrollY - top() - count() * step()) < 3;
   const over = (way) => { const to = Math.round((scrollY - top()) / step()) + way; return to >= 0 && to <= count(); };   // 그쪽에 작품이 더 있나
   const lean = (way, size, flat, fresh) => {
     const now = performance.now(), back = !flat && way === -came;              // 되돌아가는 것은 기다리게 하지 않는다
@@ -209,6 +215,7 @@
   };
   const go = () => {
     const { way, flat } = load;
+    if (listing) { load.open = false; letOff(); depart(way); return; }
     if (!flat) { load.open = false; turn(way); letOff(); return; }
     stopped = performance.now() + TRIP; load.open = false; base += bend; bend = 0; letOff(); goTo(Math.round(pos) + way, TRIP);
   };
@@ -229,7 +236,7 @@
     if (sum) load.x = Math.min(load.x + Math.max(gap, ms) / TUG, sum / NEED, 1);     // 느린 기기는 한 장면이 길다. 이미 다 민 것을 먼저 센다
     if (sum && load.x < 1 && performance.now() - load.last > LAPSE) letOff();
     if (load.sum) {
-      if (!busy()) { const far = flat || over(way) ? LEAN * (1 - (1 - load.x) ** 2) : NUDGE * Math.sin(Math.PI * load.x); bend = calm.matches ? 0 : way * far; }
+      if (!busy()) { const far = flat || over(way) ? LEAN * (1 - (1 - load.x) ** 2) : NUDGE * Math.sin(Math.PI * load.x); bend = calm.matches || listing ? 0 : way * far; }
       if (load.x === 1) go();
     } else if (!drag?.lean) { bend *= Math.exp(-ms / 110); if (Math.abs(bend) < 5e-4) bend = 0; }
     if (!calm.matches) dirty = true;         // 움직임을 줄인 기기는 필름이 끌려오지 않으니 다시 그릴 것이 없다
@@ -238,29 +245,47 @@
   addEventListener('click', ({ target }) => { if (trip?.until === Infinity && target.closest?.('a, button')) trip = null; }, { capture: true });   // 메뉴와 버튼이 옮기는 스크롤을 붙잡지 않는다. 필름은 settle이 가까운 작품에 세운다
   /* 손가락이 직접 끌고 가는 스크롤은 막 멈춘 것으로 치지 않는다. 치면 9번과 11번 쪽으로 쓸 때 끌고 간 만큼이 0이 되어, 놓는 순간 되돌아온다 */
   const dragged = () => Boolean(drag?.on) && trip?.until !== Infinity;
-  addEventListener('scroll', () => { if (dragged()) { was = scrollY; return; } stopped = performance.now(); came = Math.sign(scrollY - was) || came; was = scrollY; if (!load.sum) load.open = false; }, { passive: true });
+  addEventListener('scroll', () => { if (dragged()) { was = scrollY; return; } if (quiet) { quiet = false; stopped = performance.now(); was = scrollY; return; } stopped = performance.now(); came = Math.sign(scrollY - was) || came; was = scrollY; if (!load.sum) load.open = false; }, { passive: true });
   /* 휠과 트랙패드: 손짓 한 번에 한 작품. 트랙패드의 남은 미끄러짐은 세지 않는다 */
   const push = { time: 0, size: 0, from: 0, out: false, leave: false };
   const turn = (way) => {                  // 앞뒤 작품으로. 끝에서는 옆 장면으로. 갈 곳이 없으면 false
+    if (glide && form === WIDE && pinned()) { if (way < 0) goTo(Math.round(glide.from + gone)); return true; }   // 저절로 흐르던 중이면 그 걸음으로 친다
     if (!pinned() && !(trip && performance.now() < trip.until)) {
       const low = scrollY < top(); if (low === way > 0) { ride(low ? 0 : count()); return true; }
     }
     const from = trip && performance.now() < trip.until ? trip.to : Math.round((scrollY - top()) / step()), to = from + way;
     if (to >= 0 && to <= count()) { ride(to); return true; }
+    if (to > count() && busy()) return true;
     const y = out(way);
     if ((y - scrollY) * way < 2) return false;
     trip = null; push.leave = true; slide(y); return true;
   };
+  const jump = (i) => { const y = top() + i * step(); quiet = Math.abs(scrollY - y) > .5; if (quiet) scrollTo({ top: y, behavior: 'instant' }); follow(); };
+  const align = () => {                    // 가로에서 저절로 흐르거나 끌어서 온 작품을 스크롤의 자리로 바꾼다. 보이는 그림은 그대로다
+    if (!base && !cut) return;
+    const i = mod(Math.round(pos) - cut, now.length); cut = 0; old = now; base = 0; hover = -99; jump(i);
+  };
+  const land = () => {                     // 멈춰 섰나. 마지막 작품에 새로 왔으면 알린다
+    if (scrollY >= end() - 2 || scrollY < top() - 2) { rested = -1; return; }
+    if (!pinned() || busy() || glide || held || pull || bend || load.sum || drag?.on || finger || Math.abs(pos - Math.round(pos)) > .02) return;
+    if (form === WIDE) align();
+    const i = Math.round(gone), from = rested;
+    if (i === from) return;
+    rested = i; if (!i) auto = true;
+    if (from >= 0 && i === count() && i && !listing) { caught = performance.now() + FRESH; Site.tell('last'); }
+  };
+  /* 목록에서 옆 장면으로: 필름을 그쪽 끝 작품에 맞춰 놓고 나간다 */
+  const depart = (way) => { Site.tell('reel-leave'); glide = null; base = 0; cut = 0; old = now; jump(way > 0 ? count() : 0); rested = way > 0 ? count() : 0; push.leave = true; slide(out(way)); };
   /* 손가락: 쓸기 한 번에 한 자리. 브라우저에 맡기면 손을 뗀 뒤의 미끄러짐이 11번까지 지나치므로, 돋보기에서는 화면이 손가락을 직접 따라가고 놓으면 다음 자리로 넘긴다.
      작품 사이에서는 스크롤은 그대로 두고 필름만 손가락에 끌려오며 버틴다 */
   const FLICK = .07, PULL = .15, SOFT = .3, PAUSE = 350;   // 넘어가려면 휙 쓸 때, 천천히 밀 때 움직여야 하는 길이(화면 높이의 몇 배). 필름이 끌려오는 끝(칸). 막 멈춘 작품에서 쉬는 시간(ms)
   let drag = null;                         // { x, y, from, seats, on, last, time, speed, went, lean }. went: 손가락이 끌고 간 만큼, lean: 필름만 끌려오는 중인가
   const grab = ({ touches, target, timeStamp }) => {
     drag = null;
-    if (touches.length !== 1 || !works.length || root.classList.contains('plain') || !target.closest?.('.reel, #scene-11')) return;
+    if (touches.length !== 1 || !works.length || root.classList.contains('plain') || !target.closest?.('.reel, #scene-11') || (form === WIDE && target.closest('.reel-ring'))) return;
     if (scrollY < top() - 2 || scrollY > end() + 2) return;
     const [{ clientX: x, clientY: y }] = touches;
-    drag = { x, y, from: scrollY, on: false, last: y, time: timeStamp, speed: 0, went: 0, seats: [out(-1), ...now.map((_, i) => top() + i * step()), end()] };
+    drag = { x, y, list: listing, inner: listing && Boolean(target.closest('.reel-list')), from: scrollY, on: false, last: y, time: timeStamp, speed: 0, went: 0, seats: [out(-1), ...now.map((_, i) => top() + i * step()), end()] };
   };
   const track = (e) => {
     if (!drag) return;
@@ -269,17 +294,19 @@
       if (Math.max(Math.abs(moved), Math.abs(x - drag.x)) < 3) return;
       const away = moved > 0 && from > seats.at(-1) - 3;   // 11번에서 아래로 가는 것은 12번의 일이라 브라우저에 맡긴다
       if (Site.pause.on) return;           // 옆 장면에서 막 와서 붙잡혀 있다(js/core/pause.js)
+      if (drag.inner && (moved > 0 ? list.scrollTop + list.clientHeight < list.scrollHeight - 1 : list.scrollTop > 0)) { drag = null; return; }   // 긴 목록은 안에서 먼저 스크롤되고, 끝에서 더 쓸면 옆 장면으로
       if (away || Math.abs(x - drag.x) > Math.abs(moved) || e.touches.length > 1 || !e.cancelable) { drag = null; return; }
       drag.on = true;
     }
     if (e.cancelable) e.preventDefault();
+    if (drag.list) { const dt = Math.max(1, e.timeStamp - drag.time); drag.speed += ((drag.last - y) / dt - drag.speed) * Math.min(1, dt / 40); Object.assign(drag, { last: y, time: e.timeStamp, went: moved, lean: true }); return; }
     if (trip?.until === Infinity || (Math.sign(moved) === came && performance.now() - stopped < PAUSE)) {   // 넘기는 중이거나 막 멈췄다. 여기까지 민 것은 세지 않는다
       Object.assign(drag, { y, from: scrollY, last: y, time: e.timeStamp, speed: 0, went: 0 }); return;
     }
     const dt = Math.max(1, e.timeStamp - drag.time); drag.speed += ((drag.last - y) / dt - drag.speed) * Math.min(1, dt / 40); drag.last = y; drag.time = e.timeStamp;
     drag.went = clamp(from + moved, seats.findLast((s) => s < from - 3) ?? from, seats.find((s) => s > from + 3) ?? from) - from;
     const home = seats.findIndex((s) => Math.abs(s - from) <= 3), next = home + Math.sign(moved);
-    drag.lean = home > 0 && home < seats.length - 1 && next > 0 && next < seats.length - 1;
+    drag.lean = home > 0 && home < seats.length - 1 && next > 0;        // 마지막 작품도 다른 작품만큼 버틴 뒤에 11번으로 간다
     if (drag.lean) { drag.went = moved; letOff(); bend = calm.matches ? 0 : Math.sign(moved) * SOFT * (1 - Math.exp(-Math.abs(moved) / (SOFT * step()))); dirty = true; }
     else if (bend) { bend = 0; dirty = true; }
     scrollTo({ top: drag.lean ? from : from + drag.went, behavior: 'instant' });
@@ -288,10 +315,11 @@
      손을 떼는 순간 pause.js가 전환을 보여 주려고 스크롤을 되돌려 놓을 수 있어, scrollY가 아니라 손가락이 끌고 간 만큼으로 센다 */
   const letGo = (e) => {
     if (!drag?.on) { drag = null; return; }
-    const { from, seats, speed, time, went: moved, lean: soft } = drag, fast = e.timeStamp - time < 90 && Math.abs(speed) > .25; drag = null;
+    const { from, seats, speed, time, went: moved, lean: soft, list: listed } = drag, fast = e.timeStamp - time < 90 && Math.abs(speed) > .25; drag = null;
     const least = soft ? innerHeight * (fast ? FLICK : PULL) : fast ? 0 : 60;
     const way = Math.abs(moved) <= least || (fast && speed * moved <= 0) ? 0 : Math.sign(moved);
     if (soft && !way) return stir();       // 덜 밀었으면 제자리로 돌아온다
+    if (listed) return depart(way);
     if (!moved) return;                    // 넘기는 중에 쓴 것은 세지 않는다
     const home = seats.findIndex((s) => Math.abs(s - from) <= 3);
     const to = way > 0 ? seats.findIndex((s) => s > from + 3) : way < 0 ? seats.findLastIndex((s) => s < from - 3) : home;
@@ -317,6 +345,11 @@
     if (e.ctrlKey || !works.length || root.classList.contains('plain')) return;
     const flat = Math.abs(e.deltaX) > Math.abs(e.deltaY), d = (flat ? e.deltaX : e.deltaY) * (e.deltaMode ? 40 : 1), size = Math.abs(d), t = e.timeStamp;
     if (!d || (flat && form === TALL)) return;
+    if (listing && near()) {               // 목록: 안에서 더 스크롤될 데가 있으면 맡기고, 없으면 옆 장면으로
+      const inner = e.target.closest?.('.reel-list'), more = inner && (d > 0 ? inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1 : inner.scrollTop > 0);
+      if (flat || more) return;
+      e.preventDefault(); lean(Math.sign(d), size, false, t - push.time > 140); push.time = t; return;
+    }
     if (push.leave && !flat) { if (t - push.time < 140) { push.time = t; return e.preventDefault(); } push.leave = false; }
     if (!flat && !near()) { push.time = t; push.size = size; push.out = true; return; }
     const fresh = t - push.time > 140, notch = size >= 40 && (e.deltaMode || Math.abs(e.wheelDeltaY || e.wheelDeltaX) % 120 === 0), again = t - push.from > 620 && (notch || size > push.size * 1.3 + 8);
@@ -363,7 +396,7 @@
     if (form === WIDE) {
       const before = pos;
       if (glide) { glide.t = Math.min(glide.t + dt * 1000 / glide.time, 1); base = glide.from + (glide.to - glide.from) * ease(glide.t); if (glide.t === 1) glide = null; }
-      else if (!held && !calm.matches && !still && gone === 0 && Math.abs(scrollY - top()) < 2) { rest += dt; if (rest > 3.4) goTo(Math.round(pos) + 1, 1500); }   // 가만히 두면 한 작품씩 흘러가 멈춘다
+      else if (!held && !calm.matches && !still && !listing && auto && rested >= 0 && rested < count() && pinned() && !busy()) { rest += dt; if (rest > 3.4) goTo(Math.round(pos) + 1, 1500); }   // 가만히 두면 한 작품씩 흘러가 멈춘다. 마지막 작품에서는 더 가지 않는다
       else rest = 0;
       pos = base + gone; if (Math.abs(pos - before) > 1e-5) { speed = pos - before; dirty = true; }
     } else if (pull) {
@@ -371,6 +404,7 @@
       if (pull.t < 1) slip = pull.t ** 3 * 5; else { if (pull.swap) { pull.swap(); pull.swap = null; } slip = -5 * (1 - Math.min(pull.t - 1, 1)) ** 3; if (pull.t >= 2) { pull = null; slip = 0; } }
       dirty = true;
     }
+    if (works.length) land();
     if (Math.abs(lens.z - lens.to) > .001) { lens.z += (lens.to - lens.z) * Math.min(dt * 7, 1); dirty = true; }
     if (dirty) {
       dirty = false; pace.at = time; pace.count += 1;
@@ -399,7 +433,7 @@
     if (next !== form) { kept = base ? now.indexOf(at_(Math.round(pos))) : -1; form = next; glide = null; hover = -99; lens.to = lens.z = 1; old = now; cut = 0; base = 0; }
     const size = step(); root.style.setProperty('--step', `${size}px`); root.style.setProperty('--run', `${count() * size}px`);
     const p = place(); [['x', p.x], ['y', p.y], ['r', p.r]].forEach(([k, v]) => page.style.setProperty(`--lens-${k}`, `${v.toFixed(1)}px`));
-    settleText(); fetchPlates(); follow(); dirty = true;
+    settleText(); fetchPlates(); follow(); report(); dirty = true;
   };
   const fetchPlates = async () => {
     if (!awake) return;                    // 가까이 가기 전에는 그림을 받지 않는다
@@ -432,8 +466,15 @@
   canvas.addEventListener('pointerleave', () => { still = document.activeElement === canvas && canvas.matches(':focus-visible'); hover = -99; lens.to = 1; dirty = true; });
   root.addEventListener('wheel', wheel, { passive: false });
   /* 마지막 작품에 멈춰 있나. 이때 누르면 11번으로 간다(js/core/tap.js). 가로에서 필름을 누르는 것은 그 작품을 가운데로 데려오는 일이라 뺀다 */
-  Object.defineProperty(Site.reel, 'last', { get: () => artReady && has(isDark() ? 'night' : 'day') && !root.classList.contains('plain') && !held && !glide && !pull && !(trip && performance.now() < trip.until) && Math.abs(scrollY - top() - count() * step()) < 3 });
-  Object.assign(Site.reel, { next: () => turn(1), owns: (e) => { if (form === TALL || e.target !== canvas) return false; const q = spot(e); return q.onFilm && !q.inLens; } });
+  Object.defineProperty(Site.reel, 'last', { get: () => artReady && has(isDark() ? 'night' : 'day') && !root.classList.contains('plain') && !held && !glide && !pull && !listing && !busy() && atLast() });
+  Object.assign(Site.reel, { next: () => turn(1), owns: (e) => { if (e.target.closest?.('.reel-ring')) return true; if (form === TALL || e.target !== canvas) return false; const q = spot(e); return q.onFilm && !q.inLens; } });
+  /* ring.js와 sheet.js가 쓴다. at: 지금 작품의 차례, reach: 그 차례의 작품으로, show: 작품 번호로 */
+  Object.defineProperties(Site.reel, {
+    at: { get: () => Math.max(now.indexOf(shown), 0) }, count: { get: () => now.length }, tall: { get: () => form === TALL }, name: { get: () => works[shown]?.name ?? '' },
+    caught: { get: () => performance.now() < caught }, busy: { get: () => busy() || Boolean(glide || pull) },
+    listing: { get: () => listing, set: (on) => { listing = on; rest = 0; letOff(); stir(); } }
+  });
+  Object.assign(Site.reel, { place, reach: (i, time) => { if (glide) { pos = glide.to + gone; base = glide.to; glide = null; } if (form === WIDE) align(); ride(clamp(i, 0, count()), time); }, depart: (way) => depart(way) });
   Site.reel.wheel = wheel;                 // 9번에서 넘어오는 동안은 9번 위의 휠도 같은 규칙을 따른다(pull.js)
   addEventListener('touchstart', (e) => { finger = true; if (trip?.until !== Infinity) trip = null; grab(e); wall = !works.length || root.classList.contains('plain') ? 0 : scrollY < top() - 2 ? 1 : scrollY > end() + 2 ? -1 : 0; }, { passive: true });
   [root, document.getElementById('scene-11')].forEach((el) => el?.addEventListener('touchmove', track, { passive: false }));
@@ -450,6 +491,7 @@
     if (!way || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !works.length || !near() || root.classList.contains('plain')) return;
     if (e.target.closest?.('input,textarea,select,[contenteditable]') || (e.key === ' ' && e.target.closest?.('button,a'))) return;
     if (pinned() && e.repeat && (busy() || performance.now() - stopped < HOLD)) return e.preventDefault();   // 누르고 있어도 작품마다 멈춘다
+    if (listing) { if (e.target.closest?.('.reel-list') && list.scrollHeight > list.clientHeight + 2) return; e.preventDefault(); depart(way); return; }
     if (turn(way)) e.preventDefault();
   });
   canvas.addEventListener('keydown', (e) => {
@@ -461,12 +503,16 @@
   document.addEventListener('site:works', ({ detail }) => { if (works.length) pick(detail.kind); });   // 거르기 버튼은 js/features/works.js가 맡는다
 
   /* ---------- 시작 ---------- */
+  /* 목록: 필름을 펼친 인화지(sheet.js가 열고 닫는다). 닫혀 있을 때는 화면 낭독기와 탭 키가 쓴다 */
   const build = () => {
+    const word = (name, text, tag = 'span') => Object.assign(document.createElement(tag), { className: name, textContent: text });
     list.replaceChildren(...works.map((w, i) => {
-      const li = document.createElement('li'), b = document.createElement('button'), im = new Image(), t = document.createElement('p');
-      b.type = 'button'; b.textContent = w.name; t.textContent = `${w.line}. ${w.chips.join(', ')}`; im.alt = w.alt; im.loading = 'lazy'; im.width = 1500; im.height = 1000; im.src = w.lens;
-      b.addEventListener('click', () => { const from = Math.round(pos); for (let k = 0; k < 30; k++) if (at_(form === TALL ? k : from + k) === i) return goTo(form === TALL ? k : from + k); });
-      li.append(im, b, t); return li;
+      const li = document.createElement('li'), b = document.createElement('button'), im = new Image(), info = word('card-info', ''), tags = word('card-tags', '');
+      b.type = 'button'; im.alt = w.alt; im.loading = 'lazy'; im.width = 1500; im.height = 1000; im.src = w.lens;
+      tags.append(...w.chips.map((c) => { const tag = word('ui-tag', c); tag.dataset.kind = TAGS[c]; return tag; }));
+      info.append(word('card-kind', w.chips.join(', ')), tags, word('card-name', w.name, 'strong'), word('card-line', w.line)); b.append(im, info);
+      b.addEventListener('click', () => { const to = now.indexOf(i); if (to < 0) return; Site.tell('reel-leave'); Site.reel.reach(to); });
+      li.append(b); return li;
     }));
   };
   (async () => {

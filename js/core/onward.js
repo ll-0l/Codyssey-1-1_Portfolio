@@ -85,7 +85,7 @@
     const keys = scene === '6' && !upright.matches && !flat.matches ? [...document.querySelectorAll('#six-keys button')].map((el) => el.getBoundingClientRect()) : [];
     const last = keys.sort((a, b) => b.right - a.right)[0];
     put('--low', pills ? innerHeight - pills.top : null);
-    put('--mid', pills ? pills.left + pills.width / 2 : last?.width ? last.right + last.width * 0.2 + words.offsetWidth / 2 + 8 : null);
+    put('--mid', pills && !upright.matches ? parseFloat(getComputedStyle(document.getElementById('scene-10')).getPropertyValue('--lens-x')) || pills.left + pills.width / 2 : last?.width ? last.right + last.width * 0.2 + words.offsetWidth / 2 + 8 : null);
   };
   /* 글이나 버튼에 닿으면 작게 줄이고, 옆의 빈 곳으로 비키고, 그래도 닿으면 점을 떼고 글자만 앉고, 그래도 닿으면 나오지 않는다. 납작한 화면의 11번은 카세트가 가운데 아래까지 차서 왼쪽 빈 곳에, 9번은 그림자가 왼쪽으로 기울면 오른쪽 빈 곳에, 눕힌 휴대폰의 1번은 인사 왼쪽에 앉는다 */
   const seat = (scene) => {
@@ -151,7 +151,15 @@
       if (scene) show(scene.dataset.scene); else again(0.4);
     }, calm * 1000);
   };
-  const touched = () => { hide(); told = false; again(); };
+  /* 10번의 마지막 작품에 막 멈춘 동안(Site.reel.caught)에는 남은 스크롤에 물러나지 않는다 */
+  const SLIDES = ['scroll', 'wheel', 'touchmove', 'pointerup'];
+  const touched = (event) => {
+    if (Site.reel?.caught && SLIDES.includes(event?.type)) return;
+    hide();
+    told = false;
+    again();
+  };
+  document.addEventListener('site:last', () => again(0.2));     // 마지막 작품이 나오면 기다리지 않고 바로
 
   ['scroll', 'wheel', 'touchmove', 'pointerdown', 'pointerup', 'keydown'].forEach((type) => addEventListener(type, touched, { passive: true, capture: true }));
   addEventListener('pointermove', ({ pointerType }) => { if (pointerType === 'mouse' && told && !shown) again(REST); }, { passive: true });
