@@ -201,9 +201,9 @@
   pointer-events: none;
 }
 
-/* ---------- 불이 켜진 뒤에 문장과 함께 나오는 소개의 끝: 이름의 ㅇ 두 개로 된 심볼과 이름 ----------
+/* ---------- 불이 켜진 뒤에 문장과 함께 나오는 소개의 끝: 이름의 ㅇ 두 개로 된 심볼 ----------
    심볼은 켜진 그림과 같은 구름, 같은 빛, 같은 필름으로 찍은 조각이다. 상자를 그림 상자(.view)와 똑같이 놓아, 조각의 털과 그림자가 밑의 그림과 맞는다.
-   --sx --sy --sw --sh 조각의 자리, --nx --ny 이름의 자리, --end 이름이나 고리가 끝나는 높이. 모두 그림에 대한 비율이다.
+   --sx --sy --sw --sh 조각의 자리, --end 고리가 끝나는 높이. 모두 그림에 대한 비율이다.
    화면이 짧아 그 끝이 잘리면 상자를 통째로 올린다(--up).
    조각에는 켜진 구름이 함께 찍혀 있어서, 밑의 그림이 어두울 때 보이면 그 자리만 먼저 환해 보인다. 그래서 빛이 다 번진 뒤에 나타나고, 꺼질 때는 빛보다 먼저 사라지고,
    넘어가는 그림(.film)에는 덮이게 판(.pane) 안에 둔다 */
@@ -222,26 +222,19 @@
   --sy: .84123;
   --sw: .34615;
   --sh: .10071;
-  --nx: .06000;
-  --ny: .91850;
   --end: .91850;
   --rings-day: url(../../images/08-lamp/symbol-port-day.webp);
   --rings-night: url(../../images/08-lamp/symbol-port-night.webp);
-  --tall: 40px;
   --w: max(100cqw, 100cqh * var(--ar));
   --h: calc(var(--w) / var(--ar));
   --y: calc((100cqh - var(--h)) * var(--fy));
-  --up: max(0px, var(--y) + var(--h) * var(--end) + var(--tall) + 14px + var(--bar) - 100cqh);
+  --up: max(0px, var(--y) + var(--h) * var(--end) + 14px + var(--bar) - 100cqh);
   position: absolute;
   left: calc((100cqw - var(--w)) * var(--fx));
   top: calc(var(--y) - var(--up));
   width: var(--w);
   height: var(--h);
-  color: #3a2f5c;
   pointer-events: none;
-}
-[data-theme="dark"] .about-me {
-  color: var(--on-sky);
 }
 .about-me .rings {
   position: absolute;
@@ -254,51 +247,6 @@
 .about-me .rings.night {
   background-image: var(--rings-night);
 }
-.about-me p {
-  position: absolute;
-  z-index: 1;                    /* 요정(#eight-fairies)이 이름을 가리지 않게 그 위에. 넘어가는 그림(.film, 2)보다는 밑 */
-  left: calc(var(--nx) * 100%);
-  top: calc(var(--ny) * 100%);
-  margin: 0;
-  white-space: nowrap;
-}
-/* 밤에는 전구 빛을 받은 털이 글자만큼 밝아서, 이름 밑의 솜에 그늘을 조금 드리운다 */
-[data-theme="dark"] .about-me p::before {
-  content: "";
-  position: absolute;
-  inset: -14px -24px;
-  background: radial-gradient(closest-side, rgb(24 16 66 / .6), rgb(24 16 66 / .46) 50%, transparent);
-}
-/* 이름은 낮에는 솜에 눌린 잉크, 밤에는 하늘 문구와 같은 솜구름 결이다(letters-sky.css와 같은 결 그림과 필터) */
-.about-me p > * {
-  position: relative;
-  display: block;
-  width: fit-content;
-  background: linear-gradient(rgb(104 62 92 / .5) 0 0), url(../../images/features/ink-paper-day.webp) 0 0 / 128px;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-[data-theme="dark"] .about-me p > * {
-  background-image: linear-gradient(rgb(255 226 188 / .5) 0 0), url(../../images/features/ink-sky-night.webp);
-}
-.about-me b {
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.3;
-  filter: url(#cut-r-small);
-}
-[data-theme="dark"] .about-me b {
-  filter: url(#puff-small);
-}
-.about-me p > span {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-[data-theme="dark"] .about-me p > span {
-  filter: url(#puff-tiny);
-}
 /* 키가 작은 휴대폰: 조명 왼쪽의 구름. 창의 높이가 아니라 장면의 높이로 갈라, 주소창이 접혀도 자리가 튀지 않는다 */
 @container (min-aspect-ratio: 93/200) {
   .about-me {
@@ -306,19 +254,9 @@
     --sy: .70261;
     --sw: .29487;
     --sh: .09123;
-    --nx: .05200;
-    --ny: .77500;
     --end: .77500;
     --rings-day: url(../../images/08-lamp/symbol-low-day.webp);
     --rings-night: url(../../images/08-lamp/symbol-low-night.webp);
-    --tall: 36px;
-  }
-  /* 오른쪽으로 본체에 가는 전선이 지나가서 이름을 두 줄로 쌓는다 */
-  .about-me b {
-    font-size: clamp(14px, 3.9cqw, 18px);
-  }
-  .about-me p > span {
-    font-size: clamp(11px, 2.85cqw, 13px);
   }
 }
 @media (min-width: 600px) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) {
@@ -327,12 +265,9 @@
     --sy: .84375;
     --sw: .25000;
     --sh: .11563;
-    --nx: .22500;
-    --ny: .90200;
     --end: .93700;
     --rings-day: url(../../images/08-lamp/symbol-tab-day.webp);
     --rings-night: url(../../images/08-lamp/symbol-tab-night.webp);
-    --tall: 0px;
   }
 }
 @media (min-aspect-ratio: 1/1) {
@@ -341,12 +276,9 @@
     --sy: .77500;
     --sw: .16250;
     --sh: .17000;
-    --nx: .17100;
-    --ny: .86200;
     --end: .90500;
     --rings-day: url(../../images/08-lamp/symbol-land-day.webp);
     --rings-night: url(../../images/08-lamp/symbol-land-night.webp);
-    --tall: 0px;
   }
 }
 /* 옆으로 넓은 창: 단자대에 겹치지 않게 전선 아래의 구름 위 */
@@ -356,8 +288,6 @@
     --sy: .69200;
     --sw: .15750;
     --sh: .15800;
-    --nx: .29600;
-    --ny: .77800;
     --end: .81500;
     --rings-day: url(../../images/08-lamp/symbol-wide-day.webp);
     --rings-night: url(../../images/08-lamp/symbol-wide-night.webp);
@@ -369,61 +299,18 @@
     display: none;
   }
 }
-@media (min-width: 768px) {
-  .about-me p {
-    translate: 0 -50%;
-  }
-  .about-me p > * {
-    display: block;
-  }
-  .about-me b {
-    font-size: clamp(22px, 1.45cqw, 34px);
-  }
-  .about-me p > span {
-    font-size: clamp(15px, .98cqw, 23px);
-  }
-}
-/* 브라우저를 꽉 채운 노트북처럼 납작한 창: 전선이 모이는 갈림목의 아래, 조명 왼쪽의 구름. 이름은 창 아래에 잘리지 않을 만큼만 내려온다 */
+/* 브라우저를 꽉 채운 노트북처럼 납작한 창: 전선이 모이는 갈림목의 아래, 조명 왼쪽의 구름. */
 @media (min-aspect-ratio: 203/100) {
   .about-me {
     --sx: .35000;
     --sy: .62800;
     --sw: .11563;
     --sh: .11200;
-    --nx: .44700;
-    --ny: .69000;
     --end: 0;
     --rings-day: url(../../images/08-lamp/symbol-flat-day.webp);
     --rings-night: url(../../images/08-lamp/symbol-flat-night.webp);
   }
-  .about-me p {
-    top: min(var(--ny) * 100%, 100cqh - var(--y) - max(1.4cqw, 18px) - 5px);
-    translate: 0 -50%;
-  }
-  .about-me p > * {
-    display: block;
-  }
-  .about-me b {
-    font-size: clamp(15px, 1.2cqw, 30px);
-  }
-  .about-me p > span {
-    font-size: clamp(11px, .85cqw, 21px);
-  }
-  [data-theme="dark"] .about-me p::before {
-    inset: -10px -14px;
-  }
 }
-/* 사파리는 svg 필터를 거친 작은 글자를 흐리게 그려서, 그림자만 쓴다(letters-sky.css와 같은 방식) */
-@supports (font: -apple-system-body) {
-  .about-me b,
-  .about-me p > span {
-    filter: drop-shadow(-.02em .04em .3px rgb(255 253 246 / .9));
-  }
-  [data-theme="dark"] .about-me :is(b, p > span) {
-    filter: drop-shadow(0 0 1.2px rgb(255 201 138 / .4));
-  }
-}
-
 /* 되감기(8번에서 9번): 지나온 여섯 장면의 ㅇ을 거꾸로 빠져나오는 그림 72장이라 다른 이음보다 길게 넘긴다.
    8번의 나가는 길이와 9번의 들어오는 길이는 늘 같아야 한다 */
 .scene[data-rewind] {
@@ -438,4 +325,10 @@
 /* 문장은 다른 이음에서와 같은 빠르기로 물러난다 */
 .staged [data-rewind="out"] > .stage > :is(.line, .words) {
   opacity: calc(min((var(--i) - .9) * 10, 1 - var(--o) * 10));
+}
+/* 눕힌 휴대폰: 문장이 단자대에 걸리지 않게 머리글 바로 밑으로 */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  #scene-8 .line {
+    top: calc(var(--head) + 10px);
+  }
 }

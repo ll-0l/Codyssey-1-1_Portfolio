@@ -21,11 +21,13 @@
 
   /* pad: 손이 닿는 자리(요소). ready(): 그릴 준비가 되었나. paint(far, dt, speed): 그리기. speed는 1초에 자라는 만큼
      reach: 다 자랄 때까지 문질러야 하는 길이(pad 너비의 배수), more: 다 자란 뒤 다음 장면으로 갈 때까지의 길이, fast: 손으로 가장 빨리 자라는 빠르기(1초), dive: 다음 장면까지 가는 시간(ms)
-     path(어디쯤): 시범에서 손가락이 지나갈 길. 0에서 1까지를 pad 안의 점으로, trial: 시범에서 자라 보이는 만큼
+     path(어디쯤): 시범에서 손가락이 지나갈 길. 0에서 1까지를 pad 안의 점으로, trial: 시범에서 자라 보이는 만큼. 0이면 시범은 길만 보인다
+     sink: 시범이나 지나가던 마우스로 자란 것이 도로 가라앉는 빠르기(1초). 적지 않으면 trial만큼
+     brush: 누르지 않은 마우스로도 이만큼 자라면 만진 것으로 본다. 적지 않으면 trial보다 조금 더
      enough: 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 적지 않으면 NEAR
      press(점): 다 자란 뒤 그 자리를 누르면 다음 장면으로 가나
      move(점, 앞의 점, 상자, 시범인가): 손이 지나간 길을 문지른 길이로 바꾸는 셈. 적지 않으면 지나간 길이 그대로 */
-  const touch = (el, { pad, ready, paint, reach = 5, more = 3, fast = 0.5, slow = 0.9, dive = 3600, move, press, path, trial = 0.3, enough = NEAR }) => {
+  const touch = (el, { pad, ready, paint, reach = 5, more = 3, fast = 0.5, slow = 0.9, dive = 3600, move, press, path, trial = 0.3, sink = trial * 1.1, brush = trial + 0.08, enough = NEAR }) => {
     const scenes = [...document.querySelectorAll('.scene')];
     const next = scenes[scenes.indexOf(el) + 1];
     const at = { x: 0, y: 0, down: false, seen: false };
@@ -78,7 +80,7 @@
       if (x && before && rub < 0.02) move?.(ghost, before, pad.getBoundingClientRect(), true);
       if (x) far = Math.max(far, Math.min(trial * ease(x * 1.2), far + dt * trial * 1.2));   // 도중에 손이 스쳐도 튀지 않게 조금씩 따라간다
       if (own || alone || want >= 0.02 || !free || rub >= 0.02) return false;
-      if (!x) far = Math.max(0, far - dt * trial * 1.1);
+      if (!x || !trial) far = Math.max(0, far - dt * sink);
       return true;
     };
     const grow = (dt) => {
@@ -86,7 +88,7 @@
       const want = now.out > 0 || alone || rest ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
       rub = near(rub, hand / dt, dt * 12);
       busy = clamp(busy + hand - dt * 0.9, 0, 1.6);
-      if (at.down && hand > 0 || busy > MINE || (far > trial + 0.08 && rub > 0.02)) mine = true;
+      if (at.down && hand > 0 || busy > MINE || (far > brush && rub > 0.02)) mine = true;
       else if (busy === 0 && !at.down) mine = false;
       hand = 0;
       stood += dt;

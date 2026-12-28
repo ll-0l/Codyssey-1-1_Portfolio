@@ -37,7 +37,6 @@ main > section:focus,
 
 /* 첫 화면으로 돌아가는 Home(평가용): 300px을 넘으면 화면 아래에서 스르륵 올라온다 */
 .up {
-  --d: 48px;
   --icon: 16px;
   align-content: center;
   font: 800 11px/13px var(--font);
@@ -45,7 +44,7 @@ main > section:focus,
   position: fixed;
   z-index: 30;
   right: var(--side);
-  bottom: 14px;
+  bottom: 16px;
   opacity: 0;
   visibility: hidden;
   transform: translateY(44px);
@@ -97,7 +96,7 @@ main:has(~.up) #end-acts {
 :root:has(#contact:is(.made,[data-step="play"])),
 :root:has(#end-mail:not([hidden])) {
   --up-shift: 176px;
-  --up-foot: 64px;
+  --up-foot: 60px;
 }
 @media (min-width:768px) {
   :root:has(#contact:is(.made,[data-step="play"])),
@@ -118,7 +117,7 @@ main:has(~.up) #end-acts {
   :root:has(#contact.made[data-step="make"]) {
     --up-shift: 86px;
     --up-foot: 0px;
-    --up-acts: 56px;
+    --up-acts: 52px;
   }
   /* 플레이어: 꺼내기와 메일 쓰기 바로 위. 플레이어는 이만큼 비워 두고 놓인다(12-ending/player.js의 fit) */
   :root:has(#contact[data-step="play"]):has(#end-mail[hidden]) {

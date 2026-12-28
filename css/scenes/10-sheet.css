@@ -270,7 +270,7 @@
   }
   .reel:not(.plain) .reel-filter {
     left: auto;
-    right: calc(var(--side) + 62px);
+    right: calc(var(--side) + 58px);
     translate: none;
   }
   /* 맨 위로 화살표가 없는 취업용 */
@@ -316,7 +316,7 @@
     --foot: 114px;
   }
   body:not([data-section="contact"]) .site.bare~.up {
-    bottom: calc(max(14px,env(safe-area-inset-bottom)) + 3px);
+    bottom: calc(max(14px,env(safe-area-inset-bottom)) + 5px);
   }
 }
 @media (prefers-reduced-motion:reduce) {
