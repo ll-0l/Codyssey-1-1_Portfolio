@@ -53,6 +53,8 @@
   <link rel="stylesheet" href="css/features/motion.css">
   <link rel="stylesheet" href="css/magic.css">
   <link rel="stylesheet" href="css/features/boot.css">
+  <!-- 사파리는 CSS를 다 받기 전에 defer 파일을 먼저 돌릴 때가 있다(WebKit 버그 209261). 그러면 장면의 크기를 잘못 재고 로딩 화면의 유리가 비므로, 이 한 줄이 위의 CSS를 다 받을 때까지 기다리게 한다 -->
+  <script>/* CSS를 기다린다 */</script>
 
   <!-- 바탕 → 과제 필수 기능 → 장면 틀 → 장면 -->
   <script src="js/features/check.js" defer></script>

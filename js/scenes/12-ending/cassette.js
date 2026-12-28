@@ -103,6 +103,16 @@ Site.ending.CASSETTE = (() => {
     tex(4, LABEL.shell());
     ready = true;
   };
+  /* 메모리가 모자라면 브라우저가 그래픽을 거두어 갔다가 돌려준다. 그동안은 하얀 네모가 보이지 않게 감추고, 돌아오면 꾸민 그대로 다시 그린다 */
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ready = false; cv.style.visibility = 'hidden'; });
+  cv.addEventListener('webglcontextrestored', async () => {
+    U = {};
+    try {
+      await load();
+      if (last) paint(last);
+      cv.style.visibility = '';
+    } catch (error) { console.warn('카세트를 다시 그리지 못했어요:', error.message); }
+  });
   const SCALE = 2.0;
   let SKY = [0.34, 0.46, 0.6],
     LT = [1.12, 1.05, 0.95],

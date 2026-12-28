@@ -79,6 +79,8 @@
   layout();
   /* 가까이 왔을 때 셰이더와 그림을 준비한다 */
   Site.stage.near(stage, async () => { close = true; still().catch(() => {}); gl = await Light.init($('paper')); if (gl) { Light.resize(b, W, H); fetchLight(); } });
+  /* 메모리가 모자라면 브라우저가 그래픽을 거두어 간다. 돌아와 다시 그릴 수 있을 때까지(light.js) 검은 화면 대신 아래 캔버스의 그림을 보인다 */
+  $('paper').addEventListener('webglcontextlost', () => { if (!shown) return; shown = false; stage.classList.remove('ready'); still().catch(() => {}); });
   /* 멀어지면 화면만 한 캔버스를 비워 메모리를 돌려준다 */
   Site.stage.far(stage, () => { if (gl) { shown = false; stage.classList.remove('ready'); $('paper').width = $('paper').height = 1; } }, () => { if (gl) Light.resize(b, W, H); });
 

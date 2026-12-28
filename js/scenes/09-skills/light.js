@@ -135,6 +135,7 @@
       return true;
     }
     async function setup() {
+      g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float');   // 그래픽이 꺼졌다 돌아오면 다시 청해야 한다
       P = { thick: program(FULL, THICK), ray: program(RAY, GATHER), paper: program(FULL, PAPER) }; const all = Object.values(P); await Site.linked(g, ...all.map(x => x.p)); all.forEach(spots); await Site.turn();
       quad = mesh(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); net = grid(small ? 180 : 240);
       tex = { shapes: shapes(), words: words() }; thick = target(HN); cast = target(CN, true);
@@ -161,10 +162,10 @@
     /* 낮과 밤은 같은 자리에서 찍은 두 그림. 밤 그림은 처음 필요할 때 받는다 */
     async function load(k, dark) {
       if (scene !== k) { scene = k; sets = {}; ready = false; }
-      const mine = sets, when = dark ? 'night' : 'day', mark = dark ? 'n' : ''; goal = +dark;
-      if (!tex.glowV) [tex.glowV, tex.glowO] = await Promise.all(['glow-v', 'glow-o'].map(x => picture(`images/09-skills/${x}.webp`)));
+      const mine = sets, home = tex, when = dark ? 'night' : 'day', mark = dark ? 'n' : ''; goal = +dark;
+      if (!home.glowV) [home.glowV, home.glowO] = await Promise.all(['glow-v', 'glow-o'].map(x => picture(`images/09-skills/${x}.webp`)));
       if (!mine[when]) mine[when] = await Promise.all(['paper', 'rings'].map(x => picture(`images/09-skills/${k}${mark}-${x}.webp`)));
-      if (mine !== sets) return; if (!ready) { dusk = goal; ready = true; }
+      if (mine !== sets || home !== tex) return; if (!ready) { dusk = goal; ready = true; }
     }
     /* 쉬는 사이에 낮밤이 바뀌었으면 서서히 바꾸지 않고 바로 맞춘다. 바뀐 것이 있으면 true */
     function settle() { if (!ready || dusk === goal || !sets[goal ? 'night' : 'day']) return false; dusk = goal; return true; }

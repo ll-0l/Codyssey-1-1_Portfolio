@@ -16,6 +16,28 @@
     this.closePath();
   };
 
+  /* 캔버스 글자의 자간. 사파리 18.3까지와 오래된 크롬에는 없어 10번의 작품 이름이 벌어진다. 글자를 하나씩 제자리에 놓아 같은 모양으로 그린다 */
+  const ink = CanvasRenderingContext2D.prototype;
+  if (!('letterSpacing' in ink)) {
+    const { measureText, fillText } = ink;
+    const gaps = new WeakMap();
+    const gap = (pen) => parseFloat(gaps.get(pen)) || 0;
+    Object.defineProperty(ink, 'letterSpacing', { configurable: true, get() { return gaps.get(this) ?? '0px'; }, set(value) { gaps.set(this, value); } });
+    ink.measureText = function measure(text) {
+      const size = measureText.call(this, text);
+      return gap(this) ? Object.defineProperty(size, 'width', { value: size.width + gap(this) * [...text].length }) : size;
+    };
+    ink.fillText = function fill(text, x, y, ...rest) {
+      if (!gap(this)) { fillText.call(this, text, x, y, ...rest); return; }
+      const { textAlign } = this;
+      const wide = (part) => measureText.call(this, part).width;
+      const from = x - this.measureText(text).width * ({ center: .5, right: 1, end: 1 }[textAlign] ?? 0);
+      this.textAlign = 'left';
+      [...text].forEach((letter, i, all) => fillText.call(this, letter, from + wide(all.slice(0, i + 1).join('')) - wide(letter) + gap(this) * i, y));
+      this.textAlign = textAlign;
+    };
+  }
+
   const knows = (name, value) => CSS.supports(name, value);
   const lacks = { units: !knows('height', '1lvh') || !knows('width', '1cqw'), move: !knows('translate', '0 0'), mix: !knows('color', 'color-mix(in srgb, red, blue)') };
   if (!Object.values(lacks).some(Boolean)) return;

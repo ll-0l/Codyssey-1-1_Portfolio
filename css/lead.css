@@ -86,17 +86,23 @@
   inset: -40px -58px;
   background: radial-gradient(closest-side, var(--bloom), var(--bloom) 20%, var(--edge) 58%, transparent);
 }
-/* 5번: 낮에는 밝은 구름 위라 손 그림자의 짙은 보라로 쓰고 둘레에 햇빛을 두른다. 밤에는 밝은 글자 뒤에 그늘을 깐다 */
+/* 5번: 뒤에 구름의 그늘을 깔고 그 위에서 빛나게 한다. 낮은 창으로 든 햇빛의 금빛, 밤은 밝은 글자와 짙은 그늘 */
 #scene-5 .lead-words {
-  --core: #2a2060;
-  --ray: #6d4cc4;
-  --rim: rgba(255, 252, 244, .95);
-  --glow: rgba(255, 244, 222, .85);
-  --air: rgba(255, 226, 170, .6);
-  --bloom: rgba(255, 249, 236, .72);
-  --edge: rgba(255, 248, 232, .4);
+  --core: #fffdf2;
+  --ray: #fff;
+  --rim: rgba(224, 138, 44, .95);
+  --glow: rgba(255, 194, 90, .95);
+  --air: rgba(255, 188, 98, .8);
+  --bloom: rgba(92, 80, 134, .8);
   --show: 1;
   font-weight: 800;
+}
+/* 낮의 그늘은 글자를 따라 길게 깔아야 양 끝 글자도 또렷하다 */
+[data-theme="light"] #scene-5 .lead-words::before {
+  inset: -14px -22px;
+  background: var(--bloom);
+  border-radius: 40px;
+  filter: blur(20px);
 }
 [data-theme="dark"] #scene-5 .lead-words {
   --core: #fffaf0;
@@ -391,27 +397,120 @@
   font-size: 24px;
   line-height: 30px;
 }
+.onward.aside {
+  --ring: 38px;                   /* 유리 ㅇ 한 개. 그림의 가장자리에는 그림자 자리가 조금 있다 */
+}
+/* 넓은 화면의 점 세 개는 이름의 유리 ㅇ이다. 하나가 세 자리를 차례로 내려가고, 지나온 자리에는 유리의 잔상이 남았다가 번지며 사라진다.
+   쉬는 동안에는 위로 갈수록 옅은 잔상 그대로 멈춰 있다 */
+.onward.aside i {
+  width: var(--ring);
+  padding: 0;
+}
 .onward.aside b {
-  width: 7px;
-  height: 7px;
-  margin-bottom: 5px;
+  width: var(--ring);
+  height: var(--ring);
+  margin: 0 0 calc(var(--ring) * -.34);
+  border-radius: 0;
+  background: url(../images/top/ring-day.webp) center/100% no-repeat;
+  box-shadow: none;
+  opacity: .16;
+}
+[data-theme="dark"] .onward.aside b {
+  background-image: url(../images/top/ring-night.webp);
+}
+.onward.aside b:nth-child(2) {
+  opacity: .4;
+}
+.onward.aside b:last-child {
+  margin-bottom: 0;
+  opacity: 1;
+}
+.onward.aside.flow b {
+  animation: ring-ghost 1.8s 3 both;
+}
+.onward.aside.flow b:nth-child(2) {
+  animation-delay: .26s;
+}
+.onward.aside.flow b:last-child {
+  animation: ring-land 1.8s .52s 3 both;
+}
+/* 10번과 11번의 낮은 책상이 유리와 비슷한 붉은색이라, 글자 둘레와 같은 밝은 빛을 유리 뒤에 둔다 */
+[data-theme="light"] .onward.aside:is([data-at="10"], [data-at="11"]) i {
+  filter: drop-shadow(0 0 1px rgba(255, 236, 224, .95)) drop-shadow(0 0 7px rgba(255, 232, 214, .8));
+}
+/* 앞자리에서 떨어져 내려와, 다음 자리로 떠난 뒤에는 잔상만 남아 커지며 옅어진다. 흐림(filter)은 움직이지 않는다: 사파리 엔진에서 페이지가 꺼진다 */
+@keyframes ring-ghost {
+  0% {
+    opacity: 0;
+    transform: translateY(-70%);
+    animation-timing-function: cubic-bezier(.4, 0, .9, .6);
+  }
+  5% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  26% {
+    opacity: .6;
+    transform: none;
+  }
+  48% {
+    opacity: .42;
+    transform: scale(1.03);
+  }
+  80%, 100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+/* 맨 아래에서는 통 튀고 앉았다가 마지막으로 사라진다 */
+@keyframes ring-land {
+  0% {
+    opacity: 0;
+    transform: translateY(-70%);
+    animation-timing-function: cubic-bezier(.4, 0, .9, .6);
+  }
+  5% {
+    opacity: 1;
+  }
+  14% {
+    transform: translateY(6%) scale(1.12, .84);
+    animation-timing-function: cubic-bezier(.1, .5, .4, 1);
+  }
+  25% {
+    transform: translateY(-26%) scale(.97, 1.03);
+    animation-timing-function: cubic-bezier(.6, 0, .9, .5);
+  }
+  36% {
+    transform: translateY(3%) scale(1.05, .94);
+  }
+  42%, 58% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  88%, 100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
 }
 .onward.aside.tight {
+  --ring: 30px;
   bottom: var(--low);
   font-size: 20px;
   line-height: 25px;
 }
-.onward.aside.tight b {
-  width: 5px;
-  height: 5px;
-  margin-bottom: 3px;
-}
 @media (prefers-reduced-motion: reduce) {
   .onward.on,
-  .onward.flow b {
+  .onward.flow b,
+  .onward.aside.flow b,
+  .onward.aside.flow b:last-child {
     animation: none;
   }
-  .onward.flow b {
+  .onward:not(.aside).flow b {
     opacity: .8;
   }
 }

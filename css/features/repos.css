@@ -89,6 +89,7 @@
   aspect-ratio: 1;
   transform: translateX(-62%);
   background: radial-gradient(closest-side,var(--desk-glow),transparent);
+  -webkit-mask: linear-gradient(transparent 14vh,#000 70vh);
   mask: linear-gradient(transparent 14vh,#000 70vh);   /* 앞 장면과 만나는 위쪽은 비워 색이 이어지게 한다 */
   pointer-events: none;
 }

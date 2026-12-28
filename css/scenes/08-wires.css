@@ -57,6 +57,7 @@
   opacity: 0;
 }
 .play:is([data-phase="flicker"],[data-phase="bloom"]) .lit {
+  -webkit-mask: radial-gradient(circle at var(--bx) var(--by),#000 calc(var(--spread) - 34%),transparent var(--spread));
   mask: radial-gradient(circle at var(--bx) var(--by),#000 calc(var(--spread) - 34%),transparent var(--spread));
 }
 .play[data-phase="flicker"] .lit {

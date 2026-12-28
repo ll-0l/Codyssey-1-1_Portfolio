@@ -39,10 +39,11 @@
 }
 #nine-paper {
   opacity: 0;
-  transition: opacity .5s;
 }
+/* 나올 때만 서서히. 감출 때는 바로 감춰, 낮밤이 바뀐 뒤 옛 그림이 비치지 않게 한다 */
 #nine-stage.ready #nine-paper {
   opacity: 1;
+  transition: opacity .5s;
 }
 /* 화면 낭독기와 빛을 그릴 수 없는 브라우저가 쓰는 글 */
 #nine-skill {

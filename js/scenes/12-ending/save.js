@@ -8,8 +8,7 @@ Site.ending.SAVE = (() => {
     BY = 1742,
     MM = 15 * S,
     TOP = BY - 1506 * S,
-    CY = (TOP + BY) / 2,
-    css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    CY = (TOP + BY) / 2;
   const img = (s) =>
       new Promise((r) => {
         fetch(s)
@@ -24,6 +23,42 @@ Site.ending.SAVE = (() => {
       return c;
     },
     breath = () => new Promise((r) => setTimeout(r));
+  /* 가장자리가 흐린 그림자. 사파리의 캔버스는 filter를 몰라 그림자가 칼로 자른 듯 나온다.
+     그래서 4분의 1로 그린 그림의 점을 가로와 세로로 이웃과 섞어, 어느 브라우저에서나 똑같이 흐리게 한다(9px) */
+  const soft = (x, shape, color) => {
+    const K = 4,
+      R = 9 / K,
+      far = Math.ceil(R * 3),
+      [w, h] = [W / K + far * 2, H / K + far * 2],      // 화면 밖의 그림자도 가장자리로 번져 들어오게 조금 넓게
+      part = Array.from({ length: far * 2 + 1 }, (_, i) => Math.exp(-((i - far) ** 2) / (2 * R * R))),
+      all = part.reduce((a, b) => a + b),
+      c = board(w, h),
+      pen = c.getContext('2d', { willReadFrequently: true });
+    pen.setTransform(1 / K, 0, 0, 1 / K, far, far);
+    pen.fillStyle = color;
+    pen.fill(shape);
+    const image = pen.getImageData(0, 0, w, h),
+      { data } = image;
+    /* 비치는 만큼 곱한 색으로 섞어야 가장자리가 어두워지지 않는다 */
+    const mix = (from, step, size, line) => {
+      const to = new Float32Array(from.length);
+      for (let p = 0; p < w * h; p += 1) {
+        const at = line(p);
+        for (let d = -far; d <= far; d += 1) {
+          if (at + d < 0 || at + d >= size) continue;
+          const q = (p + d * step) * 4,
+            k = part[d + far] / all;
+          for (let n = 0; n < 4; n += 1) to[p * 4 + n] += from[q + n] * k;
+        }
+      }
+      return to;
+    };
+    const flat = Float32Array.from(data, (v, i) => (i % 4 === 3 ? v : (v * data[i - (i % 4) + 3]) / 255)),
+      done = mix(mix(flat, 1, w, (p) => p % w), w, h, (p) => Math.floor(p / w));
+    done.forEach((v, i) => { data[i] = i % 4 === 3 ? v : (v * 255) / Math.max(1e-3, done[i - (i % 4) + 3]); });
+    pen.putImageData(image, 0, 0);
+    x.drawImage(c, -far * K, -far * K, w * K, h * K);
+  };
   /* 카세트가 놓일 하늘과 책상, 그림자 */
   const back = async (n0) => {
     const c = board(W, H),
@@ -43,30 +78,24 @@ Site.ending.SAVE = (() => {
     lay(veil);
     x.drawImage(desk, desk.width * 0.1, 0, desk.width * 0.6, desk.height, 0, E, W, H - E);
     /* 밤은 앞 등불이라 뒤로, 낮은 뒤쪽 해라 앞으로 그림자가 진다 */
-    const sh = css('--sh'),
-      hw = 479 * S,
+    const hw = 479 * S,
       k = n0 ? 210 : -120,
       to = n0 ? E + 6 : BY + 112;
-    x.save();
-    x.fillStyle = sh;
-    x.filter = 'blur(9px)';
+    let dye = '#000';
     if (!n0) {
-      const f = x.createLinearGradient(0, BY, 0, to);
-      f.addColorStop(0, 'rgba(64,22,92,.6)');
-      f.addColorStop(1, 'rgba(150,40,110,0)');
-      x.fillStyle = f;
+      dye = x.createLinearGradient(0, BY, 0, to);
+      dye.addColorStop(0, 'rgba(64,22,92,.6)');
+      dye.addColorStop(1, 'rgba(150,40,110,0)');
     }
-    x.beginPath();
-    x.moveTo(W / 2 - hw + 8, BY - 6);
-    x.lineTo(W / 2 + hw - 8, BY - 6);
-    x.lineTo(W / 2 + hw + k, to);
-    x.lineTo(W / 2 - hw + k, to);
-    x.fill();
-    x.fillStyle = sh;
-    x.beginPath();
-    x.ellipse(W / 2, BY + 2, hw, 15, 0, 0, 7);
-    x.fill();
-    x.restore();
+    const long = new Path2D();
+    long.moveTo(W / 2 - hw + 8, BY - 6);
+    long.lineTo(W / 2 + hw - 8, BY - 6);
+    long.lineTo(W / 2 + hw + k, to);
+    long.lineTo(W / 2 - hw + k, to);
+    const foot = new Path2D();
+    foot.ellipse(W / 2, BY + 2, hw, 15, 0, 0, 7);
+    soft(x, long, dye);
+    soft(x, foot, dye);
     return c;
   };
   /* 책상에 세로로 선 카세트 */

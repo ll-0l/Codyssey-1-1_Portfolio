@@ -507,6 +507,16 @@
   canvas.addEventListener('focus', () => { still = canvas.matches(':focus-visible'); }); canvas.addEventListener('blur', () => { still = false; });
   document.addEventListener('site:works', ({ detail }) => { if (works.length) pick(detail.kind); });   // 거르기 버튼은 js/features/works.js가 맡는다
 
+  /* 저절로 흐르던 중에 메뉴로 떠났으면 그 걸음은 버린다. 남겨 두면 다시 왔을 때 필름이 마저 흘러 다른 작품에 선다. 화면 밖에서는 스크롤만이 필름의 자리다 */
+  const empty = () => { if (form === TALL || !(glide || base || cut)) return; glide = null; base = cut = 0; old = now; hover = -99; rested = -1; follow(); };
+  /* 메모리가 모자라면 브라우저가 그래픽을 거두어 갔다가 돌려준다. 돌아오면 처음부터 다시 준비하고, 끝내 안 돌아오면 목록을 보인다 */
+  let late = 0;
+  const lost = (e) => { e.preventDefault(); artReady = false; root.classList.remove('ready'); clearTimeout(late); late = setTimeout(() => root.classList.add('plain'), 4000); };
+  const back = async () => {
+    const near = awake; clearTimeout(late); awake = false; tex = {}; wait = {}; pictures = noted = null;
+    try { await start(); if (near) await prepare(); root.classList.remove('plain'); measure(); dirty = true; if (visible) wake(); } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); root.classList.add('plain'); }
+  };
+
   /* ---------- 시작 ---------- */
   /* 목록: 필름을 펼친 인화지(sheet.js가 열고 닫는다). 닫혀 있을 때는 화면 낭독기와 탭 키가 쓴다 */
   const build = () => {
@@ -527,9 +537,9 @@
       form = upright() ? TALL : WIDE; night = isDark() ? 1 : 0;
       new ResizeObserver(measure).observe(stage); Site.stage.size(measure, seat); addEventListener('scroll', follow, { passive: true });   // 창 크기가 바뀌면 길이를 먼저 고치고, 보던 작품의 자리는 js/core/stage.js가 지킨다
       new MutationObserver(() => { fresh(); fetchPlates(); if (artReady) needNotes().then(() => { dirty = true; }); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-      new IntersectionObserver((seen) => { visible = seen.at(-1).isIntersecting; dirty = true; if (visible) wake(); }).observe(stage);
+      new IntersectionObserver((seen) => { visible = seen.at(-1).isIntersecting; dirty = true; if (visible) wake(); else empty(); }).observe(stage);
       document.addEventListener('visibilitychange', () => { if (visible) wake(); });
-      canvas.addEventListener('webglcontextlost', () => root.classList.add('plain'));
+      canvas.addEventListener('webglcontextlost', lost); canvas.addEventListener('webglcontextrestored', back);
       measure();                           // 길이부터 정해 두어야 아래 장면의 자리가 나중에 밀리지 않는다
       const EARLY = 440;                 // 9번에 닿을 때 준비를 시작한다. 9번은 누르면 바로 넘어온다(화면 높이의 %)
       await new Promise((close) => Site.stage.near(root, close, EARLY));

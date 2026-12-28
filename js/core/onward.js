@@ -1,4 +1,4 @@
-/* 아래로 이어진다는 표시: 화면 맨 아래 가운데에서 둥둥 떠 있는, 세로로 놓인 점 세 개와 "Scroll or Click"(손가락으로 쓰는 기기는 Tap).
+/* 아래로 이어진다는 표시: 화면 맨 아래에서 둥둥 떠 있는, 세로로 놓인 점 세 개(넓은 화면에서는 이름의 유리 ㅇ 하나가 내려가며 남기는 잔상 셋)와 "Scroll or Click"(손가락으로 쓰는 기기는 Tap).
    점이 위에서 아래로 세 번 흐르면 사라지고, 방문자가 아무것도 하지 않고 멈춰 있으면 다시 나타난다. 스크롤하거나 만지면 바로 물러난다.
    나오는 때는 눌러서도 넘어갈 수 있는 때와 같다(js/core/tap.js의 Site.tap): 1번은 인사가 나온 뒤, 2~8번은 만지기가 끝나 문장이 나온 뒤, 9번은 역량 글이 나온 뒤, 10번은 마지막 작품, 11번은 다 들어온 뒤.
    색과 자리는 css/lead.css가 장면마다 정한다 */
@@ -89,7 +89,9 @@
       const from = Math.hypot(x - Math.min(line.right, Math.max(line.left, x)), y - Math.min(line.bottom, Math.max(box.top - rise, y)));
       if (from < r * RIM) return true;
     }
-    return rects(scene).some(({ left, right, top, bottom }) => left < line.right + 8 && right > line.left - 8 && bottom > box.top + 3 - rise - (CLEAR[scene] ?? 0) && top < line.bottom - 2);
+    /* 넓은 화면의 유리 ㅇ은 글자보다 좁고 높다. 글자와 ㅇ을 따로 재야 옆에 빈 곳이 있는데도 비키지 않는다 */
+    const parts = mark.classList.contains('aside') && box !== line ? [box, line] : [{ left: line.left, right: line.right, top: box.top, bottom: line.bottom }];
+    return rects(scene).some(({ left, right, top, bottom }) => parts.some((part) => left < part.right + 8 && right > part.left - 8 && bottom > part.top + 3 - rise - (CLEAR[scene] ?? 0) && top < part.bottom - 2));
   };
   /* 세로 화면의 10번은 소개 글이 필름에 찍혀 있어 상자로 잴 수 없다. 렌즈의 자리로 글의 아랫줄을 셈해 거르기 버튼까지 남은 높이(px)를 구한다 */
   const under = (pills) => {

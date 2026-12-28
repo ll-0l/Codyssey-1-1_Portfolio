@@ -76,7 +76,9 @@
   inset: 0;
   border-radius: 3px;
   background: linear-gradient(100deg,rgba(150,160,255,.16),transparent 22% 38%,rgba(255,236,214,.17) 47%,transparent 58%), linear-gradient(#120c50,#0d0840);
+  -webkit-mask: var(--hole) 0 0/var(--pin) repeat-y, var(--hole) 100% 0/var(--pin) repeat-y, linear-gradient(#000 0 0);
   mask: var(--hole) 0 0/var(--pin) repeat-y, var(--hole) 100% 0/var(--pin) repeat-y, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
 .reel:not(.plain) .reel-sheet::after {
