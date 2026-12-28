@@ -22,6 +22,10 @@
   const seated = new Set();
   const settled = (now, n) => now.active && now.in >= SEATED && now.out <= 1 - SEATED && !(n === '9' && now.hold > (Site.pull?.share ?? 1));
   const tell = () => link.classList.toggle('away', !Site.calm.matches && !seated.size);
+  /* 누르고 있는 동안(.held)에는 비켜나도 손을 뗀 것이 이 링크의 것이 되게 한다. 톡 건드린 것은 손을 뗀 바로 뒤에 눌린 것으로 온다 */
+  let held = 0;
+  link.addEventListener('pointerdown', () => { clearTimeout(held); held = 0; link.classList.add('held'); });
+  ['pointerup', 'pointercancel'].forEach((name) => addEventListener(name, () => { if (!held && link.classList.contains('held')) held = setTimeout(() => { held = 0; link.classList.remove('held'); }, 300); }));
   Site.calm.addEventListener('change', tell);
   [2, 3, 4, 5, 6, 7, 8, 9].map((n) => document.querySelector(`.scene[data-scene="${n}"]`)).filter(Boolean).forEach((el) => {
     const { scene } = el.dataset;

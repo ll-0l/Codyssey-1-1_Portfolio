@@ -200,26 +200,33 @@
   };
   /* 위에 겹칠 장의 가장자리를 서서히 비운 것. 작아진 장의 바깥에는 밑에 깔린 장이 이어서 보이고, 장의 끝은 선으로 남지 않는다 */
   const SOFT = 0.08;                         // 서서히 비울 가장자리의 너비(그림에 견준 값)
-  const faded = { canvas: document.createElement('canvas'), of: null };
-  const fade = (picture) => {
-    if (faded.of === picture) return faded.canvas;
+  const soft = () => ({ canvas: document.createElement('canvas'), of: null, sides: '' });
+  const [upper, lower] = [soft(), soft()];   // 위에 겹칠 장과 밑에 깔 장
+  const fade = (faded, picture, sides = [true, true, true, true]) => {   // sides: 비울 변. 왼쪽, 오른쪽, 위, 아래
+    if (faded.of === picture && faded.sides === `${sides}`) return faded.canvas;
     const { canvas } = faded;
     const { width: w, height: h } = picture;
     Object.assign(canvas, { width: w, height: h });
     const pen = canvas.getContext('2d');
     pen.drawImage(picture, 0, 0);
     pen.globalCompositeOperation = 'destination-out';
-    [[0, 0, w * SOFT, 0], [w, 0, w - w * SOFT, 0], [0, 0, 0, h * SOFT], [0, h, 0, h - h * SOFT]].forEach((line) => {
+    [[0, 0, w * SOFT, 0], [w, 0, w - w * SOFT, 0], [0, 0, 0, h * SOFT], [0, h, 0, h - h * SOFT]].filter((line, i) => sides[i]).forEach((line) => {
       const shade = pen.createLinearGradient(...line);
       shade.addColorStop(0, '#000');
       shade.addColorStop(1, 'transparent');
       pen.fillStyle = shade;
       pen.fillRect(0, 0, w, h);
     });
-    faded.of = picture;
+    Object.assign(faded, { of: picture, sides: `${sides}` });
     return canvas;
   };
   const STILL = [0, 0, 0, 0];
+  const PASSED = 0.47;                       // 이때부터는 지나온 구멍의 테두리가 화면 밖에 있다
+  /* 물러나며 다음 장의 자리에서 거꾸로 옮긴 그림이 비우는 왼쪽, 오른쪽, 위, 아래의 너비(그림에 견준 값). 0보다 작으면 비지 않는다 */
+  const bare = ([grow, turn, right, down], [, , w, h]) => {
+    const [x, y] = [h / w, w / h].map((ratio) => grow / 2 + Math.abs(turn) * ratio / 2);
+    return [x - right, x + right, y - down, y + down];
+  };
   const show = (scene, { reel, place }, at, opacity) => {
     const film = layer(scene);
     const here = Math.floor(at);
@@ -243,19 +250,30 @@
     const mixed = clamp((part - 0.2) / 0.6);
     /* 더 넓게 담은 장(다가갈 때는 앞의 장, 물러날 때는 뒤의 장)을 밑에 맞춰 깔아, 옮긴 장의 바깥이 비거나 어긋나 보이지 않게 한다 */
     const back = both && move[0] < 0;
-    if (part) {
+    const fills = ([x, y, w, h]) => x < 2 && y < 2 && x + w > place.W - 2 && y + h > place.H - 2;   // 화면을 다 채우는 자리
+    const pair = [[picture, where, part], [next, after, part - 1]];
+    const [base, top] = back ? pair.reverse() : pair;
+    /* 물러날 때 밑의 장은 커지면서 옮겨 가, 한쪽 끝이 빈다. 그쪽 변만 골라 거울로 이은 끝 대신 앞 장의 그림이 스며 보이게 한다.
+       다음 장의 때가 되면 빈틈도 없어지므로, 비워 둔 변을 다시 채워 이어지게 한다 */
+    const passed = (motion[reel.name]?.at?.[here] ?? here / (reel.frames.length - 1)) > PASSED;
+    const gaps = part && back && passed && fills(base[1]) ? bare(move, base[1]) : [];
+    if (Math.max(0, ...gaps) > 0.01) {
+      const full = clamp((part - 0.6) / 0.4);
+      lay(pen, top[0], top[1], hub, move, top[2], place);
+      lay(pen, fade(lower, base[0], gaps.map((gap) => gap > 0)), base[1], hub, move, base[2], place, true);
+      pen.globalAlpha = full;
+      if (full) lay(pen, base[0], base[1], hub, move, base[2], place, true);
+      pen.globalAlpha = 1;
+    } else if (part) {
       spread(pen, picture, where, place.W, place.H);
-      lay(pen, back ? next : picture, back ? after : where, hub, move, back ? part - 1 : part, place);
+      lay(pen, base[0], base[1], hub, move, base[2], place);
     }
     const over = back ? 1 - mixed : mixed;
     if (!part) spread(pen, picture, where, place.W, place.H);
     else if (over > 0) {
       pen.globalAlpha = over;
-      const [top, on] = back ? [picture, where] : [next, after];
-      const [x, y, w, h] = on;
-      const covers = x < 2 && y < 2 && x + w > place.W - 2 && y + h > place.H - 2;
-      const alone = covers && Math.abs(move[0]) > 0.03;   // 많이 작아지는 장만. 조금 움직일 때는 가장자리로 이어도 표가 나지 않는다
-      lay(pen, alone ? fade(top) : top, on, hub, move, back ? part : part - 1, place, alone);
+      const alone = fills(top[1]) && Math.abs(move[0]) > 0.03;   // 많이 작아지는 장만. 조금 움직일 때는 가장자리로 이어도 표가 나지 않는다
+      lay(pen, alone ? fade(upper, top[0]) : top[0], top[1], hub, move, top[2], place, alone);
     }
   };
   const hide = (scene) => { if (scene.film) scene.film.box.style.opacity = 0; };

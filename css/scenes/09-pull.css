@@ -22,6 +22,9 @@
   visibility: visible;
   transition-duration: .26s;
 }
+.pull.now > div {
+  transition-duration: 0s;
+}
 .pull canvas {
   display: block;
   width: 100%;

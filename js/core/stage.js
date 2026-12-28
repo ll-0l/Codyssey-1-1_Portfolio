@@ -226,9 +226,17 @@
   let going = null;
   let home = null;
   let idle = 0;
-  const arrive = () => { home = going ?? home; going = null; };
-  const letGo = () => { going = null; home = null; hands = true; };
-  const leave = (el) => { going = el; home = null; Site.pause.leave(); };
+  let left = 0;                         // 떠난 때
+  const land = () => { home = going ?? home; going = null; };
+  /* 이음을 넘기던 스크롤이 끝났다는 알림이 떠난 뒤에 오기도 한다. 도착한 것으로 치면 멈추는 자리들이 가는 길을 붙잡으니, 다 가지 않았으면 정말 멎었을 때만 도착한 것으로 친다 */
+  const arrive = () => {
+    clearTimeout(idle);
+    if (!going || Math.abs(Math.min(top(going), page.scrollHeight - innerHeight) - scrollY) <= 2) { land(); return; }
+    const y = scrollY;
+    idle = setTimeout(() => requestAnimationFrame(() => { if (!going) return; if (scrollY === y && performance.now() - left > 900) land(); else arrive(); }), 300);
+  };
+  const letGo = ({ type }) => { if (type === 'wheel' && going && Site.push.spill) return; going = null; home = null; hands = true; };
+  const leave = (el) => { going = el; home = null; left = performance.now(); Site.pause.leave(); };
   const go = (el) => {
     leave(el);
     scrollTo({ top: top(el), behavior: calm.matches ? 'auto' : 'smooth' });

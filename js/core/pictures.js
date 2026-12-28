@@ -1,5 +1,5 @@
 /* WebGL과 캔버스가 쓰는 그림과 셰이더를 스크롤을 멈추지 않고 준비한다.
-   Site.picture(주소): 그림을 받아 다른 일꾼에게 풀게 한다. 풀린 그림(ImageBitmap)이 돌아온다. 2D 캔버스에 쓸 때는 두 번째에 {}를 넣는다
+   Site.picture(주소): 그림을 받아 다른 일꾼에게 풀게 한다. 풀린 그림(ImageBitmap)이 돌아온다. 2D 캔버스에 쓸 때는 두 번째에 {}를 넣는다. 이미 받아 둔 것(Blob)을 넣어도 된다
    Site.turn(): 차례를 기다린다. 한 화면에 한 번씩만 차례가 오므로, 큰 그림을 하나 올릴 때마다 부르면 한꺼번에 올라가지 않는다
    Site.empty(캔버스들): 다 쓴 캔버스를 바로 비운다. 사파리는 놓아준 캔버스의 메모리를 한참 뒤에야 거둔다
    Site.linked(gl, 프로그램들): 셰이더가 다 만들어질 때까지 기다린다. 기다리는 동안에도 화면은 움직인다
@@ -8,6 +8,7 @@
   'use strict';
   const RAW = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };   // WebGL에 올릴 때의 값
   const picture = async (src, how = RAW) => {
+    if (src instanceof Blob) return createImageBitmap(src, how);
     const answer = await fetch(src);
     if (!answer.ok) throw new Error(src);
     return createImageBitmap(await answer.blob(), how);

@@ -38,7 +38,7 @@
   /* ---------- 진행 ---------- */
   const hands = (event) => Site.reel.wheel?.(event);
   const quiet = () => {                 // 처음 모습으로
-    box.classList.remove('on');
+    box.classList.remove('on', 'now');
     skills.removeEventListener('wheel', hands, { passive: false });
     reel.classList.remove('later');
     nine.rest(false);
@@ -57,6 +57,8 @@
       return;
     }
     const done = art.draw(t);
+    /* 10번에서 올라올 때는 그림의 끝 장이 보던 10번과 같은 모습이라 바로 덮는다. 서서히 덮으면 10번이 먼저 옅어져 빈 바탕이 비친다 */
+    if (before === 1) { covered = true; box.classList.add('now'); }
     box.classList.add('on');
     skills.addEventListener('wheel', hands, { passive: false });
     reel.classList.toggle('later', !covered);

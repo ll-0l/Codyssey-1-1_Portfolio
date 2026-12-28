@@ -6,7 +6,8 @@
    isNew(e)  휠 신호가 새 손짓인가, 앞 손짓의 남은 미끄러짐인가
    heading   가던 쪽: 1 아래, -1 위. 손을 떼는 순간 손가락이 조금 되밀리는 것은 돌아선 것으로 치지 않는다
    face(way) 가던 쪽을 정해 준다. 멈추는 자리에 섰을 때
-   rest(fn)  민 스크롤이 다 멎으면 부른다 */
+   rest(fn)  민 스크롤이 다 멎으면 부른다
+   spill     버튼이나 링크를 누르기 전에 굴린 휠의 남은 미끄러짐이 아직 오고 있나. 가는 길을 끊지 않게 새 손짓과 가른다 */
 (() => {
   'use strict';
   const QUIET = 140;                    // 휠이 이만큼 조용하면 손짓이 끝난 것(ms)
@@ -29,6 +30,9 @@
   let frame = 0;
   let sizes = [];                       // 요즘 휠의 [때, 크기]. 남은 미끄러짐은 줄기만 하고, 새 손짓은 다시 커진다
   let newest = false;
+  let spill = false;
+  let pressed = 0;                      // 버튼이나 링크를 누른 때. 0이면 그 앞의 미끄러짐은 끝났다
+  const still = () => { spill = false; pressed = 0; };
   let heading = 1;
   let edge = scrollY;                   // 가던 쪽으로 가장 멀리 간 자리
 
@@ -70,9 +74,11 @@
     if (event.ctrlKey || !event.deltaY) return;
     touched = false;
     newest = weigh(event);
+    spill = pressed > 0 && (event.timeStamp <= pressed || !newest);    // 화면이 버벅이면 먼저 굴린 휠이 누른 것보다 늦게 오기도 한다
+    if (!spill) still();
     push();
   }, { passive: true, capture: true });
-  addEventListener('touchstart', () => { finger = touched = true; }, { passive: true, capture: true });
+  addEventListener('touchstart', () => { finger = touched = true; still(); }, { passive: true, capture: true });
   addEventListener('touchmove', push, { passive: true, capture: true });
   ['touchend', 'touchcancel'].forEach((name) => addEventListener(name, ({ touches }) => { finger = touches.length > 0; }, { passive: true, capture: true }));
   const face = (way) => { heading = way; edge = scrollY; };
@@ -88,6 +94,7 @@
     return DOWN.includes(key) ? 1 : 0;
   };
   addEventListener('keydown', (event) => {
+    still();
     if (way(event)) { touched = false; push(); } else if (ENDS.includes(event.key)) live = false;
   }, { capture: true });
 
@@ -96,12 +103,13 @@
     get finger() { return finger; },
     get touched() { return touched; },
     get last() { return last; },
+    get spill() { return spill; },
     get heading() { return heading; },
     face,
     isNew: () => newest,
     way,                                // 누른 키가 미는 쪽: 1 아래, -1 위, 0 스크롤하는 키가 아님
     leaps: ({ key }) => ENDS.includes(key),
-    stop() { live = false; },           // 메뉴나 버튼으로 움직일 때. 그 스크롤은 민 것으로 치지 않는다
+    stop(time) { pressed = time ?? pressed; live = false; },           // 메뉴나 버튼으로 움직일 때. 그 스크롤은 민 것으로 치지 않는다
     rest(hear) { hears.push(hear); }
   };
 })();

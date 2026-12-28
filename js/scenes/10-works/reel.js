@@ -48,11 +48,23 @@
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE)); return t;
   };
   let wait = {};
+  /* 그림 파일. 첫 화면이 열리고 한가해지면 미리 받아 둔다(early). "작업 바로보기"나 메뉴로 멀리서 곧장 와도 렌즈가 비어 있지 않게 */
+  const files = new Map();
+  const file = (src, priority = 'high') => {
+    if (!files.has(src)) files.set(src, fetch(src, { priority }).then((answer) => { if (!answer.ok) throw new Error(src); return answer.blob(); }).catch((error) => { files.delete(src); throw error; }));
+    return files.get(src);
+  };
+  const plates = (shape, time) => (time === 'uv' ? ['u', 'v'] : ['k', 's', 'd'].map((n) => `${time}-${n}`)).map((n) => [n, `${HOME}${shape}-${n}.${time === 'uv' ? 'png' : 'webp'}`]);
+  const early = async () => {
+    if (navigator.connection?.saveData) return;
+    const list = [...['uv', isDark() ? 'night' : 'day'].flatMap((time) => plates(form.key, time).map(([, src]) => src)), ...works.map((w) => w.lens)];
+    for (const src of list) await file(src, 'low').catch(() => {});       // 한 장씩. 지금 보는 장면이 받는 것을 막지 않는다
+  };
   /* 필요한 그림만 받는다: 지금 화면 모양과 지금 낮밤 */
   const need = (shape, time) => wait[shape + time] ??= (async () => {
-    const names = time === 'uv' ? ['u', 'v'] : ['k', 's', 'd'].map((n) => `${time}-${n}`);
-    const got = await Promise.all(names.map((n) => Site.picture(`${HOME}${shape}-${n}.${time === 'uv' ? 'png' : 'webp'}`)));
-    for (const [i, n] of names.entries()) { await Site.turn(); if (awake) tex[`${shape}-${n}`] = flat(got[i], time === 'uv'); got[i].close(); }   // 받는 동안 멀어졌으면 올리지 않는다
+    const names = plates(shape, time);
+    const got = await Promise.all(names.map(async ([, src]) => Site.picture(await file(src))));
+    for (const [i, [n]] of names.entries()) { await Site.turn(); if (awake) tex[`${shape}-${n}`] = flat(got[i], time === 'uv'); got[i].close(); }   // 받는 동안 멀어졌으면 올리지 않는다
   })();
   const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
   const fit = (im, w, h) => { if (im.width === w && im.height === h) return im; const c = sheet(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return c; };
@@ -73,14 +85,14 @@
     return { lines: best, em: em(best) };
   };
   let noted = null, noting = 0;
-  const needNotes = async () => {         // 낮밤이 바뀌면 칩의 색도 바뀌므로 다시 부른다
+  const needNotes = async (order = works.keys(), first) => {   // 낮밤이 바뀌면 칩의 색도 바뀌므로 다시 부른다. first: 첫 작품의 글자가 되면 부른다
     const W = 1024, H = 768, all = works.map((w) => w.name + w.line + w.chips.join('')).join('');
     await Promise.all([`400 40px ${TITLE}`, `500 40px ${PLAIN}`, `600 40px ${PLAIN}`, `600 40px ${PLAIN}`].map((q) => document.fonts.load(q, all))).catch(() => {});
     settleText(); const mine = ++noting;
     if (!awake) return;
     gl.activeTexture(gl.TEXTURE9); if (!noted) { noted = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, noted); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length); }
-    for (const [i, w] of works.entries()) {
-      await Site.turn(); if (mine !== noting || !noted) return;     // 한 화면에 한 작품씩. 그사이 다시 불렸거나 멀어졌으면 그만둔다
+    for (const i of order) {
+      const w = works[i]; await Site.turn(); if (mine !== noting || !noted) return;     // 한 화면에 한 작품씩. 그사이 다시 불렸거나 멀어졌으면 그만둔다
       const c = sheet(W, H), x = c.getContext('2d'), put = (text, y, face, size, color) => { x.font = `${face.replace('*', size + 'px')}, sans-serif`; const wide = x.measureText(text).width; if (wide > W - 24) x.font = `${face.replace('*', size * (W - 24) / wide + 'px')}, sans-serif`; x.fillStyle = color; x.fillText(text, W / 2, y); };
       x.textAlign = 'center'; x.textBaseline = 'alphabetic';
       /* 이름은 언제나 한 줄. 필름보다 넓으면 책상까지 빛으로 비친다 */
@@ -91,8 +103,9 @@
       if (size(part) > W - 24) { const cuts = part.map((_, n) => [n, n ? Math.max(size(part.slice(0, n)), size(part.slice(n))) : 1e9]), best = Math.min(...cuts.map((c) => c[1])), [at] = cuts.filter((c) => c[1] < best * 1.14).at(-1); rows = [part.slice(0, at).join(' '), part.slice(at).join(' ')]; }
       rows.forEach((row, n) => put(row, CUT + 82 + n * 92, `500 * ${PLAIN}`, 67, '#fff1dc'));
       gl.activeTexture(gl.TEXTURE9); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); Site.empty(c);
+      if (first) { gl.generateMipmap(gl.TEXTURE_2D_ARRAY); first(); first = null; }
     }
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.activeTexture(gl.TEXTURE9); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE));
   };
   const needArt = async () => {
@@ -100,14 +113,20 @@
     if (!awake || pictures) return;
     const t = pictures = gl.createTexture();
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 11, gl.RGBA8, W, H, works.length);
-    for (const [i, w] of works.entries()) {   // 한 장씩 풀어 올린다. 여섯 장을 한꺼번에 올리면 스크롤이 멈춘다
-      const im = await Site.picture(w.lens); await Site.turn(); if (pictures !== t) return im.close();
-      gl.activeTexture(gl.TEXTURE8); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, fit(im, W, H)); im.close();
-    }
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE));
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((q) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, q, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     const fine = gl.getExtension('EXT_texture_filter_anisotropic'); if (fine) gl.texParameterf(gl.TEXTURE_2D_ARRAY, fine.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-    await needNotes(); if (pictures === t) artReady = true;
+    /* 보일 작품부터 한 장씩 풀어 올린다. 첫 장이 되면 바로 보이고 나머지는 뒤에서 채운다. 여섯 장을 다 기다리면 멀리서 곧장 왔을 때 렌즈가 한참 비고, 한꺼번에 올리면 스크롤이 멈춘다 */
+    const at = Math.max(shown, 0), order = [...new Set([at, at + 1, at - 1, ...works.keys()].map((i) => mod(i, works.length)))], open = () => { if (pictures === t) artReady = dirty = true; };
+    order.forEach((i) => file(works[i].lens).catch(() => {}));
+    let notes;
+    for (const [n, i] of order.entries()) {
+      const im = await Site.picture(await file(works[i].lens)); await Site.turn(); if (pictures !== t) return im.close();
+      gl.activeTexture(gl.TEXTURE8); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, fit(im, W, H)); im.close();
+      if (n && n !== 2 && n < order.length - 1) continue;
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY); dirty = true;
+      if (!n) { notes = needNotes(order, open); if (form === WIDE) open(); }     // 가로 화면의 글자는 HTML이라 글자 그림을 기다리지 않는다
+    }
+    await notes; dirty = true;
   };
   /* 그림은 가까이 있는 동안만 그래픽 메모리에 둔다. 휴대폰에서 이 장면의 그림이 200MB쯤이라, 지나온 뒤에도 들고 있으면 다른 장면까지 느려진다 */
   const prepare = async () => { if (awake) return; awake = true; await Promise.all([needArt(), fetchPlates()]); dirty = true; };
@@ -367,6 +386,7 @@
       if (flat || more) return;
       e.preventDefault(); lean(Math.sign(d), size, false, t - push.time > 140); push.time = t; return;
     }
+    if (Site.push.spill) { push.time = t; push.size = size; push.out = false; if (e.cancelable) e.preventDefault(); return; }     // "작업 바로보기"를 누르기 전에 굴린 휠이 도착한 뒤에도 남아 오면 작품을 넘기지 않는다
     if (push.leave && !flat) { if (t - push.time < 140) { push.time = t; return e.preventDefault(); } push.leave = false; }
     if (!flat && !near()) { push.time = t; push.size = size; push.out = true; return; }
     const fresh = t - push.time > 140, notch = size >= 40 && (e.deltaMode || Math.abs(e.wheelDeltaY || e.wheelDeltaX) % 120 === 0), again = t - push.from > 620 && (notch || size > push.size * 1.3 + 8);
@@ -568,9 +588,14 @@
       document.addEventListener('visibilitychange', () => { if (visible) wake(); });
       canvas.addEventListener('webglcontextlost', lost); canvas.addEventListener('webglcontextrestored', back);
       measure();                           // 길이부터 정해 두어야 아래 장면의 자리가 나중에 밀리지 않는다
+      const idle = () => { if (document.querySelector('[data-boot]') || page.classList.contains('opening')) setTimeout(idle, 500); else setTimeout(early, 1500); }; idle();
       const EARLY = 440;                 // 9번에 닿을 때 준비를 시작한다. 9번은 누르면 바로 넘어온다(화면 높이의 %)
-      await new Promise((close) => Site.stage.near(root, close, EARLY));
+      await new Promise((close) => {
+        Site.stage.near(root, close, EARLY);
+        document.addEventListener('click', ({ target }) => { if (target.closest?.('a[href="#projects"]')) close(); });   // 멀리서 곧장 오면 떠날 때 바로 시작한다
+      });
       if (!await start()) throw new Error('webgl2');
+      if (visible) wake();               // 이미 와 있으면 되는 대로 바로 보인다
       await prepare(); wake();
       Site.stage.far(root, release, () => prepare().catch(() => asList()), EARLY);
     } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); asList(); }

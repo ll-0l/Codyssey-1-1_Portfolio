@@ -67,7 +67,15 @@
   visibility: visible;
 }
 /* 장면이 넘어가는 동안: 얼른 물러났다가, 다음 장면이 자리를 잡으면 스르륵 나온다 */
-.shortcut.half-moon.away { transition-duration: .28s; }
+.shortcut.half-moon.away { transition: transform .28s cubic-bezier(.3, .7, .3, 1), visibility 0s .7s; }
+/* 비켜난 뒤에도 잠깐은, 그리고 누르고 있는 동안에는 서 있던 자리를 누른 것도 누른 것이다. 보고 누르는 사이에 비켜나면 헛누른 것이 되어서 */
+.shortcut.half-moon.held { visibility: visible; transition: transform .28s; }
+.shortcut.half-moon:is(.away, .held)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-101%);
+}
 /* 손가락이나 마우스로 고르는 동안: 글자가 빛을 머금는다. 휴대폰은 여기까지 */
 .shortcut.half-moon:is(:focus-visible, :active, [data-finger]) { outline-color: rgb(var(--lit)); }
 [data-section] .shortcut.half-moon:is(:focus-visible, :active, [data-finger]) span {

@@ -156,9 +156,9 @@
     else free();
   });
   /* 버튼과 링크가 옮기는 스크롤은 막지 않는다 */
-  addEventListener('click', ({ target }) => {
+  addEventListener('click', ({ target, timeStamp }) => {
     if (!target.closest?.('a, button')) return;
-    push.stop();
+    push.stop(timeStamp);
     free();
   }, { capture: true });
 
@@ -184,7 +184,7 @@
     if (glide || riding()) return;
     /* 휠을 민 지 한참인데 한 번에 한 화면 넘게 움직였으면 스크롤 막대나 찾기로 건너뛴 것이다. 손가락은 화면이 버벅이면 미끄러짐이 한꺼번에 온다 */
     const leap = !push.touched && Math.abs(y - before) > innerHeight && performance.now() - push.last > 400;
-    if (!push.live || leap || Site.stage.going) {
+    if (!push.live || leap || push.spill || Site.stage.going) {
       stops.forEach((one) => { if (Math.abs(y - one.y()) < 3) one.open = false; });    // 메뉴로 곧장 온 자리에서는 붙잡지 않는다
       return;
     }

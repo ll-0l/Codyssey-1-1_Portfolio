@@ -26,6 +26,7 @@
 
   let t = 0;
   let covered = false;                  // 그림이 화면을 다 덮었나
+  let back = false;                     // 11번에서 되돌아 올라오는 중인가
   let frame = 0;
   const on = () => !calm.matches && reel.classList.contains('ready') && !reel.classList.contains('plain') && art.ready;
   const from = () => reel.getBoundingClientRect().bottom + scrollY - stage.offsetHeight;   // 마지막 작품에 선 자리
@@ -33,6 +34,8 @@
   const rider = Site.rider({ span: () => [from(), from() + stage.offsetHeight], time: TIME });
   /* ---------- 진행 ---------- */
   const quiet = () => {                 // 처음 모습으로
+    back = false;
+    desk.style.removeProperty('translate');
     page.classList.remove('winds');
     stage.style.removeProperty('translate');
     desk.classList.remove('later');
@@ -48,6 +51,7 @@
     if (next > 0 && next < 1 && !on()) { t = 0; box.classList.remove('on'); quiet(); if (riding) ask(); return; }
     t = next;
     const winding = t > 0 && t < 1;
+    if (before === 1) back = winding;
     if (!winding) {
       if (before > 0 && before < 1) art.rest(t);
       box.classList.remove('on');
@@ -59,6 +63,9 @@
       /* 그림이 덮는 동안 10번은 제자리에 붙잡고, 다 덮은 뒤에는 멀리 치워 WebGL이 쉬게 한다 */
       stage.style.translate = covered && t > LEAVE ? '0 -300vh' : `0 ${(scrollY - start).toFixed(2)}px`;
       desk.classList.toggle('later', t < 0.5);
+      /* 되돌아 올라올 때는 그림이 다 덮을 때까지 11번도 제자리에 붙잡는다. 먼저 밀려 내려가면 카세트가 두 개로 보인다 */
+      if (back && !covered) desk.style.translate = `0 ${(scrollY - start - high).toFixed(2)}px`;
+      else desk.style.removeProperty('translate');
       if (!done) ask();
     }
     if (riding) ask();
