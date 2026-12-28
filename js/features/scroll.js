@@ -15,15 +15,19 @@
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
     const id = decodeURIComponent(link.hash.slice(1));
+    const from = Site.place?.read();          // 뒤로 가기로 돌아올 자리. 옮기기 전에 적는다
     if (!go(id)) return;                      // 없는 곳이면 브라우저에 맡긴다
     event.preventDefault();
-    if (link.hash !== location.hash) history.pushState(null, '', link.hash);
+    if (link.hash !== location.hash) {
+      if (Site.place) Site.place.step(link.hash, from);
+      else history.pushState(null, '', link.hash);
+    }
     /* 화면 낭독기와 키보드도 같은 장면에서 이어 가게 초점을 옮긴다 */
     const spot = document.getElementById(id);
     if (spot && !spot.matches('a, button, input, [tabindex]')) spot.tabIndex = -1;
     spot?.focus({ preventScroll: true });
   });
-  ['wheel', 'touchstart', 'keydown'].forEach((name) => addEventListener(name, () => { goal = null; }, { passive: true }));
+  ['wheel', 'touchstart', 'keydown', 'popstate'].forEach((name) => addEventListener(name, () => { goal = null; }, { passive: true }));
 
   /* 멀리 갈 때 돋보기의 멈추는 자리에 걸리거나, 늦게 뜬 그림이 자리를 밀면, 멈춘 뒤에 마저 데려간다 */
   const arrive = () => {

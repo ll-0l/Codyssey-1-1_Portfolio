@@ -265,12 +265,12 @@
 }
 /* 눕힌 휴대폰의 맨 위로 화살표는 목록을 가리지 않게 거르기와 나란히 선다. 거르기와 List는 왼쪽 아래의 작품 설명을 가리지 않게 그 옆으로 붙는다 */
 @media (min-aspect-ratio:1/1) and (max-height:480px) {
-  .site.bare~.up.up {
+  body:not([data-section="contact"]) .site.bare~.up {
     bottom: min(32px,100svh - 308px);      /* 돋보기 화면은 340px보다 낮아지지 않는다 */
   }
   .reel:not(.plain) .reel-filter {
     left: auto;
-    right: calc(var(--side) + 58px);
+    right: calc(var(--side) + 62px);
     translate: none;
   }
   /* 맨 위로 화살표가 없는 취업용 */
@@ -315,8 +315,8 @@
   .reel:not(.plain) .reel-sheet {
     --foot: 114px;
   }
-  .site.bare~.up.up {
-    bottom: calc(max(14px,env(safe-area-inset-bottom)) + 5px);
+  body:not([data-section="contact"]) .site.bare~.up {
+    bottom: calc(max(14px,env(safe-area-inset-bottom)) + 3px);
   }
 }
 @media (prefers-reduced-motion:reduce) {

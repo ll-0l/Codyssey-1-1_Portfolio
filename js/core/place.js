@@ -9,7 +9,7 @@
   const CALM = 1500;                    // 이만큼 자리가 달라지지 않으면 다 정해진 것(ms)
   const LONG = 15000;                   // 그래도 이보다 오래 붙잡지는 않는다
   const BACK = 700;                     // 다른 탭에서 돌아온 뒤 이만큼은 남아 있던 스크롤을 받지 않는다
-  const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'popstate'];
   const main = document.querySelector('main');
   const rooms = [...document.querySelectorAll('[data-scene]')];
   const reel = document.getElementById('scene-10');
@@ -39,10 +39,8 @@
     if (target.closest('a[target="_blank"]')) clicked = read();
   }, { capture: true });
   const refuse = (event) => { if (event.cancelable) event.preventDefault(); };
-  const back = () => {
-    if (!left) return;
-    const place = left;
-    left = null;
+  /* 그 자리에 세우고, 잠깐은 남은 스크롤이 와도 지킨다 */
+  const hold = (place) => {
     const end = performance.now() + BACK;
     const stay = () => { if (!Site.stage.sizing) put(place); };     // 그사이 창 크기까지 바뀌었으면 stage.js가 맞춘다
     const free = () => {
@@ -55,6 +53,12 @@
     ['scroll', 'resize'].forEach((name) => addEventListener(name, stay, { passive: true }));
     ['touchstart', 'pointerdown', 'keydown'].forEach((name) => addEventListener(name, free, { passive: true }));
     setTimeout(free, end - performance.now());
+  };
+  const back = () => {
+    if (!left) return;
+    const place = left;
+    left = null;
+    hold(place);
     document.dispatchEvent(new CustomEvent('site:return'));
   };
   document.addEventListener('visibilitychange', () => {
@@ -63,16 +67,45 @@
     clicked = null;
   });
 
-  /* ---------- 새로고침과 뒤로 가기 ---------- */
+  /* ---------- 메뉴, 이름표, 반달로 옮긴 뒤의 뒤로 가기와 앞으로 가기 ----------
+     브라우저에 맡기면 # 자리(12번은 제자리보다 한 화면 위)로 먼저 가고, 천천히 스크롤하며 지나는 10번에 붙잡힌다.
+     그래서 기록마다 번호(step)와 떠난 자리(place)를 적어 두고 바로 그 자리에 세운다 */
+  const trail = new Map();              // 번호 → 떠난 자리. 새로고침하면 비지만, 링크로 떠난 자리는 기록에도 남아 있다
+  const mark = (more) => history.replaceState({ step: now, ...more }, '');
+  let now = history.state?.step ?? 0;
+  mark({ place: history.state?.place });
+  /* 링크로 옮긴 바로 뒤에 부른다(features/scroll.js). from은 옮기기 전의 자리 */
+  const step = (hash, from) => {
+    history.scrollRestoration = 'manual';
+    trail.set(now, from);
+    mark({ place: from });
+    now += 1;
+    history.pushState({ step: now }, '', hash);
+  };
+  addEventListener('popstate', ({ state }) => {
+    trail.set(now, read());
+    history.scrollRestoration = 'manual';
+    Site.pause.leave();                 // 붙잡고 있던 장면을 놓는다
+    now = state?.step ?? now + 1;
+    if (!state) { mark(); return; }     // 번호가 없으면 주소창에 #을 직접 적어 온 새 기록이다. 가는 것은 브라우저가 한다
+    const place = trail.get(now) ?? state.place;
+    const room = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (place) hold(place);
+    else if (room) Site.stage.go(room); // 새로고침한 뒤의 앞으로 가기. 떠난 자리를 모르니 메뉴를 누른 것처럼 간다
+  });
+  Site.place = { read, step };
+
+  /* ---------- 새로고침과 다른 페이지에서 뒤로 가기 ---------- */
   addEventListener('pagehide', () => { Site.keep.write(KEY, JSON.stringify(left ?? read()), 'sessionStorage'); });
   const saved = () => {
     try { return JSON.parse(Site.keep.read(KEY, 'sessionStorage')); } catch { return null; }
   };
   const place = performance.getEntriesByType('navigation')[0]?.type === 'navigate' ? null : saved();
-  if (!place || !rooms[place.at] || Date.now() - place.time > VISIT) return;
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);    // 메뉴로 갔던 장면이 아니라 떠난 자리로
+  if (!place || !rooms[place.at] || Date.now() - place.time > VISIT) { history.scrollRestoration = 'auto'; return; }
+  mark({ place });                           // 여기서 뒤로 갔다가 앞으로 와도 이 자리로
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);    // 메뉴로 갔던 장면이 아니라 떠난 자리로
   if (!place.at && place.gap <= 0) return;   // 맨 위에서 떠났으면 맞출 것이 없다
-  history.scrollRestoration = 'manual';      // 다 서면 되돌린다. 메뉴로 옮겨 다닌 뒤의 뒤로 가기는 브라우저가 맡는다
+  history.scrollRestoration = 'manual';      // 자리는 우리가 맞춘다
   let moved = performance.now();
   let hands = false;
   const begin = moved;
@@ -83,8 +116,7 @@
     const now = performance.now();
     const over = hands || now - begin > LONG;
     if (!over && (put(place) || !ready())) moved = now;
-    if (over || now - moved > CALM) history.scrollRestoration = 'auto';
-    else requestAnimationFrame(settle);
+    if (!over && now - moved <= CALM) requestAnimationFrame(settle);
   };
   settle();
 })();

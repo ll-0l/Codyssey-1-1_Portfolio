@@ -239,7 +239,7 @@
     const away = Math.min(top(home), lowest) - scrollY;
     if (Math.abs(away) > 2) scrollTo({ top: scrollY + away, behavior: 'instant' });
   };
-  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((name) => addEventListener(name, letGo, { passive: true, capture: true }));
+  ['wheel', 'touchstart', 'keydown', 'pointerdown', 'popstate'].forEach((name) => addEventListener(name, letGo, { passive: true, capture: true }));
   document.addEventListener('click', (event) => {   // 메뉴와 본문의 # 링크. 스크롤은 features/scroll.js가 한다
     const id = event.target.closest?.('a[href^="#"]')?.hash.slice(1);
     const el = id && document.getElementById(id);

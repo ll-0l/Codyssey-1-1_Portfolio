@@ -42,7 +42,7 @@ React, Vue, jQuery, Bootstrap, Tailwind, Three.js 같은 외부 라이브러리�
 
 | 기능 | 값 | 정한 곳 |
 |---|---|---|
-| 맨 위로 버튼이 나타나는 스크롤 위치 | 300px | `js/features/core.js`의 `Site.limits.topButton` |
+| 맨 위로 가는 Home 버튼이 나타나는 스크롤 위치 | 300px | `js/features/core.js`의 `Site.limits.topButton` |
 | 내비게이션 배경이 바뀌는 스크롤 위치 | 60px | `Site.limits.navStuck` |
 | 스크롤 애니메이션의 Intersection Observer threshold | 0.2 | `Site.limits.reveal` |
 

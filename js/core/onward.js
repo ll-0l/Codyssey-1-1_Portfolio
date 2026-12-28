@@ -16,12 +16,12 @@
   /* 표시 가까이 내려올 수 있는 글과 물건. 글은 줄의 상자가 아니라 글자만큼만 잰다 */
   const TEXTS = { 1: '.hello > *', 2: LINE, 3: LINE, 4: LINE, 5: LINE, 6: LINE, 7: LINE, 8: '.stage p', 9: '#nine-skill :is(h2, h3, p)', 10: '.reel-line', 11: '.about, .meta, .notice-text' };
   const THINGS = { 1: '.half-moon', 11: '.deck3d, .turn, .every, .retry, .tape' };
-  const UP = '[data-top]';               // 오른쪽 아래의 맨 위로 버튼
+  const UP = '[data-top]';               // 오른쪽 아래의 Home 버튼. 없는 판도 있다
   /* 제자리가 막혔을 때 앉는 빈 곳. 9번은 가로로 넓은 화면에서만 */
   const ASIDE = { 9: '86%', 11: '13%' };
   const FLAT = { 1: '22%', 8: '75%', 9: '72%', 11: '8.5%' }; // 눕힌 휴대폰에서는. 8번은 전구와 맨 위로 버튼 사이
   const EDGE = 10;                       // 화면 옆에서 떨어질 거리(px)
-  const NEXT = 24;                       // 9번의 오른쪽 빈 곳에서 맨 위로 버튼과 떨어질 거리(px)
+  const NEXT = 24;                       // 9번과 11번의 오른쪽 빈 곳에서 Home 버튼과 떨어질 거리(px)
   const GAP6 = 1.95;                     // 넓은 화면의 6번에서 키보드와 휴대폰 사이에 글자가 앉을 너비: 키 하나의 배수
   const ROOM = { tight: 48, bare: 26 };  // 세로 화면의 10번에서 점까지 앉는 데, 글자만 앉는 데 드는 높이(px)
   const SHADE = { flat: 150, wide: 0.21 };   // 9번은 글의 왼쪽 이만큼에 그림자로 비친 "Ryeong's Skills"가 있다. 눕힌 휴대폰은 px, 넓은 화면은 너비의 비율
@@ -65,6 +65,7 @@
       return { left: left - beside, right, top, bottom, width, height };
     };
     const more = scene === '9' ? [Site.nine?.label?.(), document.querySelector(UP)?.getBoundingClientRect()] : [];     // 그림자 글자는 캔버스에 있어 9번이 자리를 알려 준다
+    if (scene === '11') more.push(document.querySelector(UP)?.getBoundingClientRect());
     return [...all(TEXTS[scene]).map(text), ...all(THINGS[scene]).map((el) => el.getBoundingClientRect()), ...more].filter((box) => box?.width && box.height);
   };
   const crowded = (scene, rise = 0) => {
@@ -87,7 +88,14 @@
     put('--low', pills ? innerHeight - pills.top : null);
     put('--mid', pills && !upright.matches ? parseFloat(getComputedStyle(document.getElementById('scene-10')).getPropertyValue('--lens-x')) || pills.left + pills.width / 2 : last?.width ? last.right + last.width * 0.2 + words.offsetWidth / 2 + 8 : null);
   };
-  /* 글이나 버튼에 닿으면 작게 줄이고, 옆의 빈 곳으로 비키고, 그래도 닿으면 점을 떼고 글자만 앉고, 그래도 닿으면 나오지 않는다. 납작한 화면의 11번은 카세트가 가운데 아래까지 차서 왼쪽 빈 곳에, 9번은 그림자가 왼쪽으로 기울면 오른쪽 빈 곳에, 눕힌 휴대폰의 1번은 인사 왼쪽에 앉는다 */
+  /* 가로 화면의 11번: 오른손에 가까운 "모두 보기"와 Home 사이의 한가운데. 납작한 창이라 카세트에 닿으면 Home 바로 옆까지 간다. Home이 없으면 화면 오른쪽 끝까지로 잰다 */
+  const right = () => {
+    const every = [...document.querySelectorAll('[data-scene="11"] .every')].find((el) => el.offsetWidth)?.getBoundingClientRect();
+    const up = document.querySelector(UP)?.getBoundingClientRect();
+    const end = up?.width ? up.left : innerWidth;
+    return [((every?.right ?? innerWidth / 2) + end) / 2, end - NEXT - words.offsetWidth / 2].map((mid) => `${Math.round(mid)}px`);
+  };
+  /* 글이나 버튼에 닿으면 작게 줄이고, 옆의 빈 곳으로 비키고, 그래도 닿으면 점을 떼고 글자만 앉고, 그래도 닿으면 나오지 않는다. 가로 화면의 11번은 카세트가 가운데 아래까지 차서 오른쪽 빈 곳에, 눕힌 휴대폰에서는 왼쪽에, 9번은 그림자가 왼쪽으로 기울면 오른쪽 빈 곳에, 눕힌 휴대폰의 1번은 인사 왼쪽에 앉는다 */
   const seat = (scene) => {
     const pills = (scene === '10' && document.querySelector('.reel-filter')?.getBoundingClientRect()) || null;
     const wear = (size) => { mark.classList.toggle('tight', size !== ''); mark.classList.toggle('bare', size === 'bare'); };
@@ -104,9 +112,10 @@
     const up = scene === '9' && !flat.matches && document.querySelector(UP)?.getBoundingClientRect();
     const beside = up?.width ? `${Math.round(Math.min(innerWidth * parseFloat(ASIDE[9]) / 100, up.left - NEXT - words.offsetWidth / 2))}px` : null;     // 창이 좁으면 맨 위로 버튼에서 떨어질 만큼 당겨 앉는다
     const side = scene === '9' && upright.matches ? null : beside ?? (flat.matches ? FLAT : ASIDE)[scene];
-    const mids = side ? [own, side] : [own];
+    const near = scene === '11' && !flat.matches && !upright.matches ? right() : [];
+    const mids = near.length ? [side] : side ? [own, side] : [own];
     const sizes = mark.classList.contains('tight') ? ['tight'] : ['', 'tight'];
-    const seats = [...mids.flatMap((mid) => sizes.map((size) => [size, mid])), ...mids.map((mid) => ['bare', mid])];
+    const seats = [...sizes.flatMap((size) => near.map((mid) => [size, mid])), ...mids.flatMap((mid) => sizes.map((size) => [size, mid])), ...mids.map((mid) => ['bare', mid])];
     return seats.some(([size, mid]) => {
       wear(size);
       mark.style.setProperty('--mid', mid);
