@@ -24,6 +24,7 @@
   const ENOUGH = 0.2;                    // 만져서 이만큼 나아가야 옅어진다
   const READ = 2;                        // 나온 뒤 적어도 이만큼은 떠 있다(초)
   const REST = 3;                        // 만지다 멈춘 뒤 다시 나올 때까지(초)
+  const SOON = 0.6;                      // 저절로 만들어지기 이만큼 전에 비킨다(초)
   const TRY = 8;                         // 저절로 만들어지기 시작하고도 이만큼 지나도록 끝나지 않으면 다시 알려 준다(초)
   const KEYS = '#six-keys button';       // 6번은 한 번 누르면 곧 끝나므로 누른 때를 만진 때로 친다
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
@@ -113,7 +114,7 @@
     const top = clamp(thing.top - area.top + y * thing.height - h / 2, EDGE.top, area.height - EDGE.bottom - h);
     Object.entries({ left, top }).forEach(([name, value]) => { words.style[name] = `${Math.round(value)}px`; });
   };
-  const alone = () => Site.finger.ALONE[here.dataset.scene];      // 이 장면이 저절로 만들어지기 시작하는 때(초)
+  const alone = () => Site.finger.ALONE[here.dataset.scene] - SOON;      // 이 장면이 저절로 만들어지기 조금 전(초)
   /* 지금 떠 있어야 하나 */
   const due = () => {
     if (here.dataset.told === 'yes' || main.inert || document.hidden || hold > AWAY) return false;

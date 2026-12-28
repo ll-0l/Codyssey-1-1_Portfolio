@@ -12,7 +12,6 @@
   const FLICK = { time: 340, long: 56, calm: 0.7, wait: 240 };   // 가만히 있다가(초) 손가락으로 위아래로 한 번만 짧고 곧게 쓸면(ms, px) 다른 장면으로 가려는 것으로 본다. 곧바로(wait ms) 또 대면 문지르는 중이다
   const HOVER = 0.5;                         // 누르지 않고 마우스만 지나간 것은 절반만 친다. 다른 데로 가던 마우스가 장면을 끝내 버리지 않게
   const ALONE = 0.36;                        // 저절로 자라는 빠르기(1초에). 만지는 장면이 모두 같은 때에 끝난다
-  const MORE = 0.6;                          // 만지다 멈춘 사람에게는 문구가 다시 떠 있을 틈을 이만큼 더 준다(초)
   const STOP = 1;                            // 위로 되돌아가다가 이만큼 서 있으면(초) 다시 온 것으로 본다. 시범도 저절로 자라는 것도 처음부터 다시 한다
   const NEAR = 0.7;                          // 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 끝까지 문지르느라 지치지 않게
   const REST = 1.2;                          // 그때 자라는 빠르기. 손으로 가장 빨리 키울 때의 배수
@@ -41,6 +40,7 @@
     let busy = 0;            // 요즘 문지른 길이. 쉬면 줄어든다
     let mine = false;        // 지금 방문자가 제대로 만지고 있나
     let alone = false;
+    let waited = false;      // 오래 기다려서 저절로 자라기 시작했나. 방문자가 만지면 다시 맡긴다
     let hurry = false;
     let led = false;         // 지금 손이 아니라 스크롤이나 시간이 키우고 있나
     let back = false;        // 위로 되돌아가는 중
@@ -113,7 +113,8 @@
         if (!done && far < 0.9 && (el.dataset.told ? el.dataset.told === 'yes' : now.in < 0.9)) say(false);
         told += done ? dt : 0;
         idle = now.in === 1 && !mine ? idle + dt : 0;
-        if (idle > Site.finger.ALONE[el.dataset.scene] + (own ? MORE : 0) && !done && !back) alone = true;
+        if (mine && waited && far < enough) alone = waited = false;
+        if (idle > Site.finger.ALONE[el.dataset.scene] && !done && !back && !alone) alone = waited = true;
         el.classList.toggle('touched', far > 0.01);
         el.classList.toggle('handled', at.down || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다
         paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, demo: Boolean(ghost) && !alone, led, at, told: done ? told : 0, now });
@@ -137,8 +138,8 @@
       pad.classList.toggle('open', open());          // 이때만 손가락을 붙잡는다. 넘어가는 도중에는 이 자리를 쓸어도 스크롤된다
       if (!open()) finger.hide();
       if (state.out > 0 || state.hold > before.hold) back = false;
-      else if (!Site.stage.sizing && (state.in < before.in || state.hold < before.hold - 0.0005)) { back = true; alone = false; }   // 창 크기가 바뀌며 달라진 것은 되돌아간 것이 아니다
-      if (state.in < 1) hurry = alone = false;
+      else if (!Site.stage.sizing && (state.in < before.in || state.hold < before.hold - 0.0005)) { back = true; alone = waited = false; }   // 창 크기가 바뀌며 달라진 것은 되돌아간 것이 아니다
+      if (state.in < 1) hurry = alone = waited = false;
       /* 그림이 늦게 오면 문장을 오래 숨기지 않는다 */
       if (state.in > 0 && !el.dataset.told && !late) {
         if (!ready()) late = setTimeout(() => { if (!ready()) delete el.dataset.told; }, 4000);
@@ -151,7 +152,7 @@
     document.addEventListener('site:restart', () => {
       const before = far;
       far = speed = hand = rub = extra = told = idle = busy = 0;
-      mine = alone = hurry = led = back = own = false;
+      mine = alone = waited = hurry = led = back = own = false;
       ghost = null;
       finger.hide();
       el.classList.remove('touched', 'handled');
@@ -195,7 +196,7 @@
         if (!open()) return;
         if (dy > 0) Site.pause.turn(-1);
         else if (far >= 1) go();
-        else { alone = hurry = true; wake(); }
+        else { alone = hurry = true; waited = false; wake(); }
       }, over ? 0 : FLICK.wait);
     });
     pad.addEventListener('click', () => { if (far >= 1 && told > 0.6 && press?.(at)) go(); });
@@ -203,7 +204,7 @@
     pad.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      if (far >= 1) go(); else alone = true;
+      if (far >= 1) go(); else { alone = true; waited = false; }
       wake();
     });
     made.set(el, () => (own ? far : 0));

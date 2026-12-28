@@ -170,6 +170,7 @@
   window.addEventListener('blur', keep);
   document.addEventListener('visibilitychange', keep);
 
+  el.addEventListener('keydown', () => { if (!wires.done) wires.demo?.touched(); });      // 키보드로 꽂는 동안에도 저절로 꽂지 않는다
   document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 8) pace = HURRY; });
   /* 첫 화면으로 돌아갔다(js/core/restart.js). 창 크기가 바뀌는 사이에 떠났어도 여기서 풀린다 */
   document.addEventListener('site:restart', () => {

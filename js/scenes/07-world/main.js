@@ -36,6 +36,7 @@
   let live = false;
   let away = false;        // 멀어져서 그림을 내려놓은 동안
   let alone = false;       // 오래 머물러 저절로 돌기 시작했다
+  let waited = false;      // 그것이 기다린 때문인가. 방문자가 다시 돌리면 맡긴다
   let hurry = false;       // 스크롤이 문장을 기다리며 멈춰 있다
   let gust = 1;
   let light = null;        // 시범을 보이는 빛 (js/core/finger.js)
@@ -63,7 +64,7 @@
   const reset = () => {
     state = 'spin';
     idle = wait = swell = rubbed = 0;
-    alone = hurry = false;
+    alone = waited = hurry = false;
     wheel.reset();
     say(false);
     stage.sweep = stage.rise = stage.glow = stage.bud = stage.clay = 0;
@@ -86,7 +87,7 @@
     const enough = state === 'grow' && here() && Math.max(wheel.grown, growth.whole) >= ENOUGH;      // 이만큼 자랐으면 손을 대고 있든 떼든 나머지는 물레가 마저 돌려 완성한다
     const want = now.out > 0 || alone || enough ? 1 : t * t * (3 - 2 * t);
     if (state === 'spin' && want > 0) { state = 'grow'; pause = 0; }
-    if (state === 'grow' && here() && !at.down && pause > Site.finger.ALONE[7]) alone = true;      // 조금 돌리다 멈춘 사람에게도 나머지를 마저 보인다
+    if (state === 'grow' && here() && !at.down && pause > Site.finger.ALONE[7] && !alone) alone = waited = true;      // 조금 돌리다 멈춘 사람에게도 나머지를 마저 보인다
     const growing = state === 'grow';
     wheel.tick(dt, { base: REST[state], want: growing ? want : 0, most: now.out > 0 ? 6 : hurry ? 2.8 : enough ? 1.4 : alone ? 0.95 : 1.4, growing });
     stage.spun = wheel.spun;
@@ -142,7 +143,7 @@
       /* 빛이 물레를 돌려 보이는 동안 그릇의 입술도 조금 피어났다 가라앉는다 */
       const t = light.turn(idle);
       swell = near(swell, here() && t > 0.25 && stage.loaded[side()] ? 0.32 : 0, dt * (t > 0.25 ? 2.4 : 1.6));
-      alone = idle > Site.finger.ALONE[7] && !t;                                    // 시범 도중에 자라기 시작하면 시범이 완성한 것처럼 보인다
+      alone = waited = idle > Site.finger.ALONE[7] && !t;                                    // 시범 도중에 자라기 시작하면 시범이 완성한 것처럼 보인다
     } else {
       const left = Math.ceil(stage.turn * scene.turns) / scene.turns - stage.turn;
       stage.turn += Math.min(left, dt * 0.1);
@@ -207,7 +208,7 @@
     stage.flow = (stage.flow + dt * 20) % scene.pours;
     const tilt = at.seen ? [(at.x / pane.clientWidth - 0.5) * 2, (at.y / pane.clientHeight - 0.5) * 2] : [0, 0];
     stage.look = [near(stage.look[0], tilt[0], dt * 3), near(stage.look[1], tilt[1], dt * 3)];
-    growth.step(dt * clamp(wheel.speed * 1.5, 0.1, 1.6), at.on);
+    growth.step(dt * clamp(wheel.speed * 1.5, 0.1, 1.6) * (state === 'grow' ? wheel.driven : 1), at.on);      // 손이 멈추면 번지던 것도 멈춘다
     ripple.step(dt);
     if (!skip() && stage.draw()) el.classList.add('live');
     frame = seen() ? requestAnimationFrame(tick) : 0;
@@ -353,6 +354,7 @@
     if (!lap && !over && !within(...b, [x, y, rx * RIM, ry * RIM])) return;
     const plain = Math.hypot(b[0] - a[0], (b[1] - a[1]) / scene.ratio) / (2 * Math.PI * scene.clay[2]);
     if (!shown) { rubbed += lap ? Math.abs(spin(round(...b) - round(...a))) * 1.8 : plain; pause = 0; }      // 크게 도는 손은 반 바퀴 남짓이면 만진 것으로 본다
+    if (!shown && waited && meant()) alone = waited = false;
     if (state === 'spin' && !shown && meant() && stage.loaded[side()]) state = 'grow';
     const way = over ? plain * Math.sign(b[0] - a[0]) * (Math.abs(b[0] - a[0]) * scene.ratio > Math.abs(b[1] - a[1]) * 0.3) : lap ? round(...b) - round(...a) : angle(...b) - angle(...a);
     const turns = over ? way : spin(way);
@@ -383,6 +385,7 @@
     if (at.early) return false;
     if (state === 'spin') state = 'grow';
     alone = hurry = true;
+    waited = false;
     return true;
   });
   /* 키보드: 엔터나 스페이스로 한 번 만지면 스스로 다 자란다 */
@@ -392,5 +395,6 @@
     if (state !== 'spin' && state !== 'grow') return;
     state = 'grow';
     alone = true;
+    waited = false;
   });
 })();

@@ -236,7 +236,9 @@
     stirring = trip?.until === Infinity || load.sum || bend ? requestAnimationFrame(stir) : 0;
   };
   addEventListener('click', ({ target }) => { if (trip?.until === Infinity && target.closest?.('a, button')) trip = null; }, { capture: true });   // 메뉴와 버튼이 옮기는 스크롤을 붙잡지 않는다. 필름은 settle이 가까운 작품에 세운다
-  addEventListener('scroll', () => { stopped = performance.now(); came = Math.sign(scrollY - was) || came; was = scrollY; if (!load.sum) load.open = false; }, { passive: true });
+  /* 손가락이 직접 끌고 가는 스크롤은 막 멈춘 것으로 치지 않는다. 치면 9번과 11번 쪽으로 쓸 때 끌고 간 만큼이 0이 되어, 놓는 순간 되돌아온다 */
+  const dragged = () => Boolean(drag?.on) && trip?.until !== Infinity;
+  addEventListener('scroll', () => { if (dragged()) { was = scrollY; return; } stopped = performance.now(); came = Math.sign(scrollY - was) || came; was = scrollY; if (!load.sum) load.open = false; }, { passive: true });
   /* 휠과 트랙패드: 손짓 한 번에 한 작품. 트랙패드의 남은 미끄러짐은 세지 않는다 */
   const push = { time: 0, size: 0, from: 0, out: false, leave: false };
   const turn = (way) => {                  // 앞뒤 작품으로. 끝에서는 옆 장면으로. 갈 곳이 없으면 false

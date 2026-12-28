@@ -1,11 +1,10 @@
 /* 글자 없는 시범: 빛이 첫 키부터 차례로 드르륵 누르며 내려가다가, 마지막 ㅇ에는 통 튀어 올라 내려앉으며 누른다.
-   보여 주기만 하고 진짜로 치지는 않는다. 조금 쉬었다가 한 번 더 보여 주고, 그래도 아무도 만지지 않으면(main.js의 HELP) 빛이 ㅇ만 진짜로 눌러 준다(give).
+   보여 주기만 하고 진짜로 치지는 않는다. 방문자가 눌러 볼 틈을 넉넉히 주고, 그래도 아무도 만지지 않으면(main.js의 HELP) 빛이 ㅇ만 진짜로 눌러 준다(give).
    마우스가 지나다니는 것으로는 멈추지 않고, 키를 누르면 물러난다. 빛의 모양은 js/core/finger.js */
 (() => {
   'use strict';
   const { LETTERS, View } = Site.six;
   const LONG = 3;                      // 시범 한 번의 길이(초). finger.js의 LONG과 같다
-  const AGAIN = 4;                     // 첫 시범이 끝나고 다음 시범까지, 방문자가 눌러 볼 틈(초)
   const REST = 2;                      // 방문자가 만진 뒤에는 이만큼 더 쉬고 다시 보인다(초)
   /* 누르고 있는 동안 [키, 부터, 까지](초). ㅇ은 한 번 닿고, 통 튀었다가 다시 내려앉아 지그시 누른다 */
   const PRESS = [[0, .5, .66], [1, .76, .92], [2, 1.46, 1.58], [2, 1.96, 2.4]];
@@ -50,7 +49,7 @@
         idle = open ? idle + dt : 0;
         if (real) real = real + dt < LONG ? real + dt : 0;
         if (send && real >= GIVE[1]) { const [done, s] = [send, real]; done(); real = s; send = null; }      // 글자가 나오면 stop이 불리지만, 빛은 하던 대로 물러난다
-        const s = real || (open ? light.turn(idle, AGAIN) * LONG : 0), at = s ? path(s) : null, now = at ? PRESS.find(([, from, to]) => s > from && s < to) : null; busy = !!at;
+        const s = real || (open ? light.turn(idle) * LONG : 0), at = s ? path(s) : null, now = at ? PRESS.find(([, from, to]) => s > from && s < to) : null; busy = !!at;
         if (seat !== View.get()) { seat = View.get(); View.put(pad, seat.tray); }
         light.show(at && inside(at), dt, !!now); graze(at); press(now ? now[0] : -1);
       },

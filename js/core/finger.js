@@ -4,13 +4,13 @@
   'use strict';
   const FIRST = 0.35;                    // 들어온 뒤 첫 시범까지(초)
   const LONG = 3;                        // 시범 한 번의 길이(초)
-  const AGAIN = 6;                       // 그래도 끝나지 않으면 이만큼 쉬고 다시 보인다(초)
+  const AGAIN = 14;                      // 그래도 끝나지 않으면 이만큼 쉬고 다시 보인다(초). FREE보다 길어야 저절로 완성되기 바로 앞에 시범이 또 끼지 않는다
   const FADE = 0.35;                     // 나타나고 사라지는 시간(초)
   const TAIL = 0.95;                     // 지나간 길이 빛으로 남는 시간(초)
-  /* 시범을 한 번 보여 주어도 아무도 만지지 않으면 장면이 저절로 완성되기 시작하는 때(초). 다 되는 데 걸리는 시간이 장면마다 달라, 어느 장면이든 들어온 지 8초쯤에 문장이 나오게 맞춘 값이다.
-     시범이 완성한 것처럼 보이지 않게, 시범이 끝나고(FIRST + LONG) 물건이 제자리로 돌아온 뒤여야 한다.
-     6번만은 시범을 두 번 보이고, 방문자가 직접 누를 틈을 더 준 뒤에 시작한다(js/scenes/06-keys/demo.js) */
-  const ALONE = { 2: 4.4, 3: 4.4, 4: 4.4, 5: 7.2, 6: 12.5, 7: 4.4, 8: 6.2 };
+  /* 시범이 끝난 뒤 방문자가 직접 만져 볼 수 있게 기다려 주는 때(초). 이만큼 지나도록 아무도 만지지 않을 때만 장면이 저절로 완성되기 시작한다.
+     만지는 동안에는 세지 않고, 손을 떼면 처음부터 다시 센다. 눌러 볼 것이 많은 6번과 끌어다 꽂는 8번은 조금 더 준다 */
+  const FREE = { 2: 10, 3: 10, 4: 10, 5: 10, 6: 12, 7: 10, 8: 12 };
+  const ALONE = Object.fromEntries(Object.entries(FREE).map(([n, free]) => [n, FIRST + LONG + free]));      // 들어온 때부터 세면
   const ROOM = 90;                       // 만지는 자리 밖으로 빛이 번질 여백(px)
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const chance = (a, b) => a + (b - a) * Math.random();
@@ -143,5 +143,5 @@
       hide() { if (shown || trail.length) clear(); }
     };
   };
-  Site.finger = Object.assign(finger, { ALONE, spot: () => now, box: () => where, streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
+  Site.finger = Object.assign(finger, { ALONE, FREE, spot: () => now, box: () => where, streak, drop, wide, spark: (pen, ...at) => stamp(pen, core, ...at), glow: (pen, ...at) => stamp(pen, halo, ...at) });
 })();

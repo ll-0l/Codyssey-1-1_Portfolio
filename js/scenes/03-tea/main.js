@@ -67,9 +67,9 @@
 
   const touch = Site.touch(el, {
     pad,
-    reach: 2.4,
+    reach: 3,
     more: 2.2,
-    fast: 0.45,
+    fast: 0.32,
     dive: 3600,
     trial: 0.22,                          // 시범에서는 원두가 막 떠오르는 데까지만 보인다. 완성된 모습을 먼저 보이지 않는다
     path: (x) => { const a = (0.5 - 4 * x) * Math.PI; return [0.51 + 0.26 * Math.cos(a), 0.36 + 0.15 * Math.sin(a)]; },   // 물 위를 두 바퀴 젓는다
