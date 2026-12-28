@@ -1,6 +1,7 @@
 /* WebGL과 캔버스가 쓰는 그림과 셰이더를 스크롤을 멈추지 않고 준비한다.
    Site.picture(주소): 그림을 받아 다른 일꾼에게 풀게 한다. 풀린 그림(ImageBitmap)이 돌아온다. 2D 캔버스에 쓸 때는 두 번째에 {}를 넣는다
    Site.turn(): 차례를 기다린다. 한 화면에 한 번씩만 차례가 오므로, 큰 그림을 하나 올릴 때마다 부르면 한꺼번에 올라가지 않는다
+   Site.empty(캔버스들): 다 쓴 캔버스를 바로 비운다. 사파리는 놓아준 캔버스의 메모리를 한참 뒤에야 거둔다
    Site.linked(gl, 프로그램들): 셰이더가 다 만들어질 때까지 기다린다. 기다리는 동안에도 화면은 움직인다
    Site.warm(gl, 그림 칸 수, 겹겹이 쌓은 그림 칸 수): 준비가 끝난 프로그램으로 한 점만 미리 그린다. 프로그램과 그림 칸 번호(0부터 차례로)를 정한 뒤에 부른다 */
 (() => {
@@ -19,6 +20,8 @@
   });
   let line = Promise.resolve();
   const turn = () => { line = line.then(frame); return line; };
+
+  const empty = (...sheets) => sheets.forEach((one) => { if (one) one.width = one.height = 0; });
 
   const linked = async (gl, ...programs) => {
     const side = gl.getExtension('KHR_parallel_shader_compile');
@@ -46,5 +49,5 @@
     spare.forEach((texture) => gl.deleteTexture(texture));
   };
 
-  Object.assign(Site, { picture, turn, linked, warm });
+  Object.assign(Site, { picture, turn, empty, linked, warm });
 })();

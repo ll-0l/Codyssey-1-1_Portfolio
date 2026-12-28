@@ -309,7 +309,10 @@
     return Boolean(pictures.frames[at].picture);
   };
   /* 다 지나가면 찍어 둔 것을 내려놓고, 다음에 쓸 끝의 그림만 풀어 둔다 */
-  const forget = () => { place = shot = wall = disc = faded.sheet = faded.of = null; };
+  const forget = () => {
+    Site.empty(shot, wall, faded.sheet, disc?.still, ...(disc?.curled ?? []));
+    place = shot = wall = disc = faded.sheet = faded.of = null;
+  };
   const rest = (t) => {
     forget();
     const pictures = pack();

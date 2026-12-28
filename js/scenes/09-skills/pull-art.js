@@ -190,7 +190,10 @@
     return Boolean(pictures.frames[at].picture);
   };
   /* 다 지나가면 찍어 둔 것을 내려놓고, 다음에 쓸 끝의 그림만 풀어 둔다 */
-  const forget = () => { place = paper = desk = bare = soft = null; };
+  const forget = () => {
+    Site.empty(paper, desk, bare, soft);
+    place = paper = desk = bare = soft = null;
+  };
   const rest = (t) => {
     forget();
     const pictures = pack();
