@@ -136,6 +136,7 @@
     fast: 0.36,
     dive: 3600,
     ready: () => { const [, , picture, ink] = both(); return Boolean(picture && ink); },
+    enough: 0.35,            // 이만큼만 문질러도 나머지는 저절로 완성된다
     trial: 0,
     path(x, far) {
       const { path } = SPOT[art()];

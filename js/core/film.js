@@ -145,7 +145,7 @@
     }
     let [first, last] = [0, end];
     if (places.has(outer.el)) last = 6;
-    else if (places.has(inner.el)) first = to.since ?? (kind === 'tall' ? 26 : cut);   // 세로 그림은 물건이 화면 안에 다 들어온 뒤에 자리를 줄인다
+    else if (places.has(inner.el)) first = to.since ?? motion[reel.name]?.rest ?? (kind === 'tall' ? 26 : cut);   // 세로 그림은 물건이 화면 안에 다 들어온 뒤에 자리를 줄인다. 사이 장을 끼운 묶음은 그 장을 motion.json의 rest에 적는다
     /* 그림이 화면을 다 채우지 못하는 장면(태블릿의 1번과 9번)은, 이름이 그림 끝에 닿기 전에 화면을 채우는 자리로 옮긴다 */
     else if (full(from) !== full(to)) [first, last] = full(to) ? [0, FILL] : [end - FILL, end];
     return { W, H, legs: [{ from, to, first, last }] };
@@ -202,7 +202,18 @@
   const SOFT = 0.08;                         // 서서히 비울 가장자리의 너비(그림에 견준 값)
   const soft = () => ({ canvas: document.createElement('canvas'), of: null, sides: '' });
   const [upper, lower] = [soft(), soft()];   // 위에 겹칠 장과 밑에 깔 장
-  const fade = (faded, picture, sides = [true, true, true, true]) => {   // sides: 비울 변. 왼쪽, 오른쪽, 위, 아래
+  const ALL = [true, true, true, true];
+  /* 가장자리를 둥글게 비운다. 되감기에서는 앞 장이 다음 장의 둥근 구멍 속으로 물러나므로, 네모로 비우면 구멍 테두리 위에 네모난 끝이 보인다 */
+  const ROUND = [0.55, 0.98];                // 다 보이는 자리와 다 비는 자리(가운데에서 변까지를 1로 본 값)
+  const rounded = (pen, w, h) => {
+    const shade = pen.createRadialGradient(0, 0, ROUND[0], 0, 0, ROUND[1]);
+    shade.addColorStop(0, 'transparent');
+    shade.addColorStop(1, '#000');
+    pen.setTransform(w / 2, 0, 0, h / 2, w / 2, h / 2);
+    pen.fillStyle = shade;
+    pen.fillRect(-1, -1, 2, 2);
+  };
+  const fade = (faded, picture, sides = ALL) => {   // sides: 비울 변. 왼쪽, 오른쪽, 위, 아래. 'round'면 둥글게
     if (faded.of === picture && faded.sides === `${sides}`) return faded.canvas;
     const { canvas } = faded;
     const { width: w, height: h } = picture;
@@ -210,7 +221,8 @@
     const pen = canvas.getContext('2d');
     pen.drawImage(picture, 0, 0);
     pen.globalCompositeOperation = 'destination-out';
-    [[0, 0, w * SOFT, 0], [w, 0, w - w * SOFT, 0], [0, 0, 0, h * SOFT], [0, h, 0, h - h * SOFT]].filter((line, i) => sides[i]).forEach((line) => {
+    if (sides === 'round') rounded(pen, w, h);
+    else [[0, 0, w * SOFT, 0], [w, 0, w - w * SOFT, 0], [0, 0, 0, h * SOFT], [0, h, 0, h - h * SOFT]].filter((line, i) => sides[i]).forEach((line) => {
       const shade = pen.createLinearGradient(...line);
       shade.addColorStop(0, '#000');
       shade.addColorStop(1, 'transparent');
@@ -273,7 +285,7 @@
     else if (over > 0) {
       pen.globalAlpha = over;
       const alone = fills(top[1]) && Math.abs(move[0]) > 0.03;   // 많이 작아지는 장만. 조금 움직일 때는 가장자리로 이어도 표가 나지 않는다
-      lay(pen, alone ? fade(upper, top[0]) : top[0], top[1], hub, move, top[2], place, alone);
+      lay(pen, alone ? fade(upper, top[0], back && move[0] < -0.1 ? 'round' : ALL) : top[0], top[1], hub, move, top[2], place, alone);
     }
   };
   const hide = (scene) => { if (scene.film) scene.film.box.style.opacity = 0; };

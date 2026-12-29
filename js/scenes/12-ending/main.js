@@ -10,7 +10,7 @@
   room.classList.add('live');
   document.getElementById('end-mail').hidden = true;
   document.getElementById('end-cv').append(CASSETTE.canvas);
-  MAKE.show('text');
+  MAKE.show('song');
   PLAYER.fit();
   PLAYER.ready();
   CASSETTE.mood(Site.theme.dark);

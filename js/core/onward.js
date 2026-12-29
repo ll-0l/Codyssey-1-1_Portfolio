@@ -1,12 +1,12 @@
 /* 아래로 이어진다는 표시: 화면 맨 아래에서 둥둥 떠 있는, 이름의 유리 ㅇ 하나가 세 자리를 내려가며 남기는 잔상과 "Scroll or Click"(손가락으로 쓰는 기기는 Tap).
-   ㅇ이 위에서 아래로 세 번 내려가면 사라지고, 방문자가 아무것도 하지 않고 멈춰 있으면 다시 나타난다. 스크롤하거나 만지면 바로 물러난다.
+   ㅇ이 위에서 아래로 세 번 내려가면 사라지고, 화면이 멈춰 있으면 곧 다시 나타난다(마우스를 움직이는 것은 상관없다). 스크롤하거나 만지면 바로 물러난다.
    나오는 때는 눌러서도 넘어갈 수 있는 때와 같다(js/core/tap.js의 Site.tap): 1번은 인사가 나온 뒤, 2~8번은 만지기가 끝나 문장이 나온 뒤, 9번은 역량 글이 나온 뒤, 10번은 마지막 작품, 11번은 다 들어온 뒤.
    색과 자리는 css/lead.css가 장면마다 정한다 */
 (() => {
   'use strict';
   const STILL = 0.9;                     // 화면이 이만큼(초) 멈춰 있으면 나타난다
   const FLOW = 5.4;                      // ㅇ이 세 번 내려가는 시간(초). css/lead.css의 1.8초 × 3
-  const REST = 4;                        // 사라진 뒤 이만큼 아무것도 하지 않으면 다시 나타난다(초)
+  const REST = 1.2;                      // 옅어지기 시작해서 다시 나타날 때까지(초). LEAVE보다 조금만 길어, 비어 있는 동안이 짧다
   const RISE = 7;                        // 둥둥 떠오르는 높이(px). css/lead.css의 onward-float와 맞춘다
   const CLEAR = { 9: 8, 11: 11 };        // 표시가 떠올랐을 때에도 글과 물건에서 더 떨어질 거리(px). 9번은 도구 이름, 11번은 "모두 보기" 버튼 바로 밑이라 붙어 보이지 않게
   const SETTLE = 0.2;                    // 9번의 글은 나온 뒤에도 아래로 조금 내려와 앉는다. 이만큼(초) 사이에 움직이지 않았을 때 자리를 잰다
@@ -68,7 +68,6 @@
   let clear = 0;
   let shown = false;
   let fitted = -FIT;                     // 창 크기가 마지막으로 바뀐 때(ms)
-  let told = false;                      // 이번에 멈춘 뒤로 한 번 보였다
   const free = () => !main.inert && !document.hidden && !Site.stage.going && !page.classList.contains('riding') && !Site.pause.early;
   const hide = () => {
     if (!shown) return;
@@ -239,7 +238,6 @@
     mark.getBoundingClientRect();        // ㅇ의 움직임을 처음부터 다시
     shown = true;
     mark.classList.add('on', 'flow');
-    told = true;
     clearTimeout(wait);
     const end = performance.now() + (FLOW + LEAVE * 0.5) * 1000;
     const watch = () => {                // 보이는 동안 장면이 바뀌면(필름이 흐르거나 메뉴가 열리면) 바로 물러난다
@@ -265,13 +263,11 @@
     if (Site.reel?.caught && SLIDES.includes(event?.type)) return;
     if (Site.stage.sizing && event?.type === 'scroll') return;      // 창 크기를 바꾸는 동안의 스크롤은 자리를 지키려고 브라우저와 stage.js가 옮긴 것이다
     hide();
-    told = false;
     again();
   };
   document.addEventListener('site:last', () => again(0.2));     // 마지막 작품이 나오면 기다리지 않고 바로
 
   ['scroll', 'wheel', 'touchmove', 'pointerdown', 'pointerup', 'keydown'].forEach((type) => addEventListener(type, touched, { passive: true, capture: true }));
-  addEventListener('pointermove', ({ pointerType }) => { if (pointerType === 'mouse' && told && !shown) again(REST); }, { passive: true });
   /* 창 크기를 바꾸는 동안에도 사라지지 않고 바로 그 크기의 모양과 자리로 옮겨 앉는다. 앉을 곳이 없으면 물러난다 */
   Site.stage.size(() => {
     fitted = performance.now();

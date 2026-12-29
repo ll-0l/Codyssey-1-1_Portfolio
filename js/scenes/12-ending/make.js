@@ -8,7 +8,7 @@ Site.ending.MAKE = (() => {
     box = $('tape'),
     KEYS = ['tape', 'reel', 'label', 'shell', 'art', 'font', 'ink'];
   const st = { text: who.value, tape: 'candy', reel: 'lime', label: 'cream', shell: 'clear', art: 'ring', font: 'pen', ink: 'night', song: 'winter' };
-  let part = 'text',
+  let part = 'song',
     turn = 0,
     tok = 0;
   /* 글씨체를 다 받은 뒤에 라벨을 그린다 */
@@ -170,9 +170,13 @@ Site.ending.MAKE = (() => {
       if (b) b.focus();
     }
   };
+  /* 노래 고르기가 보이면 네 곡을 미리 받아 누르자마자 나오게 한다. 꾸미기를 열기 전에는 받지 않는다 */
+  const stock = () => {
+    if (part === 'song' && ROOM.classList.contains('made')) Site.music.stock([st.song, ...Object.keys(SONGS)]);
+  };
   const show = (p) => {
     part = p;
-    if (p === 'song') Site.music.stock([st.song, ...Object.keys(SONGS)]);
+    stock();
     [...$('parts').children].forEach((b) => press(b, b.dataset.p === p));
     opts();
   };
@@ -245,7 +249,7 @@ Site.ending.MAKE = (() => {
     if (!h) return;
     who.blur();
     SOUND.click();
-    show(h);
+    if (ROOM.classList.contains('made')) show(h);         // 꾸미기를 여는 첫 누르기는 고르는 것이 아니다. 노래부터 보인다
     if (h === 'reel' || h === 'tape') {
       const c = x < 0 ? -21.25 : 21.25;
       drag = { c, a: ang(x, y, c) };
@@ -279,5 +283,5 @@ Site.ending.MAKE = (() => {
     $('tilt').style.transform = '';
     CASSETTE.tip(0, 0);
   });
-  return { st, paint, wear, show, opts };
+  return { st, paint, wear, show, opts, stock };
 })();

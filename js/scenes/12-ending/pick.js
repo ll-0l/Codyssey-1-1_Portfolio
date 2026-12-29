@@ -176,10 +176,12 @@
   box.addEventListener('focusout', ({ relatedTarget: to }) => {
     if (to && !box.contains(to) && to !== button) shut();
   });
-  $('insert').addEventListener('click', () => {
+  const fold = () => {
     shut();
     clear();
-  });
+  };
+  $('insert').addEventListener('click', fold);
+  document.getElementById('contact').addEventListener('site:greet', fold);
 
   /* 앱 안의 화면에서 들고 온 카세트: 같은 모습으로 꾸미기를 열고, 고른 그림은 바로 만든다. 영상은 노래를 틀어야 해서 한 번 눌러야 한다 */
   const { kept } = Site.carry;

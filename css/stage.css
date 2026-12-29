@@ -24,6 +24,10 @@
   --hold: .7;
   --out: var(--pass);
 }
+/* 뒤로 가기로 돌아온 장면은 통째로 초점을 받는다(js/core/place.js). 화면만 한 테두리는 그리지 않는다 */
+[data-scene]:focus {
+  outline: none;
+}
 .stage {
   position: relative;
   height: 100svh;

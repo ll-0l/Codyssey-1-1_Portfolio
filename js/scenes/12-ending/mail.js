@@ -20,6 +20,7 @@ Site.ending.MAIL = (() => {
   };
   /* 방문자가 다른 장면으로 떠난 뒤라면 빈칸을 잡지 않는다. 잡으면 화면이 이리로 끌려온다 */
   const open = (near = true) => {
+    if (form.dataset.state === 'sent') form.querySelector('.form-again').click();   // 보내고 나서 다시 열면 인사 대신 다시 쓸 칸을 편다(js/features/contact-form.js)
     /* 창 위의 세 줄은 방문자가 고른 카세트의 색 */
     [MAKE.st.tape, MAKE.st.reel, MAKE.st.label].forEach((color, i) => box.style.setProperty(`--m${i + 1}`, PALETTE.hex(color)));
     box.hidden = false;
@@ -36,17 +37,31 @@ Site.ending.MAIL = (() => {
     form.dataset.subject = `{name}님의 카세트 "${text}"`;
   };
 
-  $('close').addEventListener('click', () => {
+  /* 닫으면 다시 열 수 있는 단추로 초점을 돌려준다 */
+  const leave = () => {
     close();
-    $('write').focus();
-  });
+    $('write').focus({ preventScroll: true });
+  };
+  $('close').addEventListener('click', leave);
   $('write').addEventListener('click', () => {
     open();
     form.elements.namedItem('name').focus({ preventScroll: true });
   });
   addEventListener('keydown', ({ key }) => {
-    if (key === 'Escape' && !box.hidden) close();
+    /* 카세트를 못 그려 창만 남은 화면에서는 다시 여는 단추가 없으니 닫지 않는다 */
+    if (key !== 'Escape' || box.hidden || !ROOM.classList.contains('live')) return;
+    if (document.body.dataset.section === ROOM.id) leave();
+    else close();                           // 다른 장면을 보고 있으면 초점은 거기에 둔다
   });
   new ResizeObserver(place).observe(box); // 오류 문구나 보낸 뒤의 문구로 창이 길어지면 자리를 다시 잡는다
-  return { open, close, place, about };
+  return {
+    open,
+    close,
+    place,
+    about,
+    /* 적어 둔 글이 있고 아직 보내지 않았나 */
+    get writing() {
+      return form.dataset.state !== 'sent' && ['name', 'email', 'message'].some((field) => form.elements.namedItem(field).value.trim());
+    }
+  };
 })();

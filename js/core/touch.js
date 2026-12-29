@@ -13,7 +13,7 @@
   const HOVER = 0.5;                         // 누르지 않고 마우스만 지나간 것은 절반만 친다. 다른 데로 가던 마우스가 장면을 끝내 버리지 않게
   const ALONE = 0.36;                        // 저절로 자라는 빠르기(1초에). 만지는 장면이 모두 같은 때에 끝난다
   const STOP = 1;                            // 위로 되돌아가다가 이만큼 서 있으면(초) 다시 온 것으로 본다. 시범도 저절로 자라는 것도 처음부터 다시 한다
-  const { ENOUGH } = Site.finger;            // 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 끝까지 문지르느라 지치지 않게
+  const { ENOUGH } = Site.finger;            // 따로 정하지 않은 장면은 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 끝까지 문지르느라 지치지 않게
   const REST = 1.2;                          // 그때 자라는 빠르기. 손으로 가장 빨리 키울 때의 배수
   const AGAIN = 2.5;                         // 만지다 멈춘 뒤 안내와 저절로 자라는 때를 다시 세기까지(초). 문구(js/core/lead.js)가 빛보다 먼저 다시 나오게
   const MINE = 1.3;                          // 마우스가 pad 너비의 이만큼을 쉬지 않고 문질러야 만진 것으로 본다. 그 전에는 지나가는 중이라 시범을 거두지 않는다
@@ -25,9 +25,10 @@
      path(어디쯤): 시범에서 손가락이 지나갈 길. 0에서 1까지를 pad 안의 점으로, trial: 시범에서 자라 보이는 만큼. 0이면 시범은 길만 보인다
      sink: 시범이나 지나가던 마우스로 자란 것이 도로 가라앉는 빠르기(1초). 적지 않으면 trial만큼
      brush: 누르지 않은 마우스로도 이만큼 자라면 만진 것으로 본다. 적지 않으면 trial보다 조금 더
+     enough: 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 적지 않으면 ENOUGH
      press(점): 다 자란 뒤 그 자리를 누르면 다음 장면으로 가나
      move(점, 앞의 점, 상자, 시범인가): 손이 지나간 길을 문지른 길이로 바꾸는 셈. 적지 않으면 지나간 길이 그대로 */
-  const touch = (el, { pad, ready, paint, reach = 5, more = 3, fast = 0.5, slow = 0.9, dive = 3600, move, press, path, trial = 0.3, sink = trial * 1.1, brush = trial + 0.08 }) => {
+  const touch = (el, { pad, ready, paint, reach = 5, more = 3, fast = 0.5, slow = 0.9, dive = 3600, move, press, path, trial = 0.3, sink = trial * 1.1, brush = trial + 0.08, enough = ENOUGH }) => {
     const scenes = [...document.querySelectorAll('.scene')];
     const next = scenes[scenes.indexOf(el) + 1];
     const at = { x: 0, y: 0, down: false, seen: false };
@@ -86,7 +87,7 @@
       return !own;
     };
     const grow = (dt) => {
-      const rest = own && !back && kept >= ENOUGH;
+      const rest = own && !back && kept >= enough;
       const want = now.out > 0 || alone || rest ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
       rub = near(rub, hand / dt, dt * 12);
       busy = clamp(busy + hand - dt * 0.9, 0, 1.6);
@@ -118,7 +119,7 @@
         if (!done && far < 0.9 && (el.dataset.told ? el.dataset.told === 'yes' : now.in < 0.9)) say(false);
         told += done ? dt : 0;
         idle = now.in === 1 && !mine ? idle + dt : 0;
-        if (mine && waited && kept < ENOUGH) alone = waited = false;
+        if (mine && waited && kept < enough) alone = waited = false;
         if (idle - held > Site.finger.ALONE && !done && !back && !alone) alone = waited = true;
         el.classList.toggle('touched', far > 0.01);
         el.classList.toggle('handled', at.down || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다

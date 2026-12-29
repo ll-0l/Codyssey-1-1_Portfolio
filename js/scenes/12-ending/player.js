@@ -96,6 +96,7 @@ Site.ending.PLAYER = (() => {
     if (ROOM.classList.contains('made') || ROOM.dataset.step !== 'make') return;
     const me = ++run;
     ROOM.classList.add('made');
+    MAKE.stock();
     ready();
     set();
     await ease(() => {}, 760, 'cubic-bezier(.3,1.25,.4,1)');
@@ -237,7 +238,42 @@ Site.ending.PLAYER = (() => {
   };
   /* 꾸미기를 시작하기 전까지는 배경음악이 이어진다. 꾸미는 동안에는 골라 둔 노래가 그 자리에 나오고 릴이 돈다 */
   const set = () => Site.music.deck(come && ROOM.dataset.step === 'make' && ROOM.classList.contains('made') ? MAKE.st.song : '');
-  document.addEventListener('site:section', look);   // js/features/nav.js가 지금 장면을 알려 준다
+  /* 앞 장면으로 돌아가 서면 12번은 인사 화면으로 되돌려 둔다. 다시 내려오면 "끝까지 봐주셔서 감사해요!"부터 보인다.
+     꾸민 색과 문구, 노래는 그대로다. 메일을 쓰던 중이면 플레이어와 메일 창을 그대로 둔다 */
+  const greet = () => {
+    const play = ROOM.dataset.step === 'play';
+    if (!play && !ROOM.classList.contains('made')) return;
+    if (play && MAIL.writing) return;
+    run += 1;                             // 하던 움직임이 있으면 거기서 그만둔다
+    if (play) {
+      MAIL.close();
+      $('after').hidden = true;
+      keys.inert = true;
+      reel(false);
+      ROOM.classList.remove('seated', 'shut');
+      ROOM.dataset.step = 'make';
+    }
+    ROOM.classList.remove('made');
+    pose = { at: 'home', deck: false };
+    [tape, A, axes, B, keys].forEach((e) => { e.style.transition = ''; });
+    place();
+    ready();
+    MAKE.show('song');
+    ROOM.dispatchEvent(new Event('site:greet'));   // 열어 둔 Download 창도 닫는다(pick.js)
+  };
+  /* 창 크기가 바뀌거나 스치듯 올라갔다 온 때에는 되돌리지 않게, 앞 장면에 잠깐 서 있는지 본다. 카세트가 뒤집히는 중이거나 저장하는 중이면 끝나기를 기다린다 */
+  const AWAY = 150;
+  let gone = 0;
+  let met = false;                        // 12번에 와 본 적이 있나. 오기 전에 들고 온 카세트(carry.js)를 미리 펼쳐 둔 것은 건드리지 않는다
+  const leave = () => {
+    clearTimeout(gone);
+    if (!met || document.body.dataset.section === ROOM.id) return;
+    gone = setTimeout(() => {
+      if (document.hidden || Site.stage.sizing || ROOM.classList.contains('turning') || $('acts').classList.contains('making')) leave();
+      else greet();
+    }, AWAY);
+  };
+  document.addEventListener('site:section', () => { met = met || come; look(); leave(); });   // js/features/nav.js가 지금 장면을 알려 준다
   /* 숫자와 축은 릴을 따라 돈다 */
   const tick = (dt) => {
     look();                               // 이음이 끝난 첫 장에서 12번에 온 것을 안다

@@ -84,6 +84,12 @@
     history.pushState({ step: now }, '', hash);
     save();
   };
+  /* 화면만 돌아가고 초점이 떠나온 장면에 남으면, 다음 Tab에 화면이 그리로 되돌아간다. 초점도 다시 선 장면으로 옮긴다(features/scroll.js와 같다). 펼친 메뉴에 있는 초점은 둔다 */
+  const focus = (room) => {
+    if (Site.nav?.state.open) return;
+    if (!room.matches('[tabindex]')) room.tabIndex = -1;
+    room.focus({ preventScroll: true });
+  };
   addEventListener('popstate', ({ state }) => {
     trail.set(now, read());
     history.scrollRestoration = 'manual';
@@ -92,6 +98,8 @@
     if (!state) { mark(); return; }     // 번호가 없으면 주소창에 #을 직접 적어 온 새 기록이다. 가는 것은 브라우저가 한다
     const place = trail.get(now) ?? state.place;
     const room = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const seat = place ? rooms[place.at] : room;
+    if (seat) focus(seat);              // 자리를 맞추기 전에. preventScroll을 모르는 브라우저가 화면을 밀어도 아래에서 바로잡는다
     if (place) hold(place);
     else if (room) Site.stage.go(room); // 새로고침한 뒤의 앞으로 가기. 떠난 자리를 모르니 메뉴를 누른 것처럼 간다
   });
