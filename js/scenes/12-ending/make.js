@@ -8,6 +8,14 @@ Site.ending.MAKE = (() => {
     box = $('tape'),
     KEYS = ['tape', 'reel', 'label', 'shell', 'art', 'font', 'ink'];
   const st = { text: who.value, tape: 'candy', reel: 'lime', label: 'cream', shell: 'clear', art: 'ring', font: 'pen', ink: 'night', song: 'winter' };
+  /* "글씨"에 놓는 문구 칸. 라벨에 바로 쓰는 것과 늘 같은 글을 보여 준다. 한 번만 만들어 두고 옮겨 놓아야 한글을 쓰다 끊기지 않는다 */
+  const say = Object.assign(document.createElement('input'), { id: 'end-say', type: 'text', maxLength: who.maxLength, value: who.value, placeholder: '카세트에 쓸 문구', autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
+  say.setAttribute('aria-label', '카세트에 쓸 문구');
+  say.setAttribute('autocapitalize', 'off');
+  const write = (text) => {
+    st.text = text;
+    [who, say].forEach((field) => { if (field.value !== text) field.value = text; });
+  };
   let part = 'song',
     turn = 0,
     tok = 0;
@@ -23,6 +31,9 @@ Site.ending.MAKE = (() => {
       s.setProperty('--x0', m.x0 + 0.5);
       s.setProperty('--tw', m.w);
       s.setProperty('--fs', m.size);
+      box.classList.toggle('tight', m.end + 9 > m.x0 + m.w);
+      s.setProperty('--end', m.end);     // 글이 끝나는 자리. 깜박이는 커서와 연필이 그 뒤에 선다
+      s.setProperty('--ink', PALETTE.hex(st.ink));
       who.style.fontFamily = m.font;
     });
   };
@@ -33,7 +44,7 @@ Site.ending.MAKE = (() => {
     const { C, SHELL, ART, FONT } = PALETTE;
     Object.entries({ tape: color(C), reel: color(C), label: color(C), ink: color(C), shell: color(SHELL), art: one(ART), font: one(FONT), song: one(SONGS) })
       .forEach(([k, fits]) => { if (fits(String(data[k]))) st[k] = String(data[k]); });
-    if (typeof data.text === 'string') who.value = st.text = data.text.slice(0, who.maxLength);
+    if (typeof data.text === 'string') write(data.text.slice(0, who.maxLength));
     paint();
     opts();
   };
@@ -88,7 +99,7 @@ Site.ending.MAKE = (() => {
     const again = Site.music.song === id && Site.music.sounding;
     /* 문구를 손대지 않았으면 라벨도 고른 노래의 이름을 따라간다 */
     if (st.text === `${SONGS[st.song].name} 믹스`) {
-      who.value = st.text = `${SONGS[id].name} 믹스`;
+      write(`${SONGS[id].name} 믹스`);
       paint();
     }
     st.song = id;
@@ -134,6 +145,7 @@ Site.ending.MAKE = (() => {
     if (part === 'song') o.append(...songs());
     if (part === 'text')
       o.append(
+        el('div', 'end-words', (r) => r.append(el('i', 'end-nib', (i) => i.setAttribute('aria-hidden', 'true')), say)),
         el('div', 'end-row', (r) =>
           Object.entries(PALETTE.FONT).forEach(([id, [f2, k, n]]) =>
             r.append(
@@ -193,15 +205,18 @@ Site.ending.MAKE = (() => {
       })
     )
   );
-  who.addEventListener('input', () => {
-    st.text = who.value;
-    SOUND.tick();
-    paint();
+  [who, say].forEach((field) => {
+    field.addEventListener('input', () => {
+      write(field.value);
+      box.classList.add('written');       // 바꿀 수 있는 것을 알았으니 커서는 그만 깜박인다
+      SOUND.tick();
+      paint();
+    });
+    field.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) field.blur();
+    });
   });
   who.addEventListener('focus', () => show('text'));
-  who.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) who.blur();
-  });
   $('mix').addEventListener('click', () => {
     turn = (turn + 1) % PALETTE.MIX.length;
     PALETTE.MIX[turn].forEach((v, i) => {
@@ -283,5 +298,16 @@ Site.ending.MAKE = (() => {
     $('tilt').style.transform = '';
     CASSETTE.tip(0, 0);
   });
-  return { st, paint, wear, show, opts, stock };
+  /* 카세트의 자리를 잡을 때 쓴다. 가장 낮은 "노래"보다 지금 탭(now)과 가장 높은 "글씨"(text)가 얼마나 더 높은가 */
+  const rise = () => {
+    const now = part;
+    const tall = (name) => {
+      part = name;
+      opts();
+      return $('opts').offsetHeight;
+    };
+    const [song, text, here] = ['song', 'text', now].map(tall);
+    return { now: here - song, text: Math.max(0, text - song) };
+  };
+  return { st, paint, wear, show, opts, rise, stock };
 })();

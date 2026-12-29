@@ -33,7 +33,8 @@ Site.ending.PLAYER = (() => {
       tall = W < 760,
       low = tall || H < 820,
       g = $('gift'),
-      top = $('panel').offsetTop - (low ? 26 : 36),
+      rise = MAKE.rise(),
+      top = $('panel').offsetTop + rise.now - Math.max(low ? 26 : 36, rise.text + 14),   // 문구 칸이 있는 "글씨"가 가장 높다. 어느 탭에서 재도 같은 자리에 서게 미리 비워 둔다
       sky = 60 + (tall ? 16 : low ? 24 : 36),
       text = g.offsetTop + g.offsetHeight + (low ? 24 : 40);
     /* 꾸미는 동안의 크기: 메뉴 아래부터 조작판 위까지 크게 쓴다 */
@@ -45,6 +46,7 @@ Site.ending.PLAYER = (() => {
       gap = W < 700 ? 34 : 52,
       room = $('start').offsetTop - 60 - g.offsetHeight - gap;
     u0 = Math.min(u * 0.82, long ? (room - 110) / 66 : (foot - text) / 66);
+    if (MAIL.beside && !long) u0 = Math.min(u0, (W / 2 - 440) / 50.5);        // 오른쪽에 뜨는 메일 창이 카세트를 덮지 않게
     const say = 60 + (room - 66 * u0) * 0.39;
     first = [W / 2, long ? say + g.offsetHeight + gap + 33 * u0 : foot - 33 * u0];
     ROOM.classList.toggle('long', long);
@@ -95,6 +97,7 @@ Site.ending.PLAYER = (() => {
   const grow = async () => {
     if (ROOM.classList.contains('made') || ROOM.dataset.step !== 'make') return;
     const me = ++run;
+    MAIL.close();
     ROOM.classList.add('made');
     MAKE.stock();
     ready();
@@ -135,6 +138,7 @@ Site.ending.PLAYER = (() => {
   $('stop').addEventListener('click', halt);
   const insert = async () => {
     const me = ++run;
+    MAIL.close();
     ROOM.dataset.step = 'play';
     Site.music.deck('');
     $('tilt').style.transform = '';
@@ -242,11 +246,11 @@ Site.ending.PLAYER = (() => {
      꾸민 색과 문구, 노래는 그대로다. 메일을 쓰던 중이면 플레이어와 메일 창을 그대로 둔다 */
   const greet = () => {
     const play = ROOM.dataset.step === 'play';
+    if (MAIL.shown && MAIL.writing) return;
+    MAIL.close();
     if (!play && !ROOM.classList.contains('made')) return;
-    if (play && MAIL.writing) return;
     run += 1;                             // 하던 움직임이 있으면 거기서 그만둔다
     if (play) {
-      MAIL.close();
       $('after').hidden = true;
       keys.inert = true;
       reel(false);
@@ -304,8 +308,14 @@ Site.ending.PLAYER = (() => {
     tick,
     insert,
     eject,
-    get box() {
-      return { x: deck[0], y: deck[1], k };
+    /* 12번에 다 와 있나 */
+    get come() {
+      return come;
+    },
+    /* 메일 창이 설 왼쪽 끝: 플레이어에 넣은 뒤에는 플레이어 옆, 그 전에는 카세트 옆 */
+    get side() {
+      if (ROOM.dataset.step === 'play') return deck[0] + k * 67 + 56;
+      return ROOM.classList.contains('made') ? home[0] + u * 50.5 + 28 : first[0] + u0 * 50.5 + 28;
     }
   };
 })();

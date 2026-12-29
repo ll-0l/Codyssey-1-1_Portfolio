@@ -1,7 +1,7 @@
 /* 12번의 시작: 가까이 오면 그림을 받고, 화면에 보이는 동안만 카세트를 그린다 */
 (() => {
   'use strict';
-  const { CASSETTE, MAKE, PLAYER, MAIL, FLIP } = Site.ending;
+  const { CASSETTE, MAKE, PLAYER, MAIL, FLIP, LEAD } = Site.ending;
   const room = document.getElementById('contact');
   let last = 0;
   let frame = 0;
@@ -20,11 +20,14 @@
 
   /* ---------- 그리기: 보이는 동안만 ---------- */
   const tick = (time) => {
+    if (!room.classList.contains('live')) return;   // 카세트를 못 그리면 움직일 것도 없다
     const gap = Math.min(0.05, Math.max(0.004, (time - last) / 1000));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
     last = time;
     if (!FLIP?.turning) {                 // 카세트가 뒤집혀 오는 동안에는 찍어 둔 그림이 대신한다
       CASSETTE.tick(gap);
       PLAYER.tick(gap);
+      LEAD.tick(gap);
+      MAIL.tick(gap);
     }
     frame = requestAnimationFrame(tick);
   };
@@ -56,7 +59,7 @@
       console.warn('카세트를 그리지 못해 메일 창만 보여요:', error.message);
       room.classList.remove('live');
       FLIP?.settle();
-      MAIL.open();
+      MAIL.open(false);                    // 아직 앞 장면을 보고 있을 때라 초점은 건드리지 않는다
     }
   });
 })();

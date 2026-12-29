@@ -219,8 +219,7 @@
    심볼은 켜진 그림과 같은 구름, 같은 빛, 같은 필름으로 찍은 조각이다. 상자를 그림 상자(.view)와 똑같이 놓아, 조각의 털과 그림자가 밑의 그림과 맞는다.
    --sx --sy --sw --sh 조각의 자리, --end 고리가 끝나는 높이. 모두 그림에 대한 비율이다.
    화면이 짧아 그 끝이 잘리면 상자를 통째로 올린다(--up).
-   조각에는 켜진 구름이 함께 찍혀 있어서, 밑의 그림이 어두울 때 보이면 그 자리만 먼저 환해 보인다. 그래서 빛이 다 번진 뒤에 나타나고, 꺼질 때는 빛보다 먼저 사라지고,
-   넘어가는 그림(.film)에는 덮이게 판(.pane) 안에 둔다 */
+   조각에는 켜진 구름이 함께 찍혀 있어서, 밑의 그림이 어두울 때 보이면 그 자리만 먼저 환해 보인다. 그래서 빛이 다 번진 뒤에 나타나고, 꺼질 때는 빛보다 먼저 사라진다 */
 .play .about-me > * {
   opacity: 0;
 }
@@ -249,6 +248,13 @@
   width: var(--w);
   height: var(--h);
   pointer-events: none;
+}
+/* 9번으로 넘어가는 그림(.film)에는 심볼이 없다. 그대로 덮이면 한순간에 사라지니, 넘어가는 동안에는 그림 위로 올라와
+   물러나는 카메라만큼 조금씩 작아지며 문장과 함께 옅어진다. 되돌아올 때는 거꾸로 짙어진다 */
+.staged .about-me {
+  z-index: calc(min(1, var(--o) * 1000) * 3);
+  opacity: calc(1 - var(--o) * 14);
+  transform: scale(calc(1 - var(--o) * .56));
 }
 .about-me .rings {
   position: absolute;
@@ -307,12 +313,6 @@
     --rings-night: url(../../images/08-lamp/symbol-wide-night.webp);
   }
 }
-/* 구름이 거의 잘려 놓을 자리가 없는 창(아주 납작한 휴대폰 창, 정사각에 가까운 태블릿 창, 아주 긴 가로 창)에서는 전선을 덮지 않게 쉰다 */
-@media (max-width: 479px) and (min-aspect-ratio: 62/100) and (max-aspect-ratio: 1/1), (min-aspect-ratio: 88/100) and (max-aspect-ratio: 1/1), (min-aspect-ratio: 241/100) {
-  .about-me {
-    display: none;
-  }
-}
 /* 브라우저를 꽉 채운 노트북처럼 납작한 창: 전선이 모이는 갈림목의 아래, 조명 왼쪽의 구름. */
 @media (min-aspect-ratio: 203/100) {
   .about-me {
@@ -323,6 +323,44 @@
     --end: 0;
     --rings-day: url(../../images/08-lamp/symbol-flat-day.webp);
     --rings-night: url(../../images/08-lamp/symbol-flat-night.webp);
+  }
+}
+/* 그림의 아래가 많이 잘리는 창 셋: 심볼은 어떤 크기에서도 숨지 않고, 잘리지 않는 구름으로 올라온다 */
+/* 아주 긴 가로 창(주소창이 있는 눕힌 휴대폰, 아주 넓은 모니터): 단자대 왼쪽의 구름 위 */
+@media (min-aspect-ratio: 23/10) {
+  .about-me {
+    --sx: 0.00000;
+    --sy: 0.42200;
+    --sw: 0.09125;
+    --sh: 0.10000;
+    --end: 0.50300;
+    --rings-day: url(../../images/08-lamp/symbol-long-day.webp);
+    --rings-night: url(../../images/08-lamp/symbol-long-night.webp);
+  }
+}
+/* 납작한 휴대폰 창: 전선 갈림목 왼쪽의 구름 위 */
+@media (max-width: 479px) and (min-aspect-ratio: 62/100) and (max-aspect-ratio: 999/1000) {
+  .about-me {
+    --sx: 0.00000;
+    --sy: 0.47393;
+    --sw: 0.24359;
+    --sh: 0.08886;
+    --end: 0.53800;
+    --rings-day: url(../../images/08-lamp/symbol-mini-day.webp);
+    --rings-night: url(../../images/08-lamp/symbol-mini-night.webp);
+  }
+}
+/* 정사각형에 가까운 세로 창: 전선과 조명 사이의 구름. 그림(.view)을 위로 미는 만큼 함께 민다 */
+@media (min-width: 480px) and (min-aspect-ratio: 88/100) and (max-aspect-ratio: 999/1000) {
+  .about-me {
+    --sx: 0.16250;
+    --sy: 0.64375;
+    --sw: 0.20417;
+    --sh: 0.10625;
+    --end: 0.73000;
+    --rings-day: url(../../images/08-lamp/symbol-sq-day.webp);
+    --rings-night: url(../../images/08-lamp/symbol-sq-night.webp);
+    --up: clamp(0px, 115cqw - 101.2cqh, 11cqh);
   }
 }
 /* 되감기(8번에서 9번): 지나온 여섯 장면의 ㅇ을 거꾸로 빠져나오는 그림 72장이라 다른 이음보다 길게 넘긴다.

@@ -62,6 +62,16 @@
     },
     /* 카세트가 뒤집히는 동안에는 빛만 따라간다 */
     11: { mount: over, halo: (area) => (turning() ? [] : hubs().map((el) => round(el, area, 1, 1.5)).filter(Boolean)) },
-    12: { mount: over, halo: (area) => (turning() ? [] : tape(area)), play: (...now) => { if (!turning()) tell(12)(...now); } }
+    /* 인사 화면에서는 "카세트 챙겨가기"로 흐르는 빛(12-ending/lead.js)에 겹쳐 하나로 보인다. 손이 움직이는 동안에는 손을 따라간다 */
+    12: {
+      mount: over,
+      halo: (area) => (turning() ? [] : tape(area)),
+      play(light, dt, area) {
+        if (turning()) return;
+        const show = light.held ? null : Site.ending.LEAD?.spot();
+        if (show && area.width) light.lead([(show[0] - area.left) / area.width, (show[1] - area.top) / area.height], 1, 24);
+        tell(12)(light, dt, area);
+      }
+    }
   };
 })();

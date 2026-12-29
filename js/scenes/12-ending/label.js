@@ -158,7 +158,7 @@ Site.ending.LABEL = (() => {
       return [20.6, 40];
     }
   };
-  let last = { x0: 4.4, w: 47, size: 9.9, font: '"Pen"' };
+  let last = { x0: 4.4, w: 47, size: 9.9, font: '"Pen"', end: 30 };
   const draw = (st) => {
     const base = PALETTE.hex(st.label),
       ink = on(base),
@@ -196,8 +196,11 @@ Site.ending.LABEL = (() => {
       t = st.text;
     let s = 9.9 * k;
     c.font = `400 ${s}px ${f}`;
-    const m = c.measureText(t).width;
-    if (m > w - 1) s *= (w - 1) / m;
+    let m = c.measureText(t).width;
+    if (m > w - 1) {
+      s *= (w - 1) / m;
+      m = w - 1;
+    }
     c.save();
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
@@ -211,7 +214,7 @@ Site.ending.LABEL = (() => {
     c.restore();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(wear, 0, 0);
-    return (last = { x0, w, size: s, font: f });
+    return (last = { x0, w, size: s, font: f, end: x0 + 0.5 + m });
   };
   /* 투명한 몸통에 찍힌 흰 인쇄: 남은 테이프 눈금과 앞면 표시 */
   const shell = () => {
