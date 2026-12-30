@@ -1,0 +1,31 @@
+/* 만진 만큼 넘어가는 연속 그림(js/core/unfold.js). 연속 그림과 완성된 그림은 장면에 놓인 그림과 자리가 같다 */
+.unfold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.unfold[hidden] {
+  display: none;
+}
+/* 납작한 창에서는 솟은 물건과 뚜껑이 위로 잘리므로 그림을 조금 내려 놓는다 */
+#scene-3 .view,
+#scene-4 .view {
+  --fy: .3;
+}
+#scene-3 .done,
+#scene-4 .done {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #scene-3 .done,
+  #scene-4 .done {
+    opacity: 1;
+  }
+}
+/* 완성되는 순간에는 안내 문구가 남아 있지 않게 바로 비킨다 */
+.scene.blooming .lead-words {
+  opacity: 0;
+  transition: opacity .3s;
+}

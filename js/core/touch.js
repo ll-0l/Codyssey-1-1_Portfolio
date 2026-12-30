@@ -8,16 +8,20 @@
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
   const near = (value, to, k) => value + (to - value) * Math.min(1, k);
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
-  const SCROLL = { from: 0.28, to: 0.86 };   // 머무는 길이의 어디에서 어디까지 스크롤이 대신 키우나. 그 앞은 방문자가 만질 자리
+  const SCROLL = { from: 0.28, to: 0.86, early: 0.6 };   // 머무는 길이의 어디에서 어디까지 스크롤이 대신 키우나. 그 앞은 방문자가 만질 자리. 마무리가 있는 장면은 early까지 키워 마무리가 보일 때를 남긴다
   const FLICK = { time: 340, long: 56, calm: 0.7, wait: 240 };   // 가만히 있다가(초) 손가락으로 위아래로 한 번만 짧고 곧게 쓸면(ms, px) 다른 장면으로 가려는 것으로 본다. 곧바로(wait ms) 또 대면 문지르는 중이다
   const HOVER = 0.5;                         // 누르지 않고 마우스만 지나간 것은 절반만 친다. 다른 데로 가던 마우스가 장면을 끝내 버리지 않게
+  const SLOP = 10;                           // 누른 채 이만큼 움직이면 누른 것이 아니라 문지른 것(px). js/core/tap.js와 같다
   const ALONE = 0.36;                        // 저절로 자라는 빠르기(1초에). 만지는 장면이 모두 같은 때에 끝난다
   const STOP = 1;                            // 위로 되돌아가다가 이만큼 서 있으면(초) 다시 온 것으로 본다. 시범도 저절로 자라는 것도 처음부터 다시 한다
   const { ENOUGH } = Site.finger;            // 따로 정하지 않은 장면은 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 끝까지 문지르느라 지치지 않게
   const REST = 1.2;                          // 그때 자라는 빠르기. 손으로 가장 빨리 키울 때의 배수
   const AGAIN = 2.5;                         // 만지다 멈춘 뒤 안내와 저절로 자라는 때를 다시 세기까지(초). 문구(js/core/lead.js)가 빛보다 먼저 다시 나오게
   const MINE = 1.3;                          // 마우스가 pad 너비의 이만큼을 쉬지 않고 문질러야 만진 것으로 본다. 그 전에는 지나가는 중이라 시범을 거두지 않는다
-  const made = new Map();                    // 장면마다 방문자가 키워 놓은 만큼. js/core/lead.js가 문구를 거둘 때를 정한다
+  const UNDO = 5;                            // 위로 떠날 때 만든 것이 처음으로 풀리는 빠르기(1초에)
+  const FOLD = 3;                            // 그때 마무리(bloom)가 먼저 접히는 빠르기(1초에)
+  const grown = new Map();                   // 장면마다 방문자가 키워 놓은 만큼. js/core/lead.js가 문구를 거둘 때를 정한다
+  const undos = new Map();                   // 장면마다 만든 것을 푸는 일. 다 풀렸으면 false
   const READ = 1.6;                          // 문장이 나온 뒤 다음 장면으로 데려가기까지 적어도 기다리는 때(초)
 
   /* pad: 손이 닿는 자리(요소). ready(): 그릴 준비가 되었나. paint(far, dt, speed): 그리기. speed는 1초에 자라는 만큼
@@ -26,14 +30,16 @@
      sink: 시범이나 지나가던 마우스로 자란 것이 도로 가라앉는 빠르기(1초). 적지 않으면 trial만큼
      brush: 누르지 않은 마우스로도 이만큼 자라면 만진 것으로 본다. 적지 않으면 trial보다 조금 더
      enough: 손으로 이만큼 키웠으면 나머지는 스스로 마저 자란다. 적지 않으면 ENOUGH
+     after: 다 자란 뒤 저절로 이어지는 마무리의 길이(초). 그동안 bloom이 0에서 1로 가고 문장은 마무리가 끝나야 나온다. 적지 않으면 마무리가 없다
      press(점): 다 자란 뒤 그 자리를 누르면 다음 장면으로 가나
      move(점, 앞의 점, 상자, 시범인가): 손이 지나간 길을 문지른 길이로 바꾸는 셈. 적지 않으면 지나간 길이 그대로 */
-  const touch = (el, { pad, ready, paint, reach = 5, more = 3, fast = 0.5, slow = 0.9, dive = 3600, move, press, path, trial = 0.3, sink = trial * 1.1, brush = trial + 0.08, enough = ENOUGH }) => {
+  const touch = (el, { pad, ready, paint, reach = 5, more = 3, fast = 0.5, slow = 0.9, dive = 3600, move, press, path, trial = 0.3, sink = trial * 1.1, brush = trial + 0.08, enough = ENOUGH, after = 0 }) => {
     const scenes = [...document.querySelectorAll('.scene')];
     const next = scenes[scenes.indexOf(el) + 1];
     const at = { x: 0, y: 0, down: false, seen: false };
     let now = { in: 0, hold: 0, out: 0, active: false };
     let far = 0;
+    let bloom = 0;           // 다 자란 뒤의 마무리가 나아간 만큼(0에서 1). after를 적은 장면만
     let speed = 0;
     let hand = 0;            // 아직 쓰지 않은 문지른 길이
     let rub = 0;             // 손의 빠르기
@@ -48,6 +54,7 @@
     let hurry = false;
     let led = false;         // 지금 손이 아니라 스크롤이나 시간이 키우고 있나
     let back = false;        // 위로 되돌아가는 중
+    let gone = false;        // 떠나려고 만든 것을 푸는 중
     let stood = 0;           // 스크롤이 멈춘 뒤 지난 때(초)
     let frame = 0;
     let last = 0;
@@ -57,6 +64,9 @@
     let own = false;         // 지금 자란 것이 방문자의 손이나 스크롤로 자란 것인가. 아니면 시범이라 도로 돌아간다
     let kept = 0;            // 그렇게 자란 만큼. 그 위에 시범이 키워 보인 것은 시범이 끝나면 여기까지 가라앉는다
     const open = () => now.in === 1 && now.out === 0;
+    const full = () => far >= 1 && (!after || bloom >= 1);
+    const until = after ? SCROLL.early : SCROLL.to;
+    const grips = () => open() && !(full() && told > READ);      // 여기 댄 손가락을 붙잡나. 다 만들고 문장을 읽은 뒤에는 놓아, 이 자리를 쓸어도 화면이 바로 따라온다
 
     const say = (on) => { el.dataset.told = on ? 'yes' : 'no'; };
     const tops = () => { const y = Site.stage.top(next); return [y - innerHeight * 3, y]; };
@@ -88,7 +98,7 @@
     };
     const grow = (dt) => {
       const rest = own && !back && kept >= enough;
-      const want = now.out > 0 || alone || rest ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
+      const want = now.out > 0 || alone || rest ? 1 : back ? 0 : ease((now.hold - SCROLL.from) / (until - SCROLL.from));
       rub = near(rub, hand / dt, dt * 12);
       busy = clamp(busy + hand - dt * 0.9, 0, 1.6);
       if (at.down && hand > 0 || busy > MINE || (far > brush && rub > 0.02)) mine = true;
@@ -97,8 +107,12 @@
       hand = 0;
       stood += dt;
       if (back && open() && stood > STOP) { back = false; idle = held = 0; own &&= far > 0; }
-      if (now.in < 0.98 || (back && now.hold < 0.02)) { far = speed = kept = 0; own = false; if (now.in === 1) back = false; finger.hide(); return; }
+      const leave = gone || (back && now.hold < 0.02);
+      if (leave && bloom > 0 && now.in >= 0.98) { bloom = Math.max(0, bloom - dt * FOLD); speed = 0; own = false; finger.hide(); return; }      // 마무리부터 접고 나서 푼다
+      if (leave && far > 0 && now.in >= 0.98) { speed = -2.2; far = kept = Math.max(0, far - dt * UNDO); own = false; finger.hide(); return; }
+      if (leave || now.in < 0.98) { far = speed = kept = bloom = 0; own = gone = false; if (now.in === 1) back = false; finger.hide(); return; }
       if (guide(dt, want)) { speed = 0; return; }
+      if (back && bloom > 0 && now.hold <= 0.3) { bloom = Math.max(0, bloom - dt * 1.6); return; }   // 되돌아갈 때는 마무리부터 거둔다
       if (back) { speed = -2.2; far = Math.max(now.hold > 0.3 ? far : 0, far + speed * dt); if (now.hold > 0.3) speed = 0; kept = Math.min(kept, far); return; }
       const pull = want > far + 0.002 ? clamp((want - far) * 5, 0.12, now.out > 0 ? 4 : hurry ? 0.9 : alone ? ALONE : fast * (rest ? REST : 1.6)) : 0;
       const to = Math.max(Math.min(fast, rub / reach), pull);
@@ -106,6 +120,7 @@
       speed = near(speed, to, dt * (to > speed ? 7 : slow * 2.4));
       far = Math.min(1, far + speed * dt);
       if (mine || pull) { own = true; kept = far; }
+      if (after && far >= 1) bloom = Math.min(1, bloom + dt * (now.out > 0 ? 4 : (hurry ? 1.6 : 1) / after));
     };
     const seen = () => now.active && now.in > 0 && now.out < 1;
     const tick = (stamp) => {
@@ -114,18 +129,19 @@
       const before = far;
       if (ready()) {
         grow(dt);
-        const done = far >= 1;
+        const done = full();
         if (done && el.dataset.told !== 'yes') { say(true); told = extra = 0; }
-        if (!done && far < 0.9 && (el.dataset.told ? el.dataset.told === 'yes' : now.in < 0.9)) say(false);
+        if (!done && (far < 0.9 || (after && bloom < 0.9)) && (el.dataset.told ? el.dataset.told === 'yes' : now.in < 0.9)) say(false);
         told += done ? dt : 0;
         idle = now.in === 1 && !mine ? idle + dt : 0;
         if (mine && waited && kept < enough) alone = waited = false;
         if (idle - held > Site.finger.ALONE && !done && !back && !alone) alone = waited = true;
         el.classList.toggle('touched', far > 0.01);
         el.classList.toggle('handled', at.down || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다
-        paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, demo: Boolean(ghost) && !alone, led, at, told: done ? told : 0, now });
+        paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, demo: Boolean(ghost) && !alone, led, at, told: done ? told : 0, now, bloom });
         if (done && extra > more) go();
-        if (far !== before) Site.stage.redraw();
+        pad.classList.toggle('open', grips());
+        if (far !== before || (bloom > 0 && bloom < 1)) Site.stage.redraw();
       }
       const riding = rider.step();                   // 도착한 자리를 지키는 동안에도 끝까지 셈한다. 도중에 멎으면 나중에 되돌아왔을 때 그 자리로 끌려간다
       frame = seen() || riding ? requestAnimationFrame(tick) : 0;
@@ -141,7 +157,7 @@
       const before = now;
       now = state;
       if (state.hold !== before.hold || state.in !== before.in || state.out !== before.out) stood = 0;
-      pad.classList.toggle('open', open());          // 이때만 손가락을 붙잡는다. 넘어가는 도중에는 이 자리를 쓸어도 스크롤된다
+      pad.classList.toggle('open', grips());         // 이때만 손가락을 붙잡는다. 넘어가는 도중에는 이 자리를 쓸어도 스크롤된다
       if (!open()) finger.hide();
       if (state.out > 0 || state.hold > before.hold) back = false;
       else if (!Site.stage.sizing && (state.in < before.in || state.hold < before.hold - 0.0005)) { back = true; alone = waited = false; }   // 창 크기가 바뀌며 달라진 것은 되돌아간 것이 아니다
@@ -157,13 +173,13 @@
     /* 첫 화면으로 돌아갔다(js/core/restart.js). 다음에 어느 길로 오든 만지기 전이다. 그림도 한참 지난 것으로 한 번 그려 남은 움직임을 가라앉힌다 */
     document.addEventListener('site:restart', () => {
       const before = far;
-      far = kept = speed = hand = rub = extra = told = idle = held = busy = 0;
-      mine = alone = waited = hurry = led = back = own = false;
+      far = bloom = kept = speed = hand = rub = extra = told = idle = held = busy = 0;
+      mine = alone = waited = hurry = led = back = gone = own = false;
       ghost = null;
       finger.hide();
       el.classList.remove('touched', 'handled');
       if (el.dataset.told) say(false);
-      if (before && ready()) paint(0, 9, 0, { idle, before, rub, demo: false, led, at, told, now });
+      if (before && ready()) paint(0, 9, 0, { idle, before, rub, demo: false, led, at, told, now, bloom });
     });
 
     /* ---------- 손 ---------- */
@@ -183,39 +199,48 @@
     pad.addEventListener('pointerdown', (event) => { at.down = true; at.seen = false; point(event); wake(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((name) => pad.addEventListener(name, () => { at.down = at.seen = false; }));
     /* 손가락: 만지는 자리에서 시작한 손짓에는 화면이 따라 움직이지 않는다(css/touch.css의 touch-action). 자리 밖을 쓸면 늘 스크롤된다.
-       그래도 갇히지 않게, 만지작거리던 중이 아닐 때 위아래로 한 번 짧고 곧게 쓸면 가려는 쪽으로 보내 준다. 문장이 나온 뒤에는 느린 손짓도 된다 */
+       그래도 갇히지 않게, 만지작거리던 중이 아닐 때 위아래로 한 번 짧고 곧게 쓸면 가려는 쪽으로 보내 준다. 문장을 읽은 뒤에 댄 손가락은 스크롤에 맡긴다(grips, js/core/pause.js) */
     let from = null;
     let sent = 0;
     pad.addEventListener('touchstart', (event) => {
       clearTimeout(sent);
       const [t] = event.touches;
-      from = open() && event.touches.length === 1 ? { x: t.clientX, y: t.clientY, time: event.timeStamp, idle } : null;
+      from = grips() && event.touches.length === 1 ? { x: t.clientX, y: t.clientY, time: event.timeStamp, idle } : null;
     }, { passive: true });
     pad.addEventListener('touchmove', (event) => { if (from && event.cancelable) event.preventDefault(); }, { passive: false });   // touch-action을 모르는 브라우저
     pad.addEventListener('touchend', (event) => {
       const [t] = event.changedTouches;
-      const over = far >= 1 && told > READ;                      // 문장을 읽은 뒤에는 천천히 쓸어도, 만지작거리던 중이어도 보내 준다
+      const over = full() && told > READ;                      // 문장을 읽은 뒤에는 천천히 쓸어도, 만지작거리던 중이어도 보내 준다
       if (!from || (!over && (event.timeStamp - from.time > FLICK.time || from.idle < FLICK.calm))) return;
       const [dx, dy] = [t.clientX - from.x, t.clientY - from.y];
       if (Math.abs(dy) < FLICK.long || Math.abs(dy) < Math.abs(dx) * 2) return;
       sent = setTimeout(() => {
         if (!open()) return;
         if (dy > 0) Site.pause.turn(-1);
-        else if (far >= 1) go();
+        else if (full()) go();
         else { alone = hurry = true; waited = false; wake(); }
       }, over ? 0 : FLICK.wait);
     });
-    pad.addEventListener('click', () => { if (far >= 1 && told > 0.6 && press?.(at)) go(); });
+    /* 다 만든 뒤에 새로 짧게 누른 것만 넘어가려는 것이다. 마우스는 누른 채 문지르다 떼어도 click이 온다. 화면 낭독기의 누름(detail 0)은 손의 자리가 없다 */
+    let fresh = null;
+    const ripe = () => full() && told > 0.6;
+    pad.addEventListener('pointerdown', ({ clientX, clientY }) => { fresh = ripe() ? [clientX, clientY] : null; });
+    pad.addEventListener('click', ({ clientX, clientY, detail }) => {
+      if (detail && !(fresh && Math.hypot(clientX - fresh[0], clientY - fresh[1]) < SLOP)) return;
+      if (ripe() && press?.(at)) go();
+    });
     /* 키보드: 엔터나 스페이스 한 번이면 스스로 다 자라고, 한 번 더 누르면 다음 장면으로 간다 */
     pad.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      if (far >= 1) go(); else { alone = true; waited = false; }
+      if (full()) go(); else { alone = true; waited = false; }
       wake();
     });
-    made.set(el, () => (own ? kept : 0));
-    return { go, get far() { return far; } };
+    grown.set(el, () => (own ? kept : 0));
+    undos.set(el, () => { gone = open() && far > 0 && ready(); if (gone) wake(); return gone; });
+    return { go, get far() { return far; }, get bloom() { return bloom; } };
   };
 
-  Site.touch = Object.assign(touch, { far: (el) => made.get(el)?.() ?? 0 });
+  /* far: 키워 놓은 만큼. made: 만들 것이 있는 장면인가. undo: 만든 것을 처음으로 푼다. 아직 푸는 중이면 true(js/core/pause.js가 위로 떠나기 전에 기다린다) */
+  Site.touch = Object.assign(touch, { far: (el) => grown.get(el)?.() ?? 0, made: (el) => undos.has(el), undo: (el) => undos.get(el)?.() ?? false });
 })();

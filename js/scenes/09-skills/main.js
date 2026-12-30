@@ -1,4 +1,4 @@
-/* 되감기가 끝난 첫 화면 → 마우스가 가는 쪽, 손가락이 미는 쪽으로 유리 ㅇ의 그림자가 자라 다섯 역량이 된다 */
+/* 되감기가 끝난 첫 화면 → 스크롤로 한 걸음씩, 또는 손가락이 미는 쪽으로 유리 ㅇ의 그림자가 자라 다섯 역량이 된다 */
 (() => {
   'use strict';
   const Theme = { get dark() { return Site.theme.dark; } };   // 낮밤은 사이트의 토글을 따른다
@@ -24,7 +24,15 @@
     rings.forEach((r, i) => pen.drawImage(glass, i * cell, 0, cell, cell, b.x + r[6] * b.k, top + r[7] * b.k, r[8] * b.k, r[8] * b.k));
   };
   /* 받다가 끊기면 조금 뒤에 다시 받는다 */
-  const fetchLight = (times = 3) => Light.load(key, Theme.dark).then(() => fresh()).catch(error => { if (times) setTimeout(fetchLight, 1500, times - 1); else console.warn(error.message); });
+  const fetchLight = (times = 3) => Light.load(key, Theme.dark).then(() => { fresh(); drill(); }).catch(error => { if (times) setTimeout(fetchLight, 1500, times - 1); else console.warn(error.message); });
+  /* 셰이더는 처음 그리는 순간 그래픽 카드가 한 번 더 준비하느라 오래 걸린다. 8번에서 넘어오는 첫 순간에 화면이 멎지 않게, 아직 안 보일 때 스크롤이 쉬는 틈에 한 번 그려 둔다 */
+  let drilled = false;
+  const drill = () => {
+    if (drilled || active || !Light.ready) return;
+    if (performance.now() - slid < 300) { setTimeout(drill, 200); return; }
+    drilled = true; const e = Shade.step(0), time = performance.now() / 1000; for (const grow of [1, e.grow]) Light.draw(scene, { ...e, grow }, time);
+    Light.flush();   // 안 보이는 캔버스는 화면에 나올 때까지 그리기를 미룬다. 지금 그리게 한다
+  };
   /* 역량 글은 화면이 다 내려간 자리를 기준으로 놓는다 */
   const settle = () => Skills.place(scene, { ...b, y: top - scene.pan * b.k }, W, H);
   const at = e => [(e.clientX - b.x) / b.k, (e.clientY - top) / b.k];
@@ -34,6 +42,7 @@
     const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = end = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
     if (gl) { if (!shown) Light.settle(); Light.draw(scene, e, n / 1000); if (Light.right && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
     Skills.follow(e, scene, b); if (coming) meet(false); else if (e.grow > .5) meet(true);
+    if (Shade.at && Shade.at !== turn && !Shade.held && !coming && Shade.idle > .5 && Site.pause.steps(scene9)) { turn = Shade.at; dots(); Site.pause.sit(scene9, turn - 1); }   // 손가락이나 키보드로 고른 역량에 스크롤을 맞춘다
     if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }
     const r = scene.shadow.r * 2.3 * b.k; Object.assign(bar.style, { left: `${b.x + e.x * b.k}px`, top: `${b.y + e.y * b.k}px`, width: `${r}px`, height: `${r}px` });
     requestAnimationFrame(tick);
@@ -52,21 +61,23 @@
       const is = seat(Light.word, b.y), to = Shade.goal ? seat(Light.lay(scene, ...Shade.goal), top - scene.pan * b.k) : is, [left, y, right, bottom] = is.map((v, i) => (i < 2 ? Math.min : Math.max)(v, to[i]));
       return { left, top: y, right, bottom, width: right - left, height: bottom - y };
     } });
+  /* 역량은 스크롤이 넘긴다. 마우스는 그림자 끝을 제 쪽으로 살짝 기울이기만 한다. 걸음이 없을 때(움직임 줄이기)는 마우스가 가는 쪽 역량이 된다 */
+  const hover = e => { if (Site.pause.steps(scene9)) Shade.tilt((e.clientX / innerWidth - .5) * 2); else Shade.aim(...at(e)); };
   stage.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse') { if (seen && (seen[0] !== e.clientX || seen[1] !== e.clientY)) Shade.aim(...at(e)); seen = [e.clientX, e.clientY]; return; }   // 화면이 열릴 때 저절로 오는 신호는 움직임이 아니다
+    if (e.pointerType === 'mouse') { if (seen && (seen[0] !== e.clientX || seen[1] !== e.clientY)) hover(e); seen = [e.clientX, e.clientY]; return; }   // 화면이 열릴 때 저절로 오는 신호는 움직임이 아니다
     if (!down || down.id !== e.pointerId) return; if (!Shade.held && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) Shade.take();
     if (Shade.held) { Shade.pull((e.clientX - down.x) / b.k, (e.clientY - down.y) / b.k); down.x = e.clientX; down.y = e.clientY; }
   });
   stage.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || down || e.target.closest('button')) return; down = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { stage.setPointerCapture(e.pointerId); } catch (err) { /* 이미 뗀 손 */ } });
   for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { if (down && down.id === e.pointerId) { down = null; Shade.drop(); } });
-  stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && Shade.at) Shade.go(turn || Shade.at); });
+  stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && Shade.at) { Shade.tilt(0); Shade.go(turn || Shade.at); } });
   /* 그림자를 움직여 보다가 누르면 10번으로 넘어간다. 끌거나 쓸어 넘긴 것, 미끄러지던 화면을 세운 것은 누르기로 치지 않는다.
      아직 역량이 하나도 맺히지 않았으면(met) 먼저 첫 역량을 보여 준다 */
   const SLOP = 10, LONG = 600; let tap = null, met = false, slid = 0;
   const leave = () => { if (Site.pull) Site.pull.go(); else Site.stage.go(document.getElementById('scene-10')); };
   const meet = on => { if (on !== met) { met = on; stage.classList.toggle('met', on); } };   // 이때부터 마우스가 손 모양이 된다
   addEventListener('scroll', () => { slid = performance.now(); }, { passive: true });
-  stage.addEventListener('pointerdown', e => { const glide = e.pointerType !== 'mouse' && performance.now() - slid < 120; tap = e.isPrimary && !glide ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null; });
+  stage.addEventListener('pointerdown', e => { const glide = e.pointerType !== 'mouse' && performance.now() - slid < 120; tap = e.isPrimary && !glide && !e.target.closest('button') ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null; });
   stage.addEventListener('pointermove', e => { if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > SLOP) tap = null; });
   stage.addEventListener('click', e => { const ok = tap && e.timeStamp - tap.time < LONG; tap = null; if (!ok || coming) return; if (met) leave(); else Shade.go(1); });
   bar.addEventListener('keydown', e => { if (e.key === 'Enter') leave(); });
@@ -85,12 +96,25 @@
   /* 멀어지면 화면만 한 캔버스를 비워 메모리를 돌려준다 */
   Site.stage.far(stage, () => { if (gl) { shown = false; stage.classList.remove('ready'); $('paper').width = $('paper').height = 1; } }, () => { if (gl) Light.resize(b, W, H); });
 
-  /* 스크롤이 해를 기울인다: 머무는 동안 다섯 역량을 차례로 지나간다. 마우스와 손가락으로 만지면 그쪽을 먼저 따른다 */
+  /* 스크롤이 해를 기울인다: 한 번 밀 때마다 다음 역량으로 간다. 손가락으로 그림자를 끌면 그쪽을 먼저 따른다 */
   const scene9 = document.getElementById('skills'); let turn = 0;
+  /* 다섯 가운데 몇 번째인지 보여 주는 점. 10번 돋보기 테의 점과 같은 뜻이다. 누르면 그 역량으로 간다 */
+  const rail = Object.assign(document.createElement('div'), { className: 'nine-dots' }); rail.setAttribute('aria-hidden', 'true');
+  rail.append(...Array.from({ length: 5 }, (_, i) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.addEventListener('click', () => { Shade.go(i + 1); turn = i + 1; dots(); Site.pause.sit(scene9, i); }); return b; }));
+  stage.append(rail);
+  const dots = () => { rail.hidden = !Site.pause.steps(scene9); [...rail.children].forEach((b, i) => b.classList.toggle('lit', i + 1 === turn)); };
   Site.stage.add(scene9, now => {
     active = now.active; coming = now.in < 1;
     document.documentElement.classList.toggle('skills-on', active && now.hold >= .05 && now.out < .4);   // 역량 글이 나와 있는 동안
     wake();
+    /* 걸음마다 멈춘다(js/core/pause.js). 넘어가기 시작하면 바로 다음 역량으로 바뀐다 */
+    const ys = Site.pause.steps(scene9); if (rail.hidden === Boolean(ys)) dots();
+    if (ys) {
+      const goal = Site.pause.goal, y = goal !== null && goal > ys[0] - 2 && goal < ys.at(-1) + 2 ? goal : Site.stage.shown, i = ys.reduce((best, v, n) => (Math.abs(v - y) < Math.abs(ys[best] - y) ? n : best), 0), next = now.hold < .02 ? 0 : i + 1;
+      if (next === turn) return;
+      turn = next; dots(); if (Shade.held || Site.pull?.going) return; if (turn) Shade.go(turn); else Shade.home();
+      return;
+    }
     const at = Math.min(1, now.hold / (Site.pull?.share ?? 1)), next = at < .05 ? 0 : Math.min(5, 1 + Math.floor((at - .05) / .19)); if (next === turn) return;
     turn = next; if (Shade.held || Site.pull?.going) return; if (turn) Shade.go(turn); else Shade.home();
   });

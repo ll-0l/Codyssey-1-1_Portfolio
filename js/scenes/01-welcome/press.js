@@ -54,6 +54,7 @@
 
   pad.addEventListener('pointerdown', (event) => {
     if (event.button > 0 || document.documentElement.classList.contains('opening')) return;
+    if (rider.going && event.pointerType === 'mouse') return;      // 빨려 들어가는 중에 또 누른 것
     if (deep === 0) home = scrollY;
     held = true;
     spot = { x: event.clientX, y: event.clientY, time: event.timeStamp };

@@ -85,6 +85,7 @@
     move(e, color) {
       const h = this.held; if (!h || h.w.color !== color) return; const p = this.point(e), w = h.w, far = Math.hypot(p.x - h.sx, p.y - h.sy);
       if (!h.moved && far < this.place.unit * (h.wasIn ? .09 : .025)) return;
+      if (!h.moved && e.pointerType !== 'mouse' && lit() && Math.abs(p.y - h.sy) > Math.abs(p.x - h.sx)) return;   // 불이 켜진 뒤 손가락을 위아래로 쓸면 스크롤이다(css의 touch-action)
       if (!h.moved) { h.moved = true; if (w.in) this.pull(w); }
       const [x, y, wd, ht] = this.place.play; w.tx = Math.max(x, Math.min(x + wd, p.x + h.dx)); w.ty = Math.max(y, Math.min(y + ht, p.y + h.dy));
       const near = Math.hypot(p.x + h.dx - w.hole.x, p.y + h.dy - w.hole.y); h.near = near; if (near > this.place.unit * .34) h.free = true;

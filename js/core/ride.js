@@ -15,6 +15,7 @@
   addEventListener('touchstart', () => { touched = true; }, { passive: true, capture: true });
   addEventListener('wheel', () => { touched = false; }, { passive: true, capture: true });
 
+  const stops = [];                     // 넘기는 것들을 모두 멈출 때 부른다
   const rider = ({ span, time }) => {
     let trip = null;                    // 넘기는 중: { from, to, start, time, line }. line은 떠날 때의 구간
     let stay = null;                    // 도착해서 지키는 중: { to, start, moved }
@@ -74,10 +75,14 @@
       trip = { from: scrollY, to, start: performance.now() - long * skip, time: long, line: [start, end] };
       return true;
     };
-    ['touchstart', 'pointerdown'].forEach((event) => addEventListener(event, stop, { passive: true }));
+    addEventListener('touchstart', stop, { passive: true });
+    /* 손가락이 대어 세운 것은 떼는 때 js/core/pause.js가 마저 넘긴다. 마우스에는 그런 때가 없어, 화면을 눌러도 하던 대로 넘기고 스크롤 막대를 잡았을 때만 선다 */
+    addEventListener('pointerdown', ({ pointerType, clientX }) => { if (pointerType !== 'mouse' || stay || clientX >= page.clientWidth) stop(); }, { passive: true });
     ['wheel', 'keydown', 'resize'].forEach((event) => addEventListener(event, () => { if (stay) stop(); }, { passive: true }));
+    stops.push(stop);
     return { ride, step, get going() { return Boolean(trip); } };
   };
 
   Site.rider = rider;
+  Site.rider.stop = () => stops.forEach((stop) => stop());      // 메뉴나 링크로 다른 장면에 갈 때(js/core/pause.js의 leave)
 })();

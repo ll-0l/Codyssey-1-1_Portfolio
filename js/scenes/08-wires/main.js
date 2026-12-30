@@ -10,7 +10,8 @@
   const cable = document.getElementById('eight-cable');
   const air = document.getElementById('eight-fairies');
   const calm = Site.isCalm();
-  const TIDY = 0.45;                 // 머무는 길이의 어디부터 저절로 정리하나
+  const thumb = matchMedia('(pointer: coarse)');
+  const tidy = () => (thumb.matches ? 0.17 : 0.45);        // 머무는 길이의 어디부터 저절로 정리하나. 휴대폰은 한 번 쓸면 바로 움직이게 2~4번과 같은 거리(화면의 3분의 1)로
   const HURRY = 0.45;                // 스크롤이 문장을 기다리며 멈춰 있거나 저절로 꽂힐 때는 이만큼으로 줄여 켠다
   const EMBER = [0, 0, 0.06, 0.18, 0.18];                 // 꽂힌 가닥 수에 따라 전선에 닿는 전구 빛
   const ENOUGH = Math.round(Site.finger.ENOUGH * 4);       // 넷 가운데 이만큼 꽂혀 있으면 나머지는 저절로 꽂힌다. 하나는 처음부터 꽂혀 있으니 방문자가 하나를 꽂은 때다
@@ -149,7 +150,7 @@
     if (now.in > 0) came = true;
     else if (came) { came = false; reset(); }                                 // 앞 장면으로 돌아가면 처음 모습으로
     if (now.out > 0 && el.dataset.phase !== 'lit') rush();
-    else if (down && now.hold > TIDY && !wires.done && !wires.held) wires.finish();   // 손으로 아래로 내렸을 때만
+    else if (down && now.hold > tidy() && !wires.done && !wires.held) wires.finish();   // 손으로 아래로 내렸을 때만
   };
   Site.stage.add(el, (next) => {
     const down = next.hold > now.hold;

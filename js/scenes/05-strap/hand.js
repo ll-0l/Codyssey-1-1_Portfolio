@@ -18,7 +18,7 @@
       reach: (pull) => Math.max(ease((pull - REACH) / (CATCH - REACH)), state.shut),
       /* pull은 지금 내려온 정도, want는 스크롤이나 손이 바라는 정도 */
       tick(gap, pull, want) {
-        if (!state.caught && pull >= CATCH) state.caught = true;
+        if (!state.caught && pull >= CATCH && want >= LET_GO) state.caught = true;      // 위로 떠날 때는 아직 덜 올라간 고리를 도로 붙잡지 않는다. 문장이 깜빡인다
         else if (state.caught && want < LET_GO) state.caught = false;
         state.shut = clamp(state.shut + (state.caught ? gap : -gap) / CLOSE);
       },

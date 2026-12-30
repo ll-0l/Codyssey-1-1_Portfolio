@@ -34,6 +34,7 @@ React, Vue, jQuery, Bootstrap, Tailwind, Three.js 같은 외부 라이브러리�
 | 작품 넘기기 | 스크롤, 돋보기 테의 점을 끌거나 누름, List 버튼을 누름, 종류를 고름 | 지금 작품의 차례, 필름으로 보는지 목록으로 보는지 | 렌즈 속 작품과 이름, 불 켜진 점이 바뀌거나 필름이 목록으로 펼쳐짐 |
 | 문의 폼 | 입력, 제출 | 칸마다의 오류, 보낸 결과 | 칸 아래 안내, 성공 메시지 |
 | 소리 | 화면을 처음 누름, 소리 단추를 누름, 카세트 노래를 고름, 플레이어의 재생과 정지를 누름 | 켜짐과 꺼짐(localStorage에 저장), 고른 노래 | 음악이 서서히 나오거나 멎고 단추 모양이 바뀜 |
+| 만지는 소리 | 유리, 흙, 컵, 키보드 같은 장면의 물건을 만짐 | 손의 빠르기, 장면이 완성됐는지 | 빠르게 만질수록 크게 나고, 완성되면 완성되는 소리가 한 번 남 |
 | 움직임 | "움직임 켜기"를 누름(기기에서 애니메이션 줄이기를 켠 경우에만 첫 화면에 보임) | 켜짐과 꺼짐(localStorage에 저장) | 장면마다 멈춘 그림 한 장이던 사이트가 움직이는 사이트로 다시 열림 |
 
 모든 기능이 **이벤트 → 상태 → 렌더링** 순서로 움직입니다. 공통으로 쓰는 상태 저장소는 `js/features/core.js`의 `Site.createStore`입니다.
@@ -53,12 +54,12 @@ React, Vue, jQuery, Bootstrap, Tailwind, Three.js 같은 외부 라이브러리�
 ```
 index.html
 css/        style.css(변수와 공통 규칙), scenes/(장면), features/(기능)
-js/         core/(장면을 잇는 틀), scenes/(장면), features/(기능)
+js/         core/(장면을 잇는 틀), scenes/(장면), features/(기능), sound/(만지는 소리)
 ui/         공용 버튼, 아이콘, 낮밤 토글
 images/     그림
 fonts/      글꼴과 사용 조건
 data/       works.json (작품 정보)
-audio/      배경음악과 카세트 노래
+audio/      배경음악, 카세트 노래, touch/(만지는 소리의 녹음과 사용 조건)
 ```
 
 작품을 더할 때는 `data/works.json`에 한 묶음을 적고 그림을 넣습니다.
@@ -69,13 +70,28 @@ VS Code에서 폴더를 열고 Live Server로 `index.html`을 엽니다. `data/w
 
 GitHub API는 로그인 없이 부르며 IP 주소 하나에 한 시간 60번까지입니다. 한도를 넘으면 오류 화면과 다시 시도 버튼이 나옵니다.
 
-## 음악
+## 음악과 소리
+
+### 음악
 
 배경음악 한 곡과 마지막 장면의 카세트 노래 네 곡은 Claude가 만들었습니다.
 
 - 가락, 화음, 박자를 Python 코드로 적어 새로 지었습니다. 음악 생성 AI, 기존 곡, 샘플은 쓰지 않았습니다.
 - 악기 소리는 무료 음원 FluidR3 GM(MIT 라이선스)을 FluidSynth로 연주했고, 북과 깔리는 화음은 코드로 합성했습니다. 마지막에 ffmpeg로 mp3로 바꿨습니다.
-- 재생은 순수 JavaScript(Web Audio)입니다. 화면을 처음 누르는 순간 배경음악이 시작되고, 위쪽 소리 단추로 끕니다. 끄면 다음에 와도 꺼진 채입니다. 누르기 전에는 소리 파일을 받지 않습니다.
+- 재생은 순수 JavaScript(Web Audio)입니다. 화면을 처음 누르는 순간 배경음악이 시작되고, 위쪽 소리 단추로 끕니다. 끄면 다음에 와도 꺼진 채입니다.
+
+### 만지는 소리
+
+장면의 물건을 만질 때 나는 소리는 자유롭게 쓸 수 있는 녹음을 골라 다듬은 것입니다. 전선을 꽂고 전구가 켜지는 소리와 첫 화면의 유리가 걷히는 "팟" 소리는 녹음 없이 코드로 만들었습니다.
+
+| 소리 | 출처 | 사용 조건 |
+|---|---|---|
+| 키보드 | [Mechvibes](https://github.com/hainguyents13/mechvibes)의 Topre Purple Hybrid PBT, Hải Nguyễn | MIT |
+| 하프 | [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)의 harp. 길이를 자르고, 높이를 온음 안에서 맞추고, 끝이 자연스럽게 사라지게 다듬어 다시 저장함 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 아이 웃음 | morgantj, [Four Years Old child laughing](https://commons.wikimedia.org/wiki/File:Four_Years_Old_child_laughing.ogg)(Wikimedia Commons, 원래 Freesound). 1.5초를 잘라 낮은 잡음을 걷고 앞뒤를 부드럽게 함 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 나머지 녹음 | 저작권을 내려놓은 녹음 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+사용 조건의 원문은 `audio/touch/LICENSES.txt`에 있습니다. 배경음악과 녹음은 페이지가 다 열린 뒤에 미리 받아 두고, 소리를 꺼 둔 방문자는 켤 때까지 받지 않습니다.
 
 ## 만든 사람
 

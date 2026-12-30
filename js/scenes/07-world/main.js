@@ -11,7 +11,9 @@
   const view = el.querySelector('.view');
   const page = document.documentElement;
   const calm = Site.calm;
-  const SCROLL = { from: 0.32, to: 0.74 };  // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 물레를 돌리나. 그 앞은 방문자가 만질 자리
+  /* 머무는 길이(hold)의 어디에서 어디까지 스크롤이 물레를 돌리나. 그 앞은 방문자가 만질 자리. 휴대폰은 한 번 쓸면 바로 돌기 시작하게 2~4번과 같은 거리(화면의 3분의 1)로 */
+  const thumb = matchMedia('(pointer: coarse)');
+  const SCROLL = { get from() { return thumb.matches ? 0.16 : 0.32; }, to: 0.74 };
   const RAISE = 0.3;                        // 자라는 동안 그릇이 떠오르는 데 쓰는 몫
   const { ENOUGH } = Site.finger;           // 손으로 이만큼 키우면 나머지는 물레가 마저 돌려 완성한다
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
@@ -40,6 +42,7 @@
   let alone = false;       // 오래 머물러 저절로 돌기 시작했다
   let waited = false;      // 그것이 기다린 때문인가. 방문자가 다시 돌리면 맡긴다
   let hurry = false;       // 스크롤이 문장을 기다리며 멈춰 있다
+  let leaving = false;     // 문장을 읽고 아래로 쓸었다. 고리를 마저 빨리 그리면 js/core/pause.js가 넘겨 준다
   let gust = 1;
   let light = null;        // 시범을 보이는 빛 (js/core/finger.js)
   let ghost = null;        // 그 빛의 자리
@@ -67,7 +70,7 @@
   const reset = () => {
     state = 'spin';
     idle = wait = swell = rubbed = 0;
-    alone = waited = hurry = false;
+    alone = waited = hurry = leaving = false;
     wheel.reset();
     say(false);
     stage.sweep = stage.rise = stage.glow = stage.bud = stage.clay = 0;
@@ -162,9 +165,9 @@
     stage.bud = near(stage.bud, state === 'grow' && at.on && growth.clay < 1 ? 0.06 : 0, dt * 3);
     if (state === 'grow' && growth.whole > 0.985) { state = 'ring'; wait = 0; say(true); }
     if (state === 'ring') {
-      const hurry = now.out > 0 ? 4 : 1;
-      wait += dt * hurry;
-      stage.rise = Math.min(1, stage.rise + dt * hurry / 2.6);
+      const fast = now.out > 0 || leaving ? 4 : 1;
+      wait += dt * fast;
+      stage.rise = Math.min(1, stage.rise + dt * fast / 2.6);
       const x = clamp((wait - 0.5) / 2.4);
       stage.sweep = x * x * (3 - 2 * x);
       if (stage.sweep >= 1) { state = 'done'; grown(true); }
@@ -252,6 +255,7 @@
     wake();
   });
   document.addEventListener('site:pause', ({ detail }) => { if (detail.n === 7) { hurry = true; wake(); } });
+  document.addEventListener('site:hurry', ({ detail }) => { if (detail.n === 7) leaving = true; });
   /* 첫 화면으로 돌아갔으면(js/core/restart.js) 그림을 내려놓은 뒤라도 처음의 그릇이다. 내려놓은 동안에는 문장을 그림과 함께 둔다 */
   document.addEventListener('site:restart', () => {
     if (!growth.w) return;

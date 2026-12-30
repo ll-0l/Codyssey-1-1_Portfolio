@@ -10,6 +10,7 @@
   const KEY = 'site-music';
   const BGM = 'bgm';
   const LEVEL = { bgm: 0.55, song: 0.9 };
+  const DIP = 0.9;                        // 만지는 소리가 나는 동안의 배경음악. 아주 살짝만 줄인다
   const RATE = 32000;                     // 풀어 둔 소리의 촘촘함. 곡에 16kHz 위가 거의 없어 자리를 3분의 1 아낀다
   const store = Site.createStore({ on: false, song: '', hush: false, taping: false, cue: false, held: false, deck: '' });
   /* 지금 들려야 할 것 하나: 튼 노래 > 꾸미고 있는 카세트의 노래 > 배경음악 > 없음. 소리를 끈 방문자에게는 직접 튼 노래만 들린다 */
@@ -77,17 +78,18 @@
     return tapes.get(id);
   };
 
-  /* ---------- 줄 하나: source → 들어오는 gain → 나가는 gain → 스피커 ---------- */
+  /* ---------- 줄 하나: source → 들어오는 gain → 비켜서는 gain → 나가는 gain → 스피커 ---------- */
   const start = (id, buffer) => {
     const source = context.createBufferSource();
     const rise = context.createGain();
+    const dip = context.createGain();
     const fall = context.createGain();
     const at = context.currentTime;
     const from = id === BGM ? rest : spot?.id === id ? spot.from : 0;
     spot = null;
     source.buffer = buffer;
     source.loop = true;
-    source.connect(rise).connect(fall).connect(context.destination);
+    source.connect(rise).connect(dip).connect(fall).connect(context.destination);
     rise.gain.setValueAtTime(0, at);
     rise.gain.linearRampToValueAtTime(id === BGM ? LEVEL.bgm : LEVEL.song, at + (id === BGM ? 2.4 : 0.25));
     if (id !== BGM && !Site.isCalm()) {   // 릴이 서서히 돌기 시작하는 소리
@@ -95,7 +97,7 @@
       source.playbackRate.linearRampToValueAtTime(1, at + 0.45);
     }
     source.start(at, from);
-    voice = { id, source, fall, at, from, long: buffer.duration };
+    voice = { id, source, dip, fall, at, from, long: buffer.duration };
     watch(voice);
   };
   const retire = () => {
@@ -178,6 +180,8 @@
 
   /* 어디든 처음 누른 순간에 시작한다. 지난번에 껐으면 조용히 둔다. 그 뒤로는 누를 때마다 멎어 있지 않은지만 본다 */
   let waiting = Site.keep.read(KEY) !== 'off';
+  /* 첫 누름에서 바로 깔리도록 배경음악을 한가할 때 미리 받아 풀어 둔다. 소리를 끈 방문자와 데이터를 아끼는 방문자에게는 하지 않는다 */
+  if (waiting && !navigator.connection?.saveData) addEventListener('load', () => setTimeout(() => tape(BGM).catch(() => {}), 1500), { once: true });
   const touch = ({ target }) => {
     if (navigator.userActivation && !navigator.userActivation.isActive) return;
     if (target.closest?.('[data-sound-key]')) return;   // 플레이어의 단추와 노래 단추는 스스로 소리를 켜고 끈다
@@ -215,6 +219,15 @@
     /* 카세트 노래가 정말 스피커로 나가고 있는지 */
     get sounding() { return Boolean(now && now !== BGM && context?.state === 'running' && !(worn && tries >= 2)); },
     toggle,
+    /* 만지는 소리(js/sound/feel.js)가 나는 동안 배경음악이 살짝 비켜섰다가 hold(초) 뒤에 돌아온다 */
+    ease(hold) {
+      if (voice?.id !== BGM) return;
+      const { gain } = voice.dip;
+      const at = context.currentTime;
+      gain.cancelScheduledValues(at);
+      gain.setTargetAtTime(DIP, at, 0.12);
+      gain.setTargetAtTime(1, at + hold, 0.8);
+    },
     /* 노래를 미리 받아 둔다. 데이터를 아끼는 방문자에게는 하지 않는다 */
     async stock(ids) {
       if (navigator.connection?.saveData) return;

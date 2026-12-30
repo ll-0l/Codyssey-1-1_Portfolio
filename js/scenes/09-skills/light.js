@@ -192,7 +192,7 @@
       const z = s.word.size, px = b.k * d; spot = lay(s, e.x, e.y); g.uniform4f(u.word, (spot[0] + spot[2]) / 2, spot[1] + .6 * z, wide ? z : 0, clamp(dx / dy, -1, 1) * .3); g.uniform3f(u.wordT, wide * z / 2, tall * z / 2, Math.max(0, Math.log2(128 / (z * px)))); g.uniform1f(u.lod, Math.max(0, Math.log2(CN / (2.8 * s.shadow.r * px))));
       g.uniform1f(u.night, dusk); g.bindVertexArray(quad); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     }
-    return { init, load, settle, resize, draw, lay, get ready() { return ready; }, get right() { return ready && Boolean(sets[goal ? 'night' : 'day']); }, get word() { return wide ? spot : null; } };
+    return { init, load, settle, resize, draw, lay, flush: () => g.flush(), get ready() { return ready; }, get right() { return ready && Boolean(sets[goal ? 'night' : 'day']); }, get word() { return wide ? spot : null; } };
   })();
 
   Object.assign(Site.nine, { Light });

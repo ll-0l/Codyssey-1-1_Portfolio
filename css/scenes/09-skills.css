@@ -185,3 +185,58 @@
     height: 100lvh;
   }
 }
+
+/* 다섯 가운데 몇 번째 역량인지 보여 주는 점. 종이에 눌린 자국이고, 지금 것만 유리로 켜진다 */
+.nine-dots {
+  position: absolute;
+  right: calc(var(--gutter, 5vw) - 22px);
+  top: 50%;
+  display: grid;
+  transition: opacity .4s;
+}
+.nine-dots[hidden] {
+  display: none;
+}
+html:not(.skills-on) .nine-dots {
+  opacity: 0;
+  pointer-events: none;
+}
+.nine-dots button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.nine-dots button::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(29 26 77 / .2);
+  box-shadow: inset 0 1px 2px rgb(29 26 77 / .4), 0 1px 0 rgb(255 255 255 / .55);
+  transition: transform .35s, background .35s;
+}
+.nine-dots button.lit::before {
+  transform: scale(1.5);
+  background: radial-gradient(circle at 35% 30%, #d9b8ff, #7a35d8 60%, #4d17a6);
+  box-shadow: 0 1px 4px rgb(110 60 200 / .55);
+}
+[data-theme="dark"] .nine-dots button:not(.lit)::before {
+  background: rgb(255 230 194 / .28);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / .5);
+}
+
+/* 눕힌 휴대폰은 오른쪽 가장자리를 "작업 바로보기"와 Home이 쓴다. 그 왼쪽, 더 위에 선다 */
+@media (max-height: 500px) {
+  .nine-dots {
+    right: 72px;
+    top: 60px;
+  }
+  .nine-dots button {
+    height: 22px;
+  }
+}

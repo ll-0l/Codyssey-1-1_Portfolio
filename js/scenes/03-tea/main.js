@@ -1,13 +1,14 @@
-/* 3번 커피. 컵을 저으면 재료가 떠올라 컵으로 빨려 들어가고, 다 저으면 커피가 완성되며 문장이 나온다. 이음 34는 완성된 커피에서 시작한다.
-   순서는 js/core/touch.js, 재료가 빨려 들어가는 그림은 stir.js, 손끝의 물결은 water.js, 물 겉면의 자리는 places.js가 맡는다 */
+/* 3번 컵. 컵을 저으면 재료가 떠올라 컵으로 빨려 들어가며 속이 은하처럼 물들고, 다 저으면 우산, 스탠드, 의자 같은 물건들이 솟아오른 뒤 문장이 나온다.
+   이음 34는 물건들이 떠 있는 그림에서 시작한다. 순서는 js/core/touch.js, 연속 그림은 js/core/unfold.js, 손끝의 물결은 water.js, 물 겉면의 자리는 places.js가 맡는다 */
 (() => {
   'use strict';
   const el = document.getElementById('scene-3');
   const pad = document.getElementById('three-tea');
   const canvas = document.getElementById('three-water');
   const sheet = document.getElementById('three-stir');
-  if (!el || !pad || !canvas || !sheet || !Site.three?.stir) return;
-  const { places, water, stir } = Site.three;
+  if (!el || !pad || !canvas || !sheet || !Site.three || !Site.unfold) return;
+  const { places, water } = Site.three;
+  const STIRRED = 48;                     // 묶음에서 다 저은 장. 그 뒤는 물건들이 솟아오르는 장이다(간추려 뽑은 번호는 만들기-이야기/v08의 fr9.sh)
   const view = el.querySelector('.view');
   const CROP = { wide: [0.47, 0.40, 0.31, 0.25], tall: [0.27, 0.455, 0.46, 0.125] };    // 그림에서 떼어 낼 자리(x, y, 너비, 높이)
   const LIGHT = {
@@ -15,7 +16,7 @@
     night: { sun: [-0.42, 0.34, 0.84], sunColor: [1, 0.80, 0.52] }
   };
   const FADE = 0.025;                     // 이음 그림이 장면 그림과 겹치는 만큼(film.js의 BLEND)
-  const reel = stir.make(view, sheet);
+  const reel = Site.unfold.make(view, sheet, { set: 'stir', middle: STIRRED, glide: true });
 
   let surface = null;
   let under = null;                       // 물결 밑에 깔 그림
@@ -65,12 +66,19 @@
   /* 들어오는 동안(이음 23)에는 젓기 전 그림이 그대로 있고, 물결은 이음 그림이 걷히는 만큼만 드러난다 */
   Site.stage.add(el, (now) => { canvas.style.opacity = Math.max(0, 1 - (1 - now.in) / FADE).toFixed(3); });
 
+  const stirrer = Site.three.stirrer?.(view, pad, places, ([x, y]) => drop(x, y, 0.8));      // 컵에 꽂힌 머들러
+  let stirred = false;                    // 지금 손이 머들러로 젓고 있나
+  let ringing = false;
+  let since = 9;                          // 손이 마지막으로 저은 지(초). 화면이 손의 소식보다 자주 그려지는 기기에서도 소리가 끊기지 않게 잠깐은 이어 준다
+  const LINGER = 0.1;
+
   const touch = Site.touch(el, {
     pad,
     reach: 3,
     more: 2.2,
     fast: 0.32,
     dive: 3600,
+    after: 2.4,                           // 물건들이 솟아오르는 때(초)
     enough: 0.35,                         // 이만큼만 저어도 나머지는 저절로 완성된다
     trial: 0,                             // 시범에서는 빛이 젓는 길과 물결만 보인다. 재료는 방문자가 저을 때부터 떠오른다
     sink: 0.25,                           // 마우스가 지나가다 조금 떠오른 재료는 도로 가라앉는다
@@ -78,25 +86,39 @@
     path: (x) => { const a = (0.5 - 4 * x) * Math.PI; return [0.51 + 0.26 * Math.cos(a), 0.36 + 0.15 * Math.sin(a)]; },   // 물 위를 두 바퀴 젓는다
     ready: () => reel.ready(),
     /* 손이 컵 가운데를 도는 만큼 젓는다(바퀴 수). 가운데를 돌지 않고 문질러도 조금은 저어진다 */
-    move([x, y], [a, b], box) {
+    move([x, y], [a, b], box, demo) {
       const at = view.getBoundingClientRect();
       const [plane] = places[kind()];
       const spot = (u, v) => through(plane, (box.left + u * box.width - at.left) / at.width, (box.top + v * box.height - at.top) / at.height);
       const [p, q] = [spot(x, y), spot(a, b)];
       const long = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      stirrer?.to(p);
+      stirred = !demo;
       const angle = Math.atan2(p[1] * q[0] - p[0] * q[1], p[0] * q[0] + p[1] * q[1]) / (2 * Math.PI);
       if (Math.hypot(...p) < 0.95 && long > 0.02 && rest > 0.09) drop(p[0], p[1], Math.min(1, long * 5) * 0.7);
       return Math.max(Math.abs(angle), Math.min(0.12, long / 9));
     },
-    paint(far, dt, speed, { now }) {
+    paint(far, dt, speed, { now, bloom, led, before }) {
       rest += dt;
       drops.forEach((one) => { one[2] = Math.min(9, one[2] + dt); });
-      under = reel.show(far, dt);
+      under = reel.show(far, bloom, dt);
+      el.classList.toggle('blooming', bloom > 0);
+      Site.feel?.burst('things', bloom && 0.05 + 0.95 * bloom);                    // 물건이 솟는 소리. 그림의 장과 같은 때에
+      if (stirrer) {
+        const art = kind();
+        stirrer.dress(Site.theme.dark ? 'night' : 'day');
+        if (led && far > before && !stirred && since > LINGER) stirrer.turn(dt);                     // 저절로 저어질 때는 머들러가 혼자 돈다
+        const pace = stirrer.step(art, dt, { here: now.in === 1 && now.out === 0, clear: 1 - Math.min(1, far * 3), gone: Math.min(1, bloom / 0.22) });
+        if (stirrer.held) el.classList.add('handled');                             // 마법의 빛이 ㅇ을 거두어 머들러가 보이게
+        since = stirred ? 0 : since + dt;
+        if (since < LINGER && far < 1) { Site.feel?.flow?.('stir', pace, 0.25); ringing = true; } else if (ringing) { Site.feel?.flow?.('stir', 0, 0); ringing = false; }
+        stirred = false;
+      }
       ripple(now);
     }
   });
 
-  /* 움직임 줄이기에서는 완성된 커피가 처음부터 놓여 있다(css/scenes/03-tea.css) */
+  /* 움직임 줄이기에서는 물건들이 떠 있는 완성된 그림이 처음부터 놓여 있다(css/scenes/03-tea.css) */
   if (!touch) return;
   let come = false;                       // 가까이 온 적이 있나. 그 전에는 받지 않는다
   Site.stage.near(el, async () => {
@@ -115,7 +137,7 @@
     if (!come) return;
     reel.load();
     reel.keep(true, touch.far);
-    under = reel.show(touch.far, 0);
+    under = reel.show(touch.far, touch.bloom, 0);
   };
   document.addEventListener('site:theme', turn);
   Site.stage.size(turn);

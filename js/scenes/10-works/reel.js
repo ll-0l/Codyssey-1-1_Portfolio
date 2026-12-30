@@ -129,7 +129,9 @@
     await notes; dirty = true;
   };
   /* 그림은 가까이 있는 동안만 그래픽 메모리에 둔다. 휴대폰에서 이 장면의 그림이 200MB쯤이라, 지나온 뒤에도 들고 있으면 다른 장면까지 느려진다 */
-  const prepare = async () => { if (awake) return; awake = true; await Promise.all([needArt(), fetchPlates()]); dirty = true; };
+  let rush = false;                      // 멀리서 곧장 오는 중. 이때와 이미 보일 때는 스크롤이 쉬기를 기다리지 않는다
+  const urgent = () => visible || rush;
+  const prepare = async () => { if (awake) return; awake = true; await Site.lull(urgent); await Promise.all([needArt(), fetchPlates()]); dirty = true; };
   const release = () => {
     if (!awake) return;
     awake = artReady = false; wait = {};
@@ -210,10 +212,10 @@
     trip = { to, until: Infinity, from, t: 0, time: time * Math.sqrt(Math.max(Math.abs(to - from), .4)), y: null }; stir();
   };
   /* ---------- 작품마다 걸리는 자리 ---------- */
-  const NEED = 240;                        // 이만큼 밀어야 다음 작품으로 넘어간다(px). 마우스 휠로 세 칸
+  const NEED = 60;                         // 이만큼 밀면 다음 작품으로 넘어간다(px). 마우스 휠로 한 칸. 훅훅 지나가지 않게 하는 것은 HOLD와 TRIP이다
   const TICK = 80, MOST = 140;             // 휠 신호 하나를 적어도, 많아도 이만큼으로 센다. 한 칸이 아주 작은 마우스와, 버벅여 하나로 합쳐진 신호 때문이다
   const LEAN = .15, NUDGE = .045;          // 버티는 동안 필름이 끌려오는 길이(칸). NUDGE는 옆 장면으로 나갈 때
-  const TUG = 260;                         // 아무리 세게 밀어도 이만큼은 버틴다(ms)
+  const TUG = 120;                         // 아무리 세게 밀어도 이만큼은 버틴다(ms)
   const TRIP = 900;                        // 한 작품을 넘기는 시간(ms)
   const HOLD = 500, TAIL = 1500;           // 막 멈춘 작품에서 새로 민 것도 세지 않는 시간, 앞 손짓의 남은 미끄러짐을 세지 않는 시간(ms)
   const LAPSE = 1100;                      // 덜 밀고 이만큼 쉬면 제자리로 돌아온다(ms)
@@ -240,7 +242,7 @@
   const go = () => {
     const { way, flat } = load;
     if (listing) { load.open = false; letOff(); depart(way); return; }
-    if (!flat) { load.open = false; turn(way); letOff(); return; }
+    if (!flat) { load.open = false; came = way; turn(way); letOff(); return; }     // 이제 이쪽으로 가는 중이다. 이어 오는 미끄러짐을 되돌아가는 손짓으로 쳐서 한 작품 더 가지 않게
     stopped = performance.now() + TRIP; load.open = false; base += bend; bend = 0; letOff(); goTo(Math.round(pos) + way, TRIP);
   };
   const flow = (x) => .9 * x * (1 - x) ** 2 + x * x * (3 - 2 * x);
@@ -269,7 +271,7 @@
   addEventListener('click', ({ target }) => { if (!target.closest?.('a, button')) return; after = false; if (trip?.until === Infinity) trip = null; }, { capture: true });   // 메뉴와 버튼이 옮기는 스크롤을 붙잡지 않는다. 필름은 settle이 가까운 작품에 세운다
   /* 손가락이 직접 끌고 가는 스크롤은 막 멈춘 것으로 치지 않는다. 치면 9번과 11번 쪽으로 쓸 때 끌고 간 만큼이 0이 되어, 놓는 순간 되돌아온다 */
   const dragged = () => Boolean(drag?.on) && trip?.until !== Infinity;
-  addEventListener('scroll', () => { if (dragged()) { was = scrollY; return; } if (quiet) { quiet = false; stopped = performance.now(); was = scrollY; return; } stopped = performance.now(); came = Math.sign(scrollY - was) || came; was = scrollY; if (!load.sum) load.open = false; }, { passive: true });
+  addEventListener('scroll', () => { if (dragged()) { was = scrollY; return; } if (quiet) { quiet = false; stopped = performance.now(); was = scrollY; return; } stopped = performance.now(); came = Math.sign(trip?.until === Infinity ? trip.to - trip.from : scrollY - was) || came; was = scrollY; if (!load.sum) load.open = false; }, { passive: true });   // 돌아선 바로 뒤에 앞쪽으로 가던 스크롤이 늦게 와도 넘기는 쪽을 가는 쪽으로 친다
   /* 휠과 트랙패드: 손짓 한 번에 한 작품. 트랙패드의 남은 미끄러짐은 세지 않는다 */
   const push = { time: 0, size: 0, from: 0, out: false, leave: false };
   const turn = (way, skip) => {            // 앞뒤 작품으로. 끝에서는 옆 장면으로. 갈 곳이 없으면 false
@@ -596,14 +598,17 @@
       canvas.addEventListener('webglcontextlost', lost); canvas.addEventListener('webglcontextrestored', back);
       measure();                           // 길이부터 정해 두어야 아래 장면의 자리가 나중에 밀리지 않는다
       const idle = () => { if (document.querySelector('[data-boot]') || page.classList.contains('opening')) setTimeout(idle, 500); else setTimeout(early, 1500); }; idle();
-      const EARLY = 440;                 // 9번에 닿을 때 준비를 시작한다. 9번은 누르면 바로 넘어온다(화면 높이의 %)
-      await new Promise((close) => {
-        Site.stage.near(root, close, EARLY);
-        document.addEventListener('click', ({ target }) => { if (target.closest?.('a[href="#projects"]')) close(); });   // 멀리서 곧장 오면 떠날 때 바로 시작한다
+      /* 준비는 두 번에 나눈다. 셰이더는 8번에 서 있을 때, 그림은 9번에 닿을 때(9번은 누르면 바로 넘어온다). 둘 다 스크롤이 쉬는 틈에 해서 장면이 넘어가는 도중에 화면이 멎지 않게 한다 */
+      const SHADER = 900, EARLY = 440;   // 화면 높이의 %
+      const come = (before) => new Promise((close) => {
+        Site.stage.near(root, close, before);
+        document.addEventListener('click', ({ target }) => { if (target.closest?.('a[href="#projects"]')) { rush = true; close(); } });   // 멀리서 곧장 오면 떠날 때 바로 시작한다
       });
+      const [far, near] = [come(SHADER), come(EARLY)];
+      await far; await Site.lull(urgent);
       if (!await start()) throw new Error('webgl2');
       if (visible) wake();               // 이미 와 있으면 되는 대로 바로 보인다
-      await prepare(); wake();
+      await near; await prepare(); rush = false; wake();
       Site.stage.far(root, release, () => prepare().catch(() => asList()), EARLY);
     } catch (error) { console.warn('돋보기 대신 목록으로 보여요:', error.message); asList(); }
   })();

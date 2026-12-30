@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/scenes/01-welcome.css">
   <link rel="stylesheet" href="css/scenes/01-press.css">
   <link rel="stylesheet" href="css/scenes/02-story.css">
+  <link rel="stylesheet" href="css/unfold.css">
   <link rel="stylesheet" href="css/touch.css">
   <link rel="stylesheet" href="css/scenes/02-wheel.css">
   <link rel="stylesheet" href="css/scenes/03-tea.css">
@@ -78,9 +79,13 @@
   <script src="js/features/repos-view.js" defer></script>
   <script src="js/features/contact-form.js" defer></script>
   <script src="js/features/music.js" defer></script>
+  <script src="js/sound/synth.js" defer></script>
+  <script src="js/sound/feel.js" defer></script>
+  <script src="js/sound/score.js" defer></script>
   <script src="js/core/pictures.js" defer></script>
   <script src="js/core/portal.js" defer></script>
   <script src="js/core/film.js" defer></script>
+  <script src="js/core/unfold.js" defer></script>
   <script src="js/core/ride.js" defer></script>
   <script src="js/core/push.js" defer></script>
   <script src="js/core/pause.js" defer></script>
@@ -112,8 +117,9 @@
   <script src="js/scenes/02-wheel/main.js" defer></script>
   <script src="js/scenes/03-tea/places.js" defer></script>
   <script src="js/scenes/03-tea/water.js" defer></script>
-  <script src="js/scenes/03-tea/stir.js" defer></script>
+  <script src="js/scenes/03-tea/stirrer.js" defer></script>
   <script src="js/scenes/03-tea/main.js" defer></script>
+  <script src="js/scenes/04-drawing/pencil.js" defer></script>
   <script src="js/scenes/04-drawing/main.js" defer></script>
   <script src="js/scenes/05-strap/motion.js" defer></script>
   <script src="js/scenes/05-strap/hint.js" defer></script>
@@ -144,6 +150,7 @@
   <script src="js/scenes/08-wires/demo.js" defer></script>
   <script src="js/scenes/08-wires/fairies.js" defer></script>
   <script src="js/scenes/08-wires/main.js" defer></script>
+  <script src="js/sound/hands.js" defer></script>
   <script src="js/scenes/09-skills/scene.js" defer></script>
   <script src="js/scenes/09-skills/shapes.js" defer></script>
   <script src="js/scenes/09-skills/shade.js" defer></script>
@@ -223,7 +230,7 @@
       </div>
       <div class="words hello">
         <h1 class="main">안녕하세요, 의령이에요.</h1>
-        <p class="sub">제 머릿속 세계에 놀러 오신 걸 환영해요!</p>
+        <p class="sub">제 세계에 놀러 오신 걸 환영해요!</p>
       </div>
       <button class="ui-btn small motion" type="button" data-motion hidden><i class="ui-icon i-play" aria-hidden="true"></i><span>움직임 켜기</span></button>
       <a class="words half-moon" href="#projects">작업<br>바로보기</a>
@@ -251,12 +258,12 @@
       <div class="stage">
         <div class="pane">
           <div class="view">
-            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-tall.webp"><img src="images/03-mugs/day.webp" alt="구름 위에 놓인 노란 머그컵과 원두, 우유, 각설탕, 시나몬" width="1600" height="1000" loading="lazy"></picture>
-            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-tall.webp"><img src="images/03-mugs/night.webp" alt="달빛 아래 구름 위에 놓인 노란 머그컵과 원두, 우유, 각설탕, 시나몬" width="1600" height="1000" loading="lazy"></picture>
-            <picture class="day done"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-done-tall.webp"><img src="images/03-mugs/day-done.webp" alt="커피가 완성된 노란 머그컵" aria-hidden="true" width="1600" height="1000" loading="lazy"></picture>
-            <picture class="night done"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-done-tall.webp"><img src="images/03-mugs/night-done.webp" alt="달빛 아래 커피가 완성된 노란 머그컵" aria-hidden="true" width="1600" height="1000" loading="lazy"></picture>
-            <canvas id="three-stir" aria-hidden="true" hidden></canvas>
-            <button class="touch-pad" id="three-tea" type="button" aria-label="머그컵. 누르면 재료가 컵으로 들어가 커피가 완성돼요."></button>
+            <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-tall.webp"><img src="images/03-mugs/day.webp" alt="구름 위에 놓인 노란 머그컵과 색 유리 알갱이, 흰 유약, 흙 덩이, 나무 막대" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-tall.webp"><img src="images/03-mugs/night.webp" alt="달빛 아래 구름 위에 놓인 노란 머그컵과 색 유리 알갱이, 흰 유약, 흙 덩이, 나무 막대" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="day done"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/day-done-tall.webp"><img src="images/03-mugs/day-done.webp" alt="노란 머그컵에서 우산, 스탠드, 의자, 자명종, 찻주전자, 꽃병, 쿠션, 가위, 찻잔이 솟아오른 모습" aria-hidden="true" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night done"><source media="(max-aspect-ratio: 4/5)" srcset="images/03-mugs/night-done-tall.webp"><img src="images/03-mugs/night-done.webp" alt="달빛 아래 노란 머그컵에서 우산, 스탠드, 의자, 자명종, 찻주전자, 꽃병, 쿠션, 가위, 찻잔이 솟아오른 모습" aria-hidden="true" width="1600" height="1000" loading="lazy"></picture>
+            <canvas class="unfold" id="three-stir" aria-hidden="true" hidden></canvas>
+            <button class="touch-pad" id="three-tea" type="button" aria-label="머그컵. 누르면 재료가 컵으로 들어가고 여러 물건이 솟아올라요."></button>
           </div>
           <canvas id="three-water" aria-hidden="true" hidden></canvas>
         </div>
@@ -270,9 +277,12 @@
           <div class="view">
             <picture class="day"><source media="(max-aspect-ratio: 4/5)" srcset="images/04-design/day-tall.webp"><img src="images/04-design/day.webp" alt="도면 위에서 반은 선, 반은 도자기로 선 분홍 컵" width="1600" height="1000" loading="lazy"></picture>
             <picture class="night"><source media="(max-aspect-ratio: 4/5)" srcset="images/04-design/night-tall.webp"><img src="images/04-design/night.webp" alt="달밤의 도면 위에서 반은 선, 반은 도자기로 선 분홍 컵" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="day done"><source media="(max-aspect-ratio: 4/5)" srcset="images/04-design/day-done-tall.webp"><img src="images/04-design/day-done.webp" alt="뚜껑, 유리 속컵, 단열층, 겉컵, 손잡이, 받침으로 펼쳐진 컵과 치수선, 색과 재질이 다른 컵들" aria-hidden="true" width="1600" height="1000" loading="lazy"></picture>
+            <picture class="night done"><source media="(max-aspect-ratio: 4/5)" srcset="images/04-design/night-done-tall.webp"><img src="images/04-design/night-done.webp" alt="달밤에 뚜껑, 유리 속컵, 단열층, 겉컵, 손잡이, 받침으로 펼쳐진 컵과 치수선, 색과 재질이 다른 컵들" aria-hidden="true" width="1600" height="1000" loading="lazy"></picture>
+            <canvas class="unfold" id="four-open" aria-hidden="true" hidden></canvas>
             <canvas class="four-ink" id="four-blank" aria-hidden="true"></canvas>
             <canvas class="four-ink" id="four-glow" aria-hidden="true" hidden></canvas>
-            <button class="touch-pad" id="four-paper" type="button" aria-label="컵의 도면. 누르면 선이 마저 그려져요."></button>
+            <button class="touch-pad" id="four-paper" type="button" aria-label="컵의 도면. 누르면 선이 마저 그려지고 컵이 부품으로 펼쳐져요."></button>
           </div>
         </div>
         <h3 class="line"><span class="sub">디지털로 표현의 폭을 넓히고 싶어</span> <span class="main">산업디자인을 <i>함께 전공했어요.</i></span></h3>
@@ -369,7 +379,7 @@
   </section>
 
   <!-- 3. Skills: 역량 (장면 9) -->
-  <section class="scene last" id="skills" data-scene="9" data-rewind="in"  data-pull-sets="tall-day tall-night wide-day wide-night" data-stop=".08" data-stay aria-labelledby="skills-title">
+  <section class="scene last" id="skills" data-scene="9" data-rewind="in"  data-pull-sets="tall-day tall-night wide-day wide-night" data-stop=".08" data-stay data-steps="5" aria-labelledby="skills-title">
     <div class="stage">
       <div class="pane">
         <h2 class="sr" id="skills-title" lang="en">Ryeong's Skills</h2>

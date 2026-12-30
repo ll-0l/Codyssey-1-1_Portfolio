@@ -13,6 +13,22 @@
 .four-ink[hidden] {
   display: none;
 }
+/* 손을 따라 움직이는 연필과 그 그림자, 놓인 연필을 가리는 조각(js/scenes/04-drawing/pencil.js) */
+.view .pencil {
+  position: absolute;
+  inset: auto;
+  max-width: none;
+  pointer-events: none;
+}
+.view .pencil.shade,
+.view .pencil.body {
+  left: 0;
+  top: 0;
+  height: auto;
+}
+.view .pencil[hidden] {
+  display: none;
+}
 #four-paper {
   --px: 57%;
   --py: 68%;
@@ -32,7 +48,33 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .four-ink {
+  .four-ink,
+  .view .pencil {
     display: none;
+  }
+}
+/* 눕힌 휴대폰: 문장이 갈라진 부품과 옆의 컵에 걸리지 않게 작게, 머리글 바로 밑으로 */
+@media (min-aspect-ratio: 5/4) and (max-height: 560px) and (max-width: 1023px) {
+  #scene-4 .line {
+    --main: 3.5vw;
+    --sub: max(13.5px, 1.85vw);
+    --gap-line: 4px;
+    top: calc(var(--head) + 10px);
+  }
+  #scene-4 .line i {
+    display: inline;
+  }
+}
+/* 짧은 휴대폰 창: 문장이 뚜껑에 닿지 않게 머리글 쪽으로 올린다. 주소창이 숨고 나와도 글이 뛰지 않게 주소창이 있을 때의 높이로 정한다 */
+@media (max-aspect-ratio: 4/5) and (max-width: 767px) {
+  #scene-4 .line {
+    top: calc(var(--head) + clamp(18px, (100svh - 189vw) * 99, 48px));
+  }
+}
+/* 아래로 이어진다는 표시는 줄지은 컵을 가리지 않게, 받침과 컵 사이의 빈 종이에 앉는다. 그림의 그 높이(72%)를 창의 위에서 잰 값 */
+@media (min-aspect-ratio: 49/100) and (max-aspect-ratio: 4/5) and (max-width: 767px) {
+  .onward:not(.aside)[data-at="4"] {
+    --ring: 19px;
+    --low: max(12px + env(safe-area-inset-bottom, 0px), 100% - 30lvh - 90vw - 8px);
   }
 }

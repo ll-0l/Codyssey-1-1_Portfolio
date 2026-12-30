@@ -181,8 +181,8 @@
       /* 막 지나온 장면은 다음 장면 뒤에서 제 크기 그대로 기다린다. 숨겨 두었다가 이음에서 갑자기 크게 꺼내면
          브라우저가 커진 크기로 그림을 새로 칠해, 위로 올라갈 때만 끊긴다. 거꾸로 작아지며 나가는 장면(leave=out)은 필요 없다 */
       const behind = gone && scene.el.dataset.leave !== 'out' && y < scene.top + scene.in + scene.hold + scene.out + H * BEHIND;
-      /* 다음 장면도 이음이 시작되기 조금 전에 보이지 않을 만큼 옅게 얹어, 그림을 풀고 칠하는 일을 멈춰 있는 동안 끝낸다 */
-      const ahead = early && scenes[index - 1].el.dataset.leave !== 'out' && y > scene.top - H * AHEAD;
+      /* 다음 장면도 이음이 시작되기 조금 전에(문장이 나온 장면에서는 바로 넘어갈 수 있으니 그때부터) 보이지 않을 만큼 옅게 얹어, 그림을 풀고 칠하는 일을 멈춰 있는 동안 끝낸다 */
+      const ahead = early && scenes[index - 1].el.dataset.leave !== 'out' && (y > scene.top - H * AHEAD || (scenes[index - 1].now.active && Site.pause.told(scenes[index - 1].el)));
       scene.stage.classList.toggle('wait', early || gone || Site.film.hides(scene));
       scene.stage.classList.toggle('behind', behind);
       scene.stage.classList.toggle('ahead', ahead);
@@ -201,8 +201,8 @@
     last = time;
     const goal = Site.pause.y ?? scrollY;        // 이음을 넘기거나 멈춰 있는 동안은 js/core/pause.js가 정한 자리
     const far = goal - shown;
-    shown = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? goal : shown + far * (1 - Math.exp(-gap * 13));
-    if (!calm.matches) shown = Site.pause.at(shown, scenes);          // 멈춰 있는 자리의 너머는 보여 주지 않는다
+    const y = calm.matches || Math.abs(far) > H * 1.4 || Math.abs(far) < 0.4 ? goal : shown + far * (1 - Math.exp(-gap * 13));
+    shown = calm.matches ? y : Site.pause.at(y, scenes);              // 멈춰 있는 자리의 너머는 보여 주지 않는다
     update(shown);
     frame = shown === goal ? 0 : requestAnimationFrame(tick);
   };

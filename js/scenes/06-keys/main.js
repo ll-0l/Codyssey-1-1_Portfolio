@@ -37,13 +37,13 @@
   let timers = []; const later = (f, ms) => timers.push(setTimeout(f, calm.matches ? 0 : ms)), quiet = () => { timers.forEach(clearTimeout); timers = []; };
   function enter() {
     quiet(); [...slot.children].slice(0, -1).reverse().forEach((s, i) => later(() => s.remove(), 160 + i * 40)); word = 'ㅇ';
-    later(() => { code.classList.add('sent'); verb.textContent = 'play'; Click.on(); drop(); }, 130);
+    later(() => { code.classList.add('sent'); verb.textContent = 'play'; drop(); }, 130);
     later(() => { $('log').innerHTML = '<i>$</i> run screen.js'; $('term').classList.add('win-run'); }, 170);
     later(() => { $('log').innerHTML = "<i>$</i> run screen.js\n<b class=\"ok\">✓</b> 'ㅇ' is rollable"; }, 330);
     later(() => { code.classList.add('ok'); mark(true); result(true); }, 520);
   }
   /* 바닥이 열리고, 그때 쌓여 있던 글자만 떨어진다. 그 뒤에 새로 친 글자는 닫힌 바닥에 쌓인다 */
-  function drop() { const P = pile(); if (!P.length) return; open = performance.now(); P.forEach(p => { p.fall = true; p.mu = .03; p.vy -= Math.random() * 26; p.w += (Math.random() - .5) * 5; }); Click.whoosh(); }
+  function drop() { const P = pile(); if (!P.length) return; open = performance.now(); P.forEach(p => { p.fall = true; p.mu = .03; p.vy -= Math.random() * 26; p.w += (Math.random() - .5) * 5; }); }
   function result(on) { $('log').innerHTML = `<b class="ok">✓</b> 'ㅇ' is rollable\n<strong class="${on ? '' : 'hold'}">${on ? 'SUCCESS' : 'PAUSED'}</strong> screen.${on ? 'play' : 'pause'}()`; }
   function peek(ch) { slot.dataset.peek = ball() ? '' : ch; }
   /* 켜진 뒤에는 휴대폰의 스위치로 끄고 켠다. 켤 때 글자가 쌓여 있으면 ㅇ을 다시 친 것과 같다 */
@@ -51,7 +51,7 @@
   function toggle() {
     const b = ball(); if (!b || b.mode !== 'knob') return; const on = !b.goal; b.goal = on ? 1 : 0;
     flip.setAttribute('aria-checked', String(on)); View.lamp(on); if (on && word !== 'ㅇ') { write('ㅇ'); return enter(); }
-    quiet(); Click.on(); while (slot.children.length > 1) slot.firstChild.remove();
+    quiet(); while (slot.children.length > 1) slot.firstChild.remove();
     code.classList.add('ok', 'sent'); mark(true); verb.textContent = on ? 'play' : 'pause'; if (on) drop(); result(on);
   }
   const scene = document.getElementById('scene-6'), words = on => { scene.dataset.told = on ? 'yes' : 'no'; };   /* 문장의 모양은 css/stage.css */
@@ -59,7 +59,7 @@
   let sway = 0;
   function layout() { sway = Math.min(5, innerWidth * .004); const v = View.layout(); Keys.place(v); View.solved(solved); Screen.size(); }
   function solve() {
-    solved = true; words(true); Click.on(); View.solved(true); flip.hidden = false;
+    solved = true; words(true); View.solved(true); flip.hidden = false;
     try { navigator.vibrate && navigator.vibrate([10, 40, 16]); } catch (e) { /* 진동이 없는 기기 */ }
   }
   function reset() {
@@ -90,7 +90,7 @@
       const wheel = b && b.mode === 'roll' ? Object.assign(b, SOLID) : b && b.mode === 'knob' ? { ...SOLID, x: b.x, y: b.y, vx: (b.x - x0) / d, vy: 0 } : null;
       if (old.length) Pile.step(old, drain(H, ms), b && b.mode === 'knob' && ms > 420 ? null : wheel, d, thud); if (fresh.length) Pile.step(fresh, walls(H), wheel, d, thud);
     }
-    items.forEach(i => { i.life = (i.life || 0) + dt; if (i !== b) for (let n = 0; n < part; n++) i.step(go / part, H); if (i.mode === 'pile' && i.fall && i.y > H + SIZE) i.out = true; else if (i.mode === 'pile' && (i.x < -4 || i.x > 104 || i.y > H + SIZE)) i.spill(Screen.lean()); if (i.knock) { if (now - (i.rang || 0) > 90) { Click.knock(i.ch, i.knock); i.rang = now; } i.knock = 0; } });
+    items.forEach(i => { i.life = (i.life || 0) + dt; if (i !== b) for (let n = 0; n < part; n++) i.step(go / part, H); if (i.mode === 'pile' && i.fall && i.y > H + SIZE) i.out = true; else if (i.mode === 'pile' && (i.x < -4 || i.x > 104 || i.y > H + SIZE)) i.spill(Screen.lean()); if (i.knock) { if (now - (i.rang || 0) > 90) { Click.knock(i.knock); i.rang = now; } i.knock = 0; } });
     items = items.filter(i => !i.out);
     if (b && b.y > 152 && !solved) solve();
     const falling = pile().some(p => p.fall); if (open && !falling && now - open > 320) open = 0;   /* 다 떨어지면 구멍이 닫힌다 */

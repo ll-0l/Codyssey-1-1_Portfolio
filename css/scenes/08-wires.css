@@ -199,6 +199,10 @@
 .plug.held {
   cursor: grabbing;
 }
+/* 불이 켜진 뒤에는 플러그 위에서 위아래로 쓸어도 화면이 넘어간다. 옆으로 끌면 그대로 뽑힌다 */
+#scene-8[data-told="yes"] .plug {
+  touch-action: pan-y;
+}
 .plug:focus-visible {
   outline: 3px solid #fff1da;
   outline-offset: 0;
