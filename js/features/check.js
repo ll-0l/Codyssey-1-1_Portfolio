@@ -1,5 +1,5 @@
 /* 확인용 화면. 주소 뒤에 ?check 를 붙여 열면, 이 기기에서 움직임과 만지기가 왜 되거나 안 되는지를 글자로 보여 준다.
-   평소에는 아무 일도 하지 않는다. 알아낸 것은 화면에만 적고, 어디에도 저장하거나 보내지 않는다.
+   소리가 왜 안 나는지도 함께 보여 준다. 평소에는 아무 일도 하지 않는다. 알아낸 것은 화면에만 적고, 어디에도 저장하거나 보내지 않는다.
    다른 스크립트가 멈추는 까닭을 보려는 것이라 가장 먼저 읽히고, 아주 오래된 브라우저도 아는 문법만 쓴다 */
 (function () {
   'use strict';
@@ -13,6 +13,19 @@
     else wrong.push(event.message + ' (' + short(event.filename) + ' ' + event.lineno + '번째 줄)');
   }, true);
   window.addEventListener('unhandledrejection', function (event) { wrong.push(String(event.reason && event.reason.message || event.reason)); });
+
+  /* 소리: 페이지가 연 소리 길을 모두 적어 두고, 소리 스크립트가 남긴 말도 받아 적는다 */
+  const roads = [];
+  const said = [];
+  ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
+    const Real = window[name];
+    if (!Real) return;
+    window[name] = function (how) { const road = how ? new Real(how) : new Real(); roads.push(road); return road; };
+    window[name].prototype = Real.prototype;
+  });
+  const warn = console.warn;
+  console.warn = function () { said.push([].slice.call(arguments).join(' ')); warn.apply(console, arguments); };
+  const muted = function () { try { return localStorage.getItem('site-music') === 'off'; } catch (error) { return false; } };
 
   const media = function (text) { return window.matchMedia(text).matches; };
   const supports = function (name, value) { return Boolean(window.CSS && CSS.supports && CSS.supports(name, value)); };
@@ -46,6 +59,11 @@
       ['3D 그림', yes(has3d)],
       ['데이터 절약', yes(navigator.connection && navigator.connection.saveData)],
       ['기억하기', yes(kept)],
+      ['소리', typeof Site !== 'undefined' && Site.music && Site.music.on ? '켜짐' : '꺼짐'],
+      ['전에 소리를 꺼 둠', yes(muted())],
+      ['화면을 한 번이라도 누름', navigator.userActivation ? yes(navigator.userActivation.hasBeenActive) : '알 수 없음'],
+      ['소리 길', roads.map(function (road) { return road.state + ' ' + road.currentTime.toFixed(1) + '초'; }).join(', ') || '아직 없음'],
+      ['소리가 남긴 말', said.slice(-4).join('\n') || '없음'],
       ['화면', window.innerWidth + ' x ' + window.innerHeight + ', ' + (window.devicePixelRatio || 1) + '배'],
       ['사이트 판', document.lastModified],
       ['오류 ' + wrong.length + '개', wrong.slice(0, 4).join('\n') || '없음'],

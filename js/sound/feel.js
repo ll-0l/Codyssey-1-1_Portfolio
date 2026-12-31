@@ -36,11 +36,24 @@
   const read = (name, how) => fetch(FOLDER + name).then((r) => { if (!r.ok) throw new Error(`${name} ${r.status}`); return r[how](); });
   /* mp3는 앞에 짧은 빈칸이 붙는다. 그만큼 건너뛰고 튼다 */
   const skip = (buffer) => { const x = buffer.getChannelData(0); let top = 0; for (let n = 0; n < x.length; n += 7) top = Math.max(top, Math.abs(x[n])); let n = 0; while (n < x.length && Math.abs(x[n]) < top * 0.02) n += 1; return Math.max(0, n / buffer.sampleRate - 0.001); };
-  const unpack = (id, data) => new Promise((done) => {
-    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const keep = (buffer) => { tapes.set(id, { buffer, from: skip(buffer) }); done(); };
-    new Offline(1, 1, 44100).decodeAudioData(data, keep, (error) => { console.warn(id, error); done(); })?.catch?.(() => {});
+  /* 푸는 곳(desk)은 하나를 나눠 쓴다. 답 없이 멎으면 버리고 소리 길(ac)에서 풀고, 아직 누르기 전이라 길이 없으면 누를 때 다시 한다 */
+  let desk = null;
+  let broken = false;
+  const decode = (where, data) => new Promise((done, fail) => {
+    setTimeout(() => fail(new Error('소리를 푸는 일이 멎음')), 4000);
+    where.decodeAudioData(data.slice(0), done, (error) => fail(error ?? new Error('풀 수 없는 소리')))?.catch?.(() => {});
   });
+  const unpack = async (id, data) => {
+    if (tapes.has(id)) return;
+    let buffer = null;
+    if (!broken) {
+      desk ??= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+      buffer = await decode(desk, data).catch(() => { broken = true; });
+    }
+    buffer ??= ac && await decode(ac, data).catch((error) => console.warn(id, error.message));
+    if (buffer) tapes.set(id, { buffer, from: skip(buffer) });
+    else if (!ac) throw new Error('누르기 전에는 풀 수 없음');
+  };
   const load = () => {
     if (navigator.connection?.saveData) return;
     job ??= Promise.all([read('list.json', 'json'), read('takes.bin', 'arrayBuffer')]).then(async ([all, data]) => {
@@ -91,6 +104,7 @@
   const touch = () => {
     if (!Site.music?.on || (navigator.userActivation && !navigator.userActivation.isActive)) return;
     if (worn || ac?.state !== 'running') wake();
+    load();                                // 앞에서 받지 못했으면 다시. 받아 두었으면 아무 일도 하지 않는다
   };
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((name) => addEventListener(name, touch, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => {
@@ -171,11 +185,11 @@
   /* 소리를 냈거나 곧 낼 수 있으면 true. 브라우저가 아직 소리를 막고 있으면 false */
   const hit = (name, how = {}) => {
     if (!book.hits[name]) return false;
-    /* 첫 누르기에 소리 길이 막 열리는 중이면 열리자마자 낸다 */
+    /* 첫 누르기에 소리 길이 막 열리는 중이면 열리자마자 낸다. 무선 이어폰은 처음 열릴 때 1초쯤 걸려 그만큼 기다린다 */
     if (!ready()) {
       const asked = performance.now();
       if (!Site.music?.on || ac?.state !== 'suspended' || document.hidden) return false;
-      ac.resume().then(() => { if (ready() && performance.now() - asked < 300) hit(name, how); }).catch(() => {});
+      ac.resume().then(() => { if (ready() && performance.now() - asked < (ac.currentTime < 0.5 ? 1500 : 300)) hit(name, how); }).catch(() => {});
       return true;
     }
     ease(name.startsWith('done') ? 1.6 : 0.9);

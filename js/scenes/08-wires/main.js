@@ -223,8 +223,12 @@
 
   /* 플러그를 겨누지 않아도 된다. 불을 켜기 전에는 전선이든 그 둘레든 장면을 누르면 가장 가까운 전선이 꽂힌다. 화면을 쓸어 넘긴 것은 click이 아니라 여기 오지 않는다 */
   const open8 = () => here() && !calm && !wires.done && el.dataset.told !== 'yes';
+  /* 사파리는 플러그 바로 옆을 손가락으로 누르면 click만 플러그에 보낸다. 플러그에 직접 댄 것은 wires.js가 맡으니, 대지 않은 플러그에 온 click은 그 둘레를 누른 것으로 친다 */
+  let onPlug = false;
+  el.addEventListener('pointerdown', ({ target }) => { onPlug = Boolean(target.closest('.plug')); }, { capture: true, passive: true });
   el.addEventListener('click', (event) => {
-    if (!open8() || event.target.closest('a, button, input')) return;
+    const own = event.target.closest('a, button, input');
+    if (!open8() || (own && !(own.matches('.plug') && event.detail && !onPlug))) return;
     wires.demo?.touched();
     wires.press(wires.point(event));
   });

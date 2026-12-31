@@ -22,6 +22,7 @@
   let spot = null;                        // 길을 새로 열 때 이어서 틀 노래와 자리
   let worn = false;                       // 소리 길을 믿기 어려워 다음에 누를 때 새로 연다
   let tries = 0;                          // 멎은 노래를 스스로 다시 틀어 본 횟수
+  let missed = false;                     // 배경음악을 받지 못했다. 소리는 켜 둔 채 다음에 누를 때 다시 받는다
 
   /* 소리 길을 연다. 소리 없는 1초를 계속 돌려, 노래를 조금 뒤에 틀어도 길이 닫히지 않게 한다 */
   const open = () => {
@@ -60,12 +61,15 @@
     }
     return files.get(id);
   };
+  /* 푸는 일이 답 없이 멎기도 한다. 기다리다 넘으면 실패로 치고 다른 길로 푼다 */
+  const within = (job, ms) => Promise.race([job, new Promise((_, no) => { setTimeout(() => no(new Error('소리를 푸는 일이 멎음')), ms); })]);
   const unroll = async (id) => {
     const data = await pull(id);
     try {
-      return await new OfflineAudioContext(2, 1, RATE).decodeAudioData(data.slice(0));
-    } catch {
-      return context.decodeAudioData(data.slice(0));
+      return await within(new OfflineAudioContext(2, 1, RATE).decodeAudioData(data.slice(0)), 5000);
+    } catch (error) {
+      if (!context) throw error;          // 아직 누르기 전이면 누를 때 다시 푼다
+      return within(context.decodeAudioData(data.slice(0)), 10000);
     }
   };
   const tape = (id) => {
@@ -115,12 +119,18 @@
     fall.gain.linearRampToValueAtTime(0, end + 0.55);
     source.stop(end + 0.6);
   };
-  /* 틀었는데 시간이 흐르지 않으면 소리가 안 나는 것이다. 길을 새로 열어 두 번까지 다시 틀고, 그래도 안 되면 다음에 누를 때 튼다 */
-  const watch = (mine) => {
+  /* 틀었는데 시간이 흐르지 않으면 소리가 안 나는 것이다. 길을 새로 열어 두 번까지 다시 틀고, 그래도 안 되면 다음에 누를 때 튼다.
+     무선 이어폰처럼 스피커가 늦게 열리는 동안에는 새로 열지 않고 기다린다. 그때 새로 열면 처음부터 다시 기다리게 된다 */
+  const watch = (mine, left = 5, seen = false) => {
     setTimeout(() => {
       if (voice !== mine || document.hidden) return;
-      if (context.state === 'running' && context.currentTime > mine.at + 0.2) {
+      const running = context.state === 'running';
+      if (running && context.currentTime > mine.at + 0.2) {
         tries = 0;
+        return;
+      }
+      if (left && !(running && seen)) {
+        watch(mine, left - 1, running);
         return;
       }
       worn = true;
@@ -160,8 +170,13 @@
     }).catch((error) => {
       console.warn('소리를 틀지 못했어요:', error.message);
       if (now !== next) return;
-      store.set(next === BGM ? { on: false } : { song: '', deck: '' });
-      if (next !== BGM) Site.tell('sound', { on: store.state.on, song: '', failed: next });
+      if (next === BGM) {                 // 끄지 않는다. 끄면 만지는 소리까지 함께 사라진 채 돌아오지 않는다
+        missed = true;
+        now = '';
+        return;
+      }
+      store.set({ song: '', deck: '' });
+      Site.tell('sound', { on: store.state.on, song: '', failed: next });
     });
   };
   store.subscribe(render);
@@ -192,7 +207,13 @@
     } else if (worn && !store.state.taping) {
       tries = 0;
       renew();
-    } else if (context && context.state !== 'running') wake();
+    } else {
+      if (context && context.state !== 'running') wake();
+      if (missed && !own) {
+        missed = false;
+        render(store.state, store.state);
+      }
+    }
   };
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((name) => addEventListener(name, touch, { capture: true, passive: true }));
 
