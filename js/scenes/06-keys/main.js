@@ -137,7 +137,7 @@
   Site.stage.near(document.getElementById('scene-6'), async () => { try { await sky(Site.theme.dark); } catch (error) { console.warn(error); delete scene.dataset.told; return; } ready = true; wake(); help(); });   /* 그림을 받기 전에 스크롤을 멈춘 사람도 ㅇ이 눌리는 것을 본다 */
 
   /* 이야기 안에서: 화면에 있을 때만 움직이고, 아무도 누르지 않은 채 지나가면 ㅇ이 저절로 눌린다 */
-  const HELP = { at: .46, alone: Site.finger.ALONE, near: 4, enough: Math.round(Site.finger.ENOUGH * LETTERS.length), breath: 2 };   /* 머무는 길이의 어디에서, 또는 아무것도 누르지 않고 몇 초 머물면 ㅇ이 저절로 눌리나. near: 마우스를 키 위로 가져오면 적어도 이만큼은 더 기다린다(초). enough: 방문자가 글자를 이만큼 치고 breath(초) 동안 손을 멈추면 ㅇ은 빛이 눌러 준다 */
+  const HELP = { at: .46, alone: Site.finger.ALONE, near: 4, enough: 1, breath: .8 };   /* 머무는 길이의 어디에서, 또는 아무것도 누르지 않고 몇 초 머물면 ㅇ이 저절로 눌리나. near: 마우스를 키 위로 가져오면 적어도 이만큼은 더 기다린다(초). enough: 방문자가 글자를 이만큼 치고 breath(초) 동안 손을 멈추면 ㅇ은 빛이 눌러 준다 */
   let helped = false, way = null, held = 0, rest = 0, had = 0;   /* rest: 마지막으로 누른 뒤 지난 때(초). ㅁ이나 ㅅ만 누르고 멈춘 사람도 ㅇ이 눌리는 것을 본다 */
   const stalled = () => (calm.matches ? rest : Demo.idle) > HELP.alone || (items.length >= HELP.enough && rest > HELP.breath);
   Site.six.far = () => (ball() ? 1 : here && stalled() ? .5 : 0);   /* ㅇ이 나왔으면 1, 빛이 곧 눌러 줄 때면 .5. 나아가는 동안 js/core/lead.js가 문구를 다시 띄우지 않는다 */

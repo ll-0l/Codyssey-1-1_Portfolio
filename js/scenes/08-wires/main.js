@@ -1,4 +1,4 @@
-/* 8번 전선 정리. 네 가닥을 제자리에 꽂으면 → 빛이 전선을 타고 → 깜빡이며 켜지는 전구 → 켜지는 순간 나오는 문장(data-told), 환해지는 구름과 심볼 → 요정.
+/* 8번 전선 정리. 전선 하나를 누르면 스스로 날아가 꽂히고 나머지도 차례로 꽂힌다 → 빛이 전선을 타고 → 깜빡이며 켜지는 전구 → 켜지는 순간 나오는 문장(data-told), 환해지는 구름과 심볼 → 요정.
    만지지 않아도 스크롤하거나 잠시 머물면 전선이 저절로 가지런해지고 불이 켜진다. 상태는 #scene-8의 data-phase(dark, current, flicker, bloom, lit, fade)와 data-count에 적고, 모양은 css가 정한다 */
 (() => {
   'use strict';
@@ -14,7 +14,7 @@
   const tidy = () => (thumb.matches ? 0.17 : 0.45);        // 머무는 길이의 어디부터 저절로 정리하나. 휴대폰은 한 번 쓸면 바로 움직이게 2~4번과 같은 거리(화면의 3분의 1)로
   const HURRY = 0.45;                // 스크롤이 문장을 기다리며 멈춰 있거나 저절로 꽂힐 때는 이만큼으로 줄여 켠다
   const EMBER = [0, 0, 0.06, 0.18, 0.18];                 // 꽂힌 가닥 수에 따라 전선에 닿는 전구 빛
-  const ENOUGH = Math.round(Site.finger.ENOUGH * 4);       // 넷 가운데 이만큼 꽂혀 있으면 나머지는 저절로 꽂힌다. 하나는 처음부터 꽂혀 있으니 방문자가 하나를 꽂은 때다
+  const ENOUGH = 2;                 // 넷 가운데 이만큼 꽂혀 있으면 나머지는 저절로 꽂힌다. 하나는 처음부터 꽂혀 있으니 방문자가 하나를 누른 때다
   const BREATH = 380;                // 방문자가 꽂은 소리와 빛을 본 뒤 나머지가 움직이기까지(1000분의 1초)
   const BLINK = [[0, 0.18], [0.16, 0.42], [0.3, 0.2], [0.46, 0.22], [0.58, 0.55], [0.72, 0.34], [1, 0.62]];   // 켜지기 직전의 깜빡임. css의 eight-flicker와 같은 박자
   const blink = (t) => {
@@ -221,11 +221,20 @@
     });
   });
 
+  /* 플러그를 겨누지 않아도 된다. 불을 켜기 전에는 전선이든 그 둘레든 장면을 누르면 가장 가까운 전선이 꽂힌다. 화면을 쓸어 넘긴 것은 click이 아니라 여기 오지 않는다 */
+  const open8 = () => here() && !calm && !wires.done && el.dataset.told !== 'yes';
+  el.addEventListener('click', (event) => {
+    if (!open8() || event.target.closest('a, button, input')) return;
+    wires.demo?.touched();
+    wires.press(wires.point(event));
+  });
+
   /* 요정은 마우스가 다가오면 비킨다 */
   el.addEventListener('pointermove', (event) => {
     if (event.pointerType !== 'mouse') return;
+    if (ready && !wires.held) wires.look(open8() ? wires.point(event) : null);
     const area = air.getBoundingClientRect();
     fairies.pointer = { x: event.clientX - area.left, y: event.clientY - area.top };
   });
-  el.addEventListener('pointerleave', () => { fairies.pointer = null; });
+  el.addEventListener('pointerleave', () => { fairies.pointer = null; if (ready) wires.look(null); });
 })();

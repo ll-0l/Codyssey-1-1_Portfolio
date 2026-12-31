@@ -151,7 +151,6 @@
     dive: 3600,
     ready: () => { const [, , picture, ink] = both(); return Boolean(picture && ink && reel.ready()); },
     after: 2.6,              // 철사 반쪽이 채워지고 부품으로 펼쳐지는 때(초)
-    enough: 0.35,            // 이만큼만 문질러도 나머지는 저절로 완성된다
     trial: 0,
     path(x, far) {
       const { path } = SPOT[art()];

@@ -335,7 +335,7 @@
   let font = '';
   Object.defineProperty(Site, 'font', { get: () => font || (font = getComputedStyle(page).getPropertyValue('--font').trim()) || 'sans-serif' });
 
-  Site.stage = { add, near, far, size, top, go, keep, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get shown() { return shown; }, get tall() { return H; }, get sizing() { return performance.now() - sized < 900; } };
+  Site.stage = { add, near, far, size, top, go, keep, measure, setRing, redraw: ask, get going() { return Boolean(going); }, get home() { return home; }, get shown() { return shown; }, get tall() { return H; }, get sizing() { return performance.now() - sized < 900; } };
   measure();
   update(scrollY);
   /* 주소에 #장면이 있으면 그 자리에서 시작한다 */

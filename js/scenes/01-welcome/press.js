@@ -1,4 +1,4 @@
-/* 1번 보라 유리 ㅇ 누르기. 이름이 드러난 뒤 ㅇ을 누르고 있으면 그 안의 작은 세계가 점점 커지고, 끝까지 누르면 빨려 들어간다. 도중에 떼면 도로 작아진다.
+/* 1번 보라 유리 ㅇ 누르기. 이름이 드러난 뒤 ㅇ을 누르고 있으면 그 안의 작은 세계가 점점 커지고, 조금만 누르고 있으면(ENOUGH) 나머지는 저절로 빨려 들어간다. 그 전에 떼면 도로 작아진다.
    톡 누르고 떼면 다른 곳을 누른 것과 같이 2번으로 넘어간다(js/core/tap.js의 규칙)
    그림은 이음 12가 이미 그려 둔 것이라, 여기서는 누르는 동안 스크롤만 대신 넘긴다. 유리와 조각(main.js, glass.js, shards.js)은 건드리지 않는다 */
 (() => {
@@ -8,6 +8,7 @@
   if (!el || !pad) return;
   const LONG = 2300;                      // 끝까지 누르는 데 걸리는 시간(ms)
   const DEEP = 0.45;                      // 이음의 이만큼까지 손으로 들어간다. 여기를 지나면 저절로 빨려 들어간다
+  const ENOUGH = Site.finger.ENOUGH;      // 이만큼 누르고 있으면 나머지는 저절로 빨려 들어간다
   const BACK = 2.2;                       // 떼면 이만큼 빨리 되돌아간다
   const TAP = 600;                        // 이 안에 떼면 톡 누른 것(ms)
   const SLOP = 10;                        // 이만큼 움직이지 않았으면(px)
@@ -40,7 +41,7 @@
     if (!rider.going && (held || deep > 0)) {
       deep = held ? Math.min(1, deep + dt / LONG) : Math.max(0, deep - dt / LONG * BACK);
       scrollTo({ top: deep > 0 ? reach(deep) : home, behavior: 'instant' });
-      if (deep === 1) go();
+      if (deep >= (Site.welcome.read ? ENOUGH : 1)) go();      // 인사를 읽기 전에는 끝까지 눌러야 들어간다
     }
     rider.step();
     frame = rider.going || held || deep > 0 ? requestAnimationFrame(tick) : 0;

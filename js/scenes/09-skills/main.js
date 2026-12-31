@@ -1,8 +1,8 @@
-/* 되감기가 끝난 첫 화면 → 스크롤로 한 걸음씩, 또는 손가락이 미는 쪽으로 유리 ㅇ의 그림자가 자라 다섯 역량이 된다 */
+/* 되감기가 끝난 첫 화면 → 다섯 역량을 저절로 한 번 훑어 보이고(tour.js) → 스크롤로 한 걸음씩, 또는 손가락이 미는 쪽으로 유리 ㅇ의 그림자가 자라 다섯 역량이 된다 */
 (() => {
   'use strict';
   const Theme = { get dark() { return Site.theme.dark; } };   // 낮밤은 사이트의 토글을 따른다
-  const { SCENES, ease, fit, room, Shade, Light, Skills } = Site.nine;
+  const { SCENES, ease, fit, room, Shade, Light, Skills, Tour } = Site.nine;
 
   const $ = id => document.getElementById(`nine-${id}`), stage = $('stage'), bar = $('sun');
   let key, scene, b, top, W, H, last = performance.now(), down = null, said = -1, shown = false, seen = null;
@@ -41,8 +41,9 @@
     if (!active || covered) { looping = false; if (shown && !Light.right) swap(); return; }   // 화면에 없을 때는 쉰다
     const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = end = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
     if (gl) { if (!shown) Light.settle(); Light.draw(scene, e, n / 1000); if (Light.right && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
-    Skills.follow(e, scene, b); if (coming) meet(false); else if (e.grow > .5) meet(true);
-    if (Shade.at && Shade.at !== turn && !Shade.held && !coming && Shade.idle > .5 && Site.pause.steps(scene9)) { turn = Shade.at; dots(); Site.pause.sit(scene9, turn - 1); }   // 손가락이나 키보드로 고른 역량에 스크롤을 맞춘다
+    Skills.follow(e, scene, b); if (coming) meet(false); else if (e.grow > .5) meet(!touring());
+    if (Shade.held) tour.stop(); else if (touring() && turn === 1 && (tour.at || e.grow > .9)) tour.step(dt);
+    if (!tour.at && Shade.at && Shade.at !== turn && !Shade.held && !coming && Shade.idle > .5 && Site.pause.steps(scene9)) { turn = Shade.at; dots(); Site.pause.sit(scene9, turn - 1); }   // 손가락이나 키보드로 고른 역량에 스크롤을 맞춘다
     if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }
     const r = scene.shadow.r * 2.3 * b.k; Object.assign(bar.style, { left: `${b.x + e.x * b.k}px`, top: `${b.y + e.y * b.k}px`, width: `${r}px`, height: `${r}px` });
     requestAnimationFrame(tick);
@@ -70,18 +71,18 @@
   });
   stage.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || down || e.target.closest('button')) return; down = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { stage.setPointerCapture(e.pointerId); } catch (err) { /* 이미 뗀 손 */ } });
   for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { if (down && down.id === e.pointerId) { down = null; Shade.drop(); } });
-  stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && Shade.at) { Shade.tilt(0); Shade.go(turn || Shade.at); } });
+  stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && Shade.at) { Shade.tilt(0); if (!tour.at) Shade.go(turn || Shade.at); } });
   /* 그림자를 움직여 보다가 누르면 10번으로 넘어간다. 끌거나 쓸어 넘긴 것, 미끄러지던 화면을 세운 것은 누르기로 치지 않는다.
-     아직 역량이 하나도 맺히지 않았으면(met) 먼저 첫 역량을 보여 준다 */
+     아직 역량이 하나도 맺히지 않았으면(met) 먼저 첫 역량을 보여 준다. 저절로 훑는 동안 누르면 보고 있던 역량에서 멈추기만 한다 */
   const SLOP = 10, LONG = 600; let tap = null, met = false, slid = 0;
   const leave = () => { if (Site.pull) Site.pull.go(); else Site.stage.go(document.getElementById('scene-10')); };
   const meet = on => { if (on !== met) { met = on; stage.classList.toggle('met', on); } };   // 이때부터 마우스가 손 모양이 된다
   addEventListener('scroll', () => { slid = performance.now(); }, { passive: true });
-  stage.addEventListener('pointerdown', e => { const glide = e.pointerType !== 'mouse' && performance.now() - slid < 120; tap = e.isPrimary && !glide && !e.target.closest('button') ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null; });
+  stage.addEventListener('pointerdown', e => { const glide = e.pointerType !== 'mouse' && performance.now() - slid < 120; tap = e.isPrimary && !glide && !e.target.closest('button') ? { x: e.clientX, y: e.clientY, time: e.timeStamp, toured: touring() } : null; });
   stage.addEventListener('pointermove', e => { if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > SLOP) tap = null; });
-  stage.addEventListener('click', e => { const ok = tap && e.timeStamp - tap.time < LONG; tap = null; if (!ok || coming) return; if (met) leave(); else Shade.go(1); });
+  stage.addEventListener('click', e => { const ok = tap && e.timeStamp - tap.time < LONG, toured = tap?.toured; tap = null; if (!ok || coming) return; if (toured) tour.stop(true); else if (met) leave(); else Shade.go(1); });
   bar.addEventListener('keydown', e => { if (e.key === 'Enter') leave(); });
-  bar.addEventListener('input', () => Shade.go(Math.max(1, +bar.value)));
+  bar.addEventListener('input', () => { tour.stop(); Shade.go(Math.max(1, +bar.value)); });
   document.addEventListener('site:theme', () => {
     if (gl) fetchLight();
     swap();
@@ -100,18 +101,23 @@
   const scene9 = document.getElementById('skills'); let turn = 0;
   /* 다섯 가운데 몇 번째인지 보여 주는 점. 10번 돋보기 테의 점과 같은 뜻이다. 누르면 그 역량으로 간다 */
   const rail = Object.assign(document.createElement('div'), { className: 'nine-dots' }); rail.setAttribute('aria-hidden', 'true');
-  rail.append(...Array.from({ length: 5 }, (_, i) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.addEventListener('click', () => { Shade.go(i + 1); turn = i + 1; dots(); Site.pause.sit(scene9, i); }); return b; }));
+  rail.append(...Array.from({ length: 5 }, (_, i) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.addEventListener('click', () => { tour.stop(); Shade.go(i + 1); turn = i + 1; dots(); Site.pause.sit(scene9, i); }); return b; }));
   stage.append(rail);
-  const dots = () => { rail.hidden = !Site.pause.steps(scene9); [...rail.children].forEach((b, i) => b.classList.toggle('lit', i + 1 === turn)); };
+  const dots = () => { rail.hidden = !Site.pause.steps(scene9); [...rail.children].forEach((b, i) => b.classList.toggle('lit', i + 1 === (tour.at || turn))); };
+  /* 저절로 훑기. 보이는 것만 바뀌고 스크롤은 첫 걸음에 있다. 멈추면 스크롤을 보고 있던 역량에 맞춘다 */
+  const tour = Tour({ show: n => { Shade.go(n); dots(); }, rest: n => { turn = n; dots(); Site.pause.sit(scene9, n - 1); } });
+  const touring = () => tour.armed && turn <= 1 && !Site.stage.going && Boolean(Site.pause.steps(scene9)) && (shown || !gl);
   Site.stage.add(scene9, now => {
-    active = now.active; coming = now.in < 1;
+    active = now.active; coming = now.in < 1; if (coming || Site.stage.going) tour.arm();   // 위에서 들어오거나 메뉴로 온 때마다
     document.documentElement.classList.toggle('skills-on', active && now.hold >= .05 && now.out < .4);   // 역량 글이 나와 있는 동안
     wake();
-    /* 걸음마다 멈춘다(js/core/pause.js). 넘어가기 시작하면 바로 다음 역량으로 바뀐다 */
+    /* 걸음마다 멈춘다(js/core/pause.js). 넘어가기 시작하면 바로 다음 역량으로 바뀐다. 스크롤이 걸음 자리에 딱 서 있으면 화면이 늦게 따라오는 중이어도 그 걸음이다 */
     const ys = Site.pause.steps(scene9); if (rail.hidden === Boolean(ys)) dots();
     if (ys) {
-      const goal = Site.pause.goal, y = goal !== null && goal > ys[0] - 2 && goal < ys.at(-1) + 2 ? goal : Site.stage.shown, i = ys.reduce((best, v, n) => (Math.abs(v - y) < Math.abs(ys[best] - y) ? n : best), 0), next = now.hold < .02 ? 0 : i + 1;
+      const goal = Site.pause.goal, y = goal !== null && goal > ys[0] - 2 && goal < ys.at(-1) + 2 ? goal : ys.find(v => Math.abs(v - scrollY) < 2) ?? Site.stage.shown, i = ys.reduce((best, v, n) => (Math.abs(v - y) < Math.abs(ys[best] - y) ? n : best), 0), next = now.hold < .02 ? 0 : i + 1;
       if (next === turn) return;
+      if (next === 1 && Site.stage.home === scene9) tour.arm();   // 느린 기기에서는 메뉴로 온 스크롤이 이 장면을 그리기도 전에 끝나 있다
+      if (next > 1 && !Site.stage.going) tour.stop();
       turn = next; dots(); if (Shade.held || Site.pull?.going) return; if (turn) Shade.go(turn); else Shade.home();
       return;
     }

@@ -10,8 +10,8 @@
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
   const smooth = (t) => t * t * (3 - 2 * t);
   const SCROLL = { from: 0.12, to: 0.5 };   // 머무는 길이(hold)의 어디에서 어디까지 스크롤이 손잡이를 내리나
-  const { ENOUGH } = Site.finger;           // 이만큼 끌어 내리면 놓지 않아도 나머지는 저절로 내려간다
-  const SURE = 0.12;                        // 시범이 내려 둔 고리를 쥐기만 한 것은 아니게, 적어도 이만큼은 끌어야 한다
+  const ENOUGH = 0.1;                       // 살짝 당겨 이만큼만 내려와도 나머지는 놓지 않아도 저절로 내려간다
+  const SURE = 0.08;                        // 시범이 내려 둔 고리를 쥐기만 한 것은 아니게, 적어도 이만큼은 끌어야 한다
 
   const motion = Site.strap.motion();
   const hand = Site.strap.hand();
@@ -146,10 +146,9 @@
   const drop = () => {
     if (!drag) return;
     const { done } = drag;
-    const moved = drag.want !== drag.start;       // 시범이 내려 둔 것을 누르기만 했으면 도로 올라간다
     drag = null;
     scene.classList.remove('held');
-    pulled = done || hand.caught || (moved && motion.pull.value > ENOUGH);
+    pulled = done || hand.caught;                 // 누르기만 했거나 살짝 건드린 것이면 도로 올라간다
     rest();
     aim();
     wake();

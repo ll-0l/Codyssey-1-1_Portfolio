@@ -1,10 +1,11 @@
-/* 전선 놀이: 잡고, 끌고, 같은 색 자리에 꽂는다. 네 가닥이 모두 꽂히면 알린다 */
+/* 전선 놀이: 전선이나 플러그를 누르거나 조금만 당기면 같은 색 자리로 날아가 꽂힌다. 자리에 맞춰 끌 필요는 없다. 네 가닥이 모두 꽂히면 알린다 */
 (() => {
   'use strict';
   const { Rope } = Site.eight;
   const NAMES = {o: '주황', y: '노랑', p: '분홍', v: '보라'};
   const ease = (t) => 1 - (1 - t) ** 3, mixTo = (a, b, k) => a + (b - a) * k, part = (k, f) => 1 - (1 - k) ** f;   // part: 60분의 1초에 k만큼 가던 것을 지난 시간 f에 맞춘 값
   const FIRST = 'first', ALL = 'all', HANG = .1;   // HANG: 꽂힌 전선이 처지는 힘. 8에서 9로 넘어가는 그림의 전선과 맞춘 값
+  const TUG = .1, FLY = 620, LIFT = .14;   // TUG: 이만큼만 당기면(unit의 배수) 손을 떠나 스스로 꽂힌다, FLY: 날아가는 시간(ms), LIFT: 날아가는 길이 들리는 높이
   const calm = Site.isCalm();
   const lit = () => document.getElementById('scene-8').dataset.told === 'yes';
 
@@ -88,18 +89,29 @@
       if (!h.moved && e.pointerType !== 'mouse' && lit() && Math.abs(p.y - h.sy) > Math.abs(p.x - h.sx)) return;   // 불이 켜진 뒤 손가락을 위아래로 쓸면 스크롤이다(css의 touch-action)
       if (!h.moved) { h.moved = true; if (w.in) this.pull(w); }
       const [x, y, wd, ht] = this.place.play; w.tx = Math.max(x, Math.min(x + wd, p.x + h.dx)); w.ty = Math.max(y, Math.min(y + ht, p.y + h.dy));
+      if (!h.wasIn && far > this.place.unit * TUG) { this.held = null; this.buttons[color].classList.remove('held'); this.plugIn(w, FLY); return; }
       const near = Math.hypot(p.x + h.dx - w.hole.x, p.y + h.dy - w.hole.y); h.near = near; if (near > this.place.unit * .34) h.free = true;
-      if (near < this.place.unit * .17 && (h.free || !h.wasIn)) { this.held = null; this.buttons[color].classList.remove('held'); this.plugIn(w, 170); }
+      if (near < this.place.unit * .17 && h.free) { this.held = null; this.buttons[color].classList.remove('held'); this.plugIn(w, 170); }
     }
 
     drop(e, color) {
       const h = this.held; if (!h || h.w.color !== color) return; this.held = null; this.buttons[color].classList.remove('held');
-      if (!h.moved) { if (!lit()) this.toggle(h.w); return; }   // 불이 켜진 뒤에는 끌어야 뽑힌다. 누르면 다음 장면으로 간다(js/core/tap.js)
+      if (!h.moved || !h.wasIn) { if (!lit()) this.press(this.point(e), h.w); return; }   // 불이 켜진 뒤에는 끌어야 뽑힌다. 누르면 다음 장면으로 간다(js/core/tap.js)
       const w = h.w; if (h.near < this.place.unit * .30) { this.plugIn(w, 220); return; }
       w.home = this.aside(w.color, {x: w.tx, y: w.ty}); w.moved = true;
     }
 
-    toggle(w) { if (w.in) { this.pull(w); w.home = pt(this.place.start[w.color]); w.moved = false; w.rest = this.place.start[w.color][6]; } else this.plugIn(w, calm ? 0 : 620); }
+    // 전선 하나를 누른 것. 이미 꽂힌 전선이나 빈 곳을 눌렀으면 거기서 가장 가까운, 아직 꽂지 않은 전선이 대신 날아간다
+    press(p, w = null) { const one = w && !w.in ? w : this.near(p); if (one) { one.rest = undefined; this.plugIn(one, calm ? 0 : FLY); } }
+    near(p, far = Infinity) {
+      let best = null;
+      for (const w of this.list) if (!w.in && !w.fly) for (const q of [w, this.tail(w), ...w.rope.p]) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < far) { far = d; best = w; } }
+      return best;
+    }
+    // 마우스가 다가온 전선은 살짝 들리고, 꽂힐 자리가 빛난다
+    look(p) { const one = p && this.near(p, this.place.unit * .3); for (const w of this.list) if (!w.in) w.over = w === one; return one; }
+
+    toggle(w) { if (w.in) { this.pull(w); w.home = pt(this.place.start[w.color]); w.moved = false; w.rest = this.place.start[w.color][6]; } else this.plugIn(w, calm ? 0 : FLY); }
 
     /* ---- 꽂고 빼기 ---- */
     plugIn(w, ms) {
@@ -145,7 +157,7 @@
       const held = this.held?.w === w && this.held.moved, led = this.led?.w === w && this.led, {unit} = this.place;
       if (w.fly) {
         const f = w.fly, t = Math.min(1, (now - f.t0) / f.ms), a = Math.min(1, t / .78), k = a < .5 ? 2 * a * a : 1 - (2 - 2 * a) ** 2 / 2;
-        w.x = mixTo(f.a.x, f.before.x, k); w.y = mixTo(f.a.y, f.before.y, k); w.angle = mixTo(f.a.angle, 0, k);
+        w.x = mixTo(f.a.x, f.before.x, k); w.y = mixTo(f.a.y, f.before.y, k) - Math.sin(Math.PI * k) * unit * LIFT * (f.ms > 400); w.angle = mixTo(f.a.angle, 0, k);
         if (t > .78) { const q = ((t - .78) / .22) ** 1.6; w.x = mixTo(f.before.x, w.hole.x, q); w.y = mixTo(f.before.y, w.hole.y, q); w.seat = q; }
         if (t >= 1) this.seated(w);
       } else if (!w.in) {
@@ -160,7 +172,7 @@
       w.rope.length += ((neat ? this.neat(w, w.rope.from) : this.free(w)) - w.rope.length) * part(neat ? .10 : .06, f); w.rope.curl += ((neat ? 0 : held || led ? w.curlFree * .55 : w.curlFree) - w.rope.curl) * part(.07, f);
       if (w.knock) { w.knock *= .86 ** f; if (w.knock < .02) w.knock = 0; }
       if (w.in) this.hang(w, f); else w.rope.step(this.tail(w), this.tailDir(w), .06, f);
-      const g = w.in ? 1 : held || w.over ? .75 : w.pulse ? w.pulse * .7 : 0; w.glow += (g - w.glow) * part(.14, f); w.flash = (w.flash || 0) * .94 ** f;
+      const g = w.in ? 1 : held || w.over || w.fly ? .75 : w.pulse ? w.pulse * .7 : 0; w.glow += (g - w.glow) * part(.14, f); w.flash = (w.flash || 0) * .94 ** f;
       w.grab += ((held || w.over ? 1 : 0) - w.grab) * part(.2, f);
     }
 
