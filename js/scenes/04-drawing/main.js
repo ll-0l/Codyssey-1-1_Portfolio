@@ -149,9 +149,10 @@
     strokes: 2,              // 두 번 슥슥 그으면 나머지는 저절로 그려진다
     more: Infinity,          // 문지르기만으로는 넘어가지 않는다. 컵을 누르거나 스크롤한다
     fast: 0.36,
+    rush: 1.25,              // 나머지 선은 1초 안에 좌르륵 그려진다
     dive: 3600,
     ready: () => { const [, , picture, ink] = both(); return Boolean(picture && ink && reel.ready()); },
-    after: 2.6,              // 철사 반쪽이 채워지고 부품으로 펼쳐지는 때(초)
+    after: 1.5,              // 철사 반쪽이 채워지고 부품으로 펼쳐지는 때(초)
     trial: 0,
     path(x, far) {
       const { path } = SPOT[art()];

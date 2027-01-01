@@ -33,6 +33,7 @@
 
     release(place) {
       this.resize(); this.place = place; this.alive = true; this.t0 = performance.now(); this.dust = [];
+      if (!this.on) this.rested = this.t0;       // 떠나 있는 동안 다시 불러냈다(멀어져 비웠다가 돌아올 때). 쉰 때를 지금부터 세지 않으면 떠나 있던 만큼 늦게 나온다
       this.list = place.fairies.map(([x, y, size, rx, ry, speed], i) => ({x, y, size, rx, ry, speed, i, ph: i * 1.9, delay: i * 260, px: 0, py: 0, sx: 0, sy: 0, face: 1, tilt: 0}));
       this.ask();
     }
