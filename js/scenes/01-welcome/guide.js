@@ -53,7 +53,7 @@
     frame = requestAnimationFrame(step);
   };
   const settle = () => {
-    const busy = page.classList.contains('opening') || Boolean(Site.boot?.now);   // 로딩과 여는 장면이 끝난 뒤에 나온다
+    const busy = page.classList.contains('opening') || page.classList.contains('sound-asking') || Boolean(Site.boot?.now);   // 로딩과 여는 장면, 소리를 묻는 일(js/features/sound-ask.js)이 끝난 뒤에 나온다
     const next = !busy && scene.classList.contains('ready') && !scene.classList.contains('met') && gone <= 0.03;
     if (next !== on) {
       if (next) at = left = null;                  // 새로 나올 때는 처음 자리에서

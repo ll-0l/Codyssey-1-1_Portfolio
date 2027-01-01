@@ -243,6 +243,7 @@
   const touch = ({ target, key, metaKey, ctrlKey }) => {
     if (key && (metaKey || ctrlKey || ['Meta', 'Control', 'Alt', 'Shift', 'Escape'].includes(key))) return;   // 새로고침이나 화면 사진 단축키는 누른 것으로 치지 않는다
     if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    if (key && waiting && document.documentElement.classList.contains('sound-asking')) return;   // 묻고 있는 동안 Tab으로 YES, NO를 고르러 가는 것은 대답이 아니다
     if (target.closest?.('[data-sound-key]')) return;   // 플레이어의 단추와 노래 단추는 스스로 소리를 켜고 끈다
     const own = target.closest?.('[data-sound-toggle]');
     if (waiting) {
@@ -281,6 +282,14 @@
   Site.music = {
     get song() { return now === BGM ? '' : now; },
     get on() { return store.state.on; },
+    /* 아직 첫 누름을 기다리는지, 그리고 "소리를 켤까요?"(js/features/sound-ask.js)에 누른 대답 */
+    get waiting() { return waiting; },
+    answer(yes) {
+      if (yes && !wake()) return;
+      waiting = false;
+      Site.keep.write(KEY, yes ? 'on' : 'off');
+      store.set({ on: yes, hush: !yes, held: false });
+    },
     /* 카세트 노래가 정말 스피커로 나가고 있는지 */
     get sounding() { return Boolean(now && now !== BGM && context?.state === 'running' && !(worn && tries >= 2)); },
     toggle,

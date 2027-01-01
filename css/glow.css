@@ -1,0 +1,69 @@
+/* 만지는 장면(2~8번)을 완성해 문장이 처음 떴을 때, 글자가 그 장면의 빛으로 한 번만 천천히 환해졌다 가라앉는다(js/core/glow.js).
+   문장과 똑같이 앉은 빛 겹을 그 위에 놓는다: 환해진 글자의 속(--core), 글자에 바로 닿은 빛(--near), 둘레로 번지는 빛(--wide), 멀리 퍼지는 빛(--far).
+   문장 밑에 놓으면 글자 아래쪽에 깔린 그늘(letters-sky.css)이 빛을 가려 위쪽만 빛난다. 겹은 한 번 칠해 두고 짙기만 바꾸어 글자를 다시 칠하지 않는다 */
+.glow {
+  --core: #fff;                          /* 파란 낮 하늘에서는 노란빛이 탁해지니 햇빛 받은 구름처럼 희게 */
+  --near: rgba(255, 255, 255, .7);
+  --wide: rgba(252, 253, 255, .5);
+  --far: rgba(248, 252, 255, .7);
+  --peak: .85;                           /* 가장 밝을 때의 짙기 */
+  z-index: 1;
+}
+.glow-in {
+  color: var(--core);
+  opacity: 0;
+  text-shadow: 0 0 .1em var(--near), 0 0 .3em var(--wide), 0 0 .65em var(--wide), 0 0 1.1em var(--far), 0 0 1.9em var(--far);
+  will-change: opacity;
+  animation: glow 5.4s .45s linear both;
+}
+.glow-in > span {
+  display: block;
+  width: fit-content;
+}
+.glow-in > * + * {
+  margin-top: var(--gap-line);
+}
+/* 작은 줄은 글자가 작아 같은 빛도 더 진하게 뭉치니 조금 옅게 */
+.glow-in > .sub {
+  opacity: .75;
+}
+/* 6번의 낮은 하늘이 옅어 글자가 묻히지 않게 둘레를 조금 덜 밝힌다 */
+#scene-6 .glow { --near: rgba(255, 255, 255, .6); --wide: rgba(252, 253, 255, .3); --far: rgba(248, 252, 255, .5); }
+/* 밤: 그 장면의 빛 색 */
+[data-theme="dark"] .glow {
+  --core: #fff8e6;
+  --near: rgba(255, 232, 184, .95);
+  --wide: rgba(255, 200, 122, .8);
+  --far: rgba(255, 172, 92, .7);
+}
+[data-theme="dark"] #scene-3 .glow { --near: rgba(255, 226, 168, .95); --wide: rgba(255, 186, 100, .8); --far: rgba(255, 150, 74, .7); }
+[data-theme="dark"] #scene-4 .glow { --near: rgba(255, 228, 204, .95); --wide: rgba(255, 184, 156, .8); --far: rgba(255, 146, 132, .7); }
+[data-theme="dark"] #scene-5 .glow { --near: rgba(255, 224, 226, .95); --wide: rgba(244, 196, 206, .75); --far: rgba(208, 160, 220, .6); }
+[data-theme="dark"] #scene-6 .glow { --near: rgba(255, 224, 220, .95); --wide: rgba(255, 190, 178, .75); --far: rgba(236, 152, 186, .6); }
+[data-theme="dark"] #scene-7 .glow { --near: rgba(255, 228, 196, .95); --wide: rgba(255, 182, 130, .8); --far: rgba(255, 146, 104, .7); }
+[data-theme="dark"] #scene-8 .glow { --near: rgba(255, 228, 164, .95); --wide: rgba(255, 180, 84, .8); --far: rgba(255, 146, 52, .7); }
+/* 5번의 낮은 구름 위의 남색 글씨다. 글자를 희게 덮지 않고, 뒤에서 흰빛이 새어 나온다 */
+:root:not([data-theme="dark"]) #scene-5 .glow {
+  --core: transparent;
+  --near: #fffdf6;
+  --wide: #fffaf0;
+  --far: #fff4e0;
+  --peak: 1;
+  z-index: auto;
+}
+
+@keyframes glow {
+  0% { opacity: 0; animation-timing-function: cubic-bezier(.45, 0, .4, 1); }
+  40% { opacity: var(--peak); animation-timing-function: cubic-bezier(.5, 0, .5, 1); }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .glow {
+    display: none;
+  }
+}
