@@ -1235,6 +1235,10 @@ body:has(#contact.hand[data-step="make"]:not(.made)) > .magic.over {
     justify-self: center;
     max-width: none;
   }
+  /* 사파리는 이 칸의 너비를 모자라게 잡는다. 줄이 줄어들면 글씨체 단추 위에 색이 겹친다 */
+  #end-opts .end-row {
+    flex: none;
+  }
   :root:has(#contact[data-step] #end-mail:not([hidden], .fold)) {
     --up-shift: 0px;
     --up-foot: 0px;
