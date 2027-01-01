@@ -36,7 +36,7 @@ React, Vue, jQuery, Bootstrap, Tailwind, Three.js 같은 외부 라이브러리�
 | 소리를 켤지 묻기 | 첫 화면이 섬, YES나 NO를 누름, 스크롤하거나 Esc를 누름 | 물었는지, 대답(localStorage에 저장) | 위쪽 소리 단추가 앞으로 나와 "소리를 켤까요?"를 묻고, YES면 배경음악과 함께, NO면 조용히 제자리로 돌아감. 대답하지 않고 내려가도 됨 |
 | 소리 | 화면을 처음 누름, 소리 단추를 누름, 카세트 노래를 고름, 플레이어의 재생과 정지를 누름 | 켜짐과 꺼짐(localStorage에 저장), 고른 노래 | 음악이 서서히 나오거나 멎고 단추 모양이 바뀜 |
 | 만지는 장면의 완성 | 2~8번을 만져 완성함, 첫 화면으로 돌아옴 | 완성됐는지(`data-made`) | 문장이 뜨며 그 장면의 빛으로 한 번 은은하게 환해짐. 다른 장면에 다녀와도 완성된 그림과 문장 그대로, 첫 화면에 다시 서면 모두 만지기 전으로 |
-| 만지는 소리 | 유리, 흙, 컵, 키보드 같은 장면의 물건을 만짐, 역량의 그림자가 다음으로 넘어감 | 손의 빠르기, 장면이 완성됐는지, 지금 역량 | 빠르게 만질수록 크게 나고, 완성되면 완성되는 소리가 한 번, 역량이 바뀔 때마다 유리잔 소리가 한 번 남 |
+| 만지는 소리 | 유리, 흙, 컵, 키보드 같은 장면의 물건을 만짐, 역량의 그림자가 다음으로 넘어감 | 손과 그림이 움직이는 빠르기, 그림이 펼쳐진 만큼, 장면이 완성됐는지, 지금 역량 | 빠르게 움직일수록 크게 나고, 그림이 멈추면 함께 잦아듦. 완성되면 완성되는 소리가 한 번, 역량이 바뀔 때마다 유리잔 소리가 한 번 남 |
 | 움직임 | "움직임 켜기"를 누름(기기에서 애니메이션 줄이기를 켠 경우에만 첫 화면에 보임) | 켜짐과 꺼짐(localStorage에 저장) | 장면마다 멈춘 그림 한 장이던 사이트가 움직이는 사이트로 다시 열림 |
 
 모든 기능이 **이벤트 → 상태 → 렌더링** 순서로 움직입니다. 공통으로 쓰는 상태 저장소는 `js/features/core.js`의 `Site.createStore`입니다.
@@ -84,14 +84,15 @@ GitHub API는 로그인 없이 부르며 IP 주소 하나에 한 시간 60번까
 
 ### 만지는 소리
 
-장면의 물건을 만질 때와 역량이 바뀔 때 나는 소리는 자유롭게 쓸 수 있는 녹음을 골라 다듬은 것입니다. 전선을 꽂고 전구가 켜지는 소리와 첫 화면의 유리가 걷히는 "팟" 소리는 녹음 없이 코드로 만들었습니다.
+장면의 물건을 만질 때와 역량이 바뀔 때 나는 소리는 자유롭게 쓸 수 있는 녹음을 골라 다듬은 것입니다. 전선을 꽂고 전구가 켜지는 소리는 녹음 없이 코드로 만들었습니다. 소리의 크기는 배경음악과 함께 재서, 가장 큰 순간이 배경음악보다 8dB쯤만 크게 맞췄습니다.
 
 | 소리 | 출처 | 사용 조건 |
 |---|---|---|
 | 키보드 | [Mechvibes](https://github.com/hainguyents13/mechvibes)의 Topre Purple Hybrid PBT, Hải Nguyễn | MIT |
 | 하프 | [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)의 harp. 길이를 자르고, 높이를 온음 안에서 맞추고, 끝이 자연스럽게 사라지게 다듬어 다시 저장함 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | 아이 웃음 | morgantj, [Four Years Old child laughing](https://commons.wikimedia.org/wiki/File:Four_Years_Old_child_laughing.ogg)(Wikimedia Commons, 원래 Freesound). 1.5초를 잘라 낮은 잡음을 걷고 앞뒤를 부드럽게 함 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| 나머지 녹음 | 저작권을 내려놓은 녹음 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 유리, 흙, 지하철, 스위치, 딸깍 소리의 일부 | [BigSoundBank](https://bigsoundbank.com/)와 [Freesound](https://freesound.org/)의 CC0 녹음을 earshot(Leon Lin)이 다시 옮긴 파일에서 잘라 섞음. 녹음마다의 이름은 아래 파일에 있음 | CC0 1.0, 옮긴 파일은 MIT |
+| 나머지 녹음 | [Kenney](https://kenney.nl/)를 비롯해 저작권을 내려놓은 녹음 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 사용 조건의 원문은 `audio/touch/LICENSES.txt`에 있습니다. 배경음악과 녹음은 페이지가 다 열린 뒤에 미리 받아 두고, 소리를 꺼 둔 방문자는 켤 때까지 받지 않습니다.
 

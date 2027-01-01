@@ -96,9 +96,10 @@
     items = items.filter(i => !i.out);
     if (b && b.y > 152 && !solved) solve();
     const falling = pile().some(p => p.fall); if (open && !falling && now - open > 320) open = 0;   /* 다 떨어지면 구멍이 닫힌다 */
+    Click.ball(b, dt);
     hole = Math.max(0, Math.min(1, hole + (open ? 1 : -1) * dt / (open ? .20 : .26)));
     const goal = solved && b && b.goal && !(falling && now - open < 800) ? 1.2 : 0;   /* 쌓인 것이 다 떨어진 다음에 화면이 살아난다 */
-    live += Math.sign(goal - live) * Math.min(Math.abs(goal - live), dt / (calm.matches ? .01 : .75)); t += dt * (calm.matches ? 0 : Math.min(1, live));
+    live += Math.sign(goal - live) * Math.min(Math.abs(goal - live), dt / (calm.matches ? .01 : .75)); t += dt * (calm.matches ? 0 : Math.min(1, live)); Click.screen(live / 1.2);
     tx += (px - tx) * Math.min(1, dt * 6); ty += (py - ty) * Math.min(1, dt * 6);
     if (Math.abs(tx - ox) + Math.abs(ty - oy) > .0008) { ox = tx; oy = ty;   /* 커서가 멈추면 그림도 다시 움직이지 않는다 */
     plate.style.transform = calm.matches ? '' : `translate3d(${-tx * sway}px,${-ty * sway * .6}px,0) scale(${View.SWELL})`;

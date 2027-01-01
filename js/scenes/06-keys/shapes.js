@@ -46,6 +46,7 @@
         const [x1, y1, x2, y2] = edge(pose(i, live)), dx = x2 - x1, dy = y2 - y1, u = Math.max(0, Math.min(1, ((this.x - x1) * dx + (this.y - y1) * dy) / (dx * dx + dy * dy)));
         const nx = this.x - (x1 + dx * u), ny = this.y - (y1 + dy * u), d = Math.hypot(nx, ny);
         if (d >= R || !d) return;
+        this.held = true;                   // 카드에 닿아 구르는 중. 소리(click.js)가 본다
         const ux = nx / d, uy = ny / d, vn = this.vx * ux + this.vy * uy;
         this.x += ux * (R - d); this.y += uy * (R - d);
         if (vn < 0) { const hard = vn < -40, e = hard ? 1.32 : 1; this.vx -= e * vn * ux; this.vy -= e * vn * uy; if (hard) { card.hit = Math.min(1, -vn / 220); this.knock = -vn; } }

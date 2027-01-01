@@ -29,6 +29,24 @@
     top: max(68px, calc(28vh - 32px - 16.9vw));
   }
 }
+/* 키가 낮은 가로 창과 눕힌 휴대폰: 컴퓨터가 화면 높이의 35%에서 시작하므로, 문장을 창의 키에 맞춰 줄이고 머리글 쪽으로 올려 겹치지 않게 한다 */
+@media (min-aspect-ratio: 4/3) and (max-height: 660px) {
+  #scene-6 .line {
+    --main: min(4vw, 6.4vh);
+    --sub: max(13.5px, min(1.95vw, 3.1vh));
+    --gap-line: 4px;
+    top: max(calc(var(--head) + 1.6vh), 17vh);
+  }
+}
+/* 정사각형에 가까운 창: 세로 그림을 쓰고 컴퓨터가 화면 높이의 28%에서 시작한다. 여기서도 문장을 그 위에 맞춘다 */
+@media (min-aspect-ratio: 21/20) and (max-aspect-ratio: 133/100) {
+  #scene-6 .line {
+    --main: min(5vw, 5.4vh);
+    --sub: max(13.5px, min(2.7vw, 3vh));
+    --gap-line: 5px;
+    top: max(calc(var(--head) + 1.6vh), 12.5vh);
+  }
+}
 /* 화면에 없을 때는 깜박이던 커서도 쉰다 */
 #six-stage[inert] #six-slot::after {
   animation: none;

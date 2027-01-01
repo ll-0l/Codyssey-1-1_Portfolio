@@ -97,11 +97,6 @@ Site.ending.MAKE = (() => {
   /* 노래: 고르면 그 자리에서 들려주고 릴이 돈다. 나오고 있는 노래를 누르면 멈춘다 */
   const listen = (id) => {
     const again = Site.music.song === id && Site.music.sounding;
-    /* 문구를 손대지 않았으면 라벨도 고른 노래의 이름을 따라간다 */
-    if (st.text === `${SONGS[st.song].name} 믹스`) {
-      write(`${SONGS[id].name} 믹스`);
-      paint();
-    }
     st.song = id;
     SOUND.click();
     if (again) Site.music.hold();         // 멈추면 배경음악 없이 조용하다

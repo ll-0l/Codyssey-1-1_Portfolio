@@ -107,6 +107,7 @@
   let asked = false;
   const look = () => {
     if (asked || Site.boot?.now || page.classList.contains('opening') || !hero.classList.contains('ready')) return;
+    if (scrollY >= innerHeight * 0.05) return;       // 다른 장면의 주소로 들어왔다. 첫 화면 맨 위에 서면 그때 묻는다(아래의 site:top)
     asked = true;
     watch.disconnect();
     if (!wanted()) { page.classList.remove('sound-asking'); return; }
@@ -120,5 +121,6 @@
   watch.observe(page, { attributes: true, attributeFilter: ['class'] });
   watch.observe(hero, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('site:lift', () => setTimeout(look));
+  document.addEventListener('site:top', look);
   look();
 })();

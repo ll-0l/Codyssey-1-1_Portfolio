@@ -16,7 +16,8 @@
     trial: 0.32,
     path: (x) => { const a = (0.5 - 4 * x) * Math.PI; return [0.5 + 0.26 * Math.cos(a), 0.46 + 0.10 * Math.sin(a)]; },   // 그릇의 앞을 물레가 도는 쪽으로 돈다
     ready: () => Site.film.grows(el),
-    paint(far) {
+    paint(far, dt, speed, { demo }) {
+      if (!demo) Site.feel?.flow('clay', Math.max(0, speed), 0.1, { far });      // 소리는 손이 아니라 그릇을 따라간다. 그릇이 자라는 빠르기만큼 나고, 멈추면 함께 멎는다
       if (far === shown) return;
       shown = far;
       Site.stage.redraw();

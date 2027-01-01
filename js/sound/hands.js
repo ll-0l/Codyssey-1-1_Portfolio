@@ -1,7 +1,7 @@
 /* 만지는 손과 소리를 잇는 곳. 장면의 코드는 건드리지 않고, 장면이 스스로 적어 두는 상태(data-told, 클래스, 숫자)와 손의 움직임만 본다.
    손이 움직임 → 빠르기 → Site.feel.flow. 장면이 완성됨 → 만지는 소리를 거두고(still) → 완성되는 소리 한 번(hit).
    빛이 보여 주는 시범과 저절로 자라는 동안에는 만지는 소리가 나지 않는다. 손이 만진 것이 아니기 때문이다.
-   3번(stir, things)과 4번(pencil, fill, parts)은 그 장면이 그리면서 직접 부르고, 여기서는 끝났을 때 거두기만 한다. 6번의 키 소리는 js/scenes/06-keys/click.js이고, 6번만 완성된 뒤에도 난다 */
+   2번(clay), 3번(stir, things), 4번(pencil, parts), 5번(strap, sway), 6번(roll, screen)은 그 장면이 그리면서 직접 부르고, 여기서는 끝났을 때 거두기만 한다. 6번만 완성된 뒤에도 난다 */
 (() => {
   'use strict';
   const { feel } = Site;
@@ -95,44 +95,30 @@
     return shape.only.some(([left, top, right, bottom]) => u > left && u < right && v > top && v < bottom);
   });
 
-  /* ---------- 2번: 흙을 문지를 때 ---------- */
+  /* ---------- 2번: 흙에 손을 댈 때. 그릇이 자라는 소리는 장면이 부른다 ---------- */
   const pot = follow(document.getElementById('scene-2'), { sound: 'clay', done: 'done.clay' });
   const clay = document.getElementById('two-clay');
-  rub(clay, pot, 'clay');
   clay.addEventListener('pointerdown', ({ clientX }) => { if (free(pot)) feel.hit('pat', { pan: side(clientX) * 0.5 }); });
 
   /* ---------- 3번, 4번: 소리는 장면이 부르고, 끝나면 거둔다 ---------- */
   follow(document.getElementById('scene-3'), { sound: 'stir' });
   follow(document.getElementById('scene-4'), { sound: 'pencil' });
   /* 다 만들기 전에 스크롤로 떠나면 그림이 서둘러 마저 펼쳐진다. 지나가는 길이니 그 소리는 내지 않는다 */
-  [['scene-3', ['things']], ['scene-4', ['fill', 'parts']]].forEach(([id, names]) => {
+  [['scene-3', ['things']], ['scene-4', ['parts']], ['scene-6', ['screen', 'roll']]].forEach(([id, names]) => {
     Site.stage.add(document.getElementById(id), (now) => { const here = now.in === 1 && now.out === 0; names.forEach((name) => feel.still(name, !here)); });
   });
 
-  /* ---------- 5번: 손잡이를 끌어 내리는 동안. 아이 손이 붙잡으면 끝 ---------- */
+  /* ---------- 5번: 내려가고 흔들리는 소리는 장면이 부른다. 여기서는 손이 쥔 순간과 아이 손이 붙잡은 순간만 ---------- */
   const strap = document.getElementById('scene-5');
-  const grip = follow(strap, { sound: 'strap', done: 'catch', ended: () => strap.classList.contains('caught') });
+  const grip = follow(strap, { done: 'catch', ended: () => strap.classList.contains('caught') });
   let held = false;
-  let low = 0;
-  const pull = loop((gap) => {
-    if (!held || !free(grip)) { feel.close('strap'); return false; }
-    const far = Site.strap.far();
-    feel.flow('strap', Math.abs(far - low) / gap, 0.1, { far });
-    low = far;
-    return true;
-  });
   new MutationObserver(() => {
     const now = strap.classList.contains('held');
     if (now === held) return;
     held = now;
-    if (!held || !free(grip)) return;
-    low = Site.strap.far();
-    feel.hit('hold');
-    pull();
+    if (held && free(grip)) feel.hit('hold');
   }).observe(strap, { attributes: true, attributeFilter: ['class'] });
-
-  /* ---------- 6번: 휴대폰이 살아나는 순간 ---------- */
-  follow(document.getElementById('scene-6'), { done: 'done.keys' });
+  Site.stage.add(strap, (now) => { if (now.in < 1 || now.out > 0) ['strap', 'sway'].forEach(feel.close); });
 
   /* ---------- 7번: 손이 물레를 돌리는 동안 ---------- */
   const world = follow(document.getElementById('scene-7'), { sound: 'world', done: 'done.world' });

@@ -61,6 +61,15 @@
     scene.classList.toggle('caught', hand.caught);                    // 붙잡힌 동안은 끌 수 있다는 커서도 없다
     live.grip.setAttribute('aria-pressed', String(pull > 0.97));
   };
+  /* 소리는 손잡이가 실제로 움직인 만큼만 난다(js/sound/score.js). 내려가는 빠르기와, 처음 들어왔을 때 앞뒤로 흔들리는 빠르기. 빛의 시범은 조용하다 */
+  let tilted = 0;
+  const hum = (gap) => {
+    const swing = (motion.tilt - tilted) / gap;
+    tilted = motion.tilt;
+    if (now.in < 1 || now.out > 0 || led) return;
+    Site.feel?.flow('strap', Math.max(0, motion.pull.pace), 0.05, { far: motion.pull.value });
+    if (motion.swinging) Site.feel?.flow('sway', Math.abs(swing), 0.05, { far: motion.tilt > 0 ? 1 : 0 });
+  };
   const tick = (stamp) => {
     if (!live) { frame = 0; return; }
     const gap = Math.min(0.05, Math.max(0.004, (stamp - last) / 1000 || 0.016));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
@@ -72,6 +81,7 @@
     const idle = motion.pull.value > 0.015 || drag ? 0 : 1;
     waiting = clamp(waiting + Math.sign(idle - waiting) * gap / 0.18);
     paint(stamp / 1000);
+    hum(gap);
     /* 이음 도중에 손잡이가 움직이면 ㅇ의 자리도 함께 옮긴다 */
     if (motion.pull.value !== motion.pull.to && (now.in < 1 || now.out > 0)) Site.stage.redraw();
     const seen = now.active && now.in > 0.05 && now.out < 1;

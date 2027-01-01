@@ -171,7 +171,6 @@
       reel.show(far, bloom, dt);
       const apart = Math.max(0, bloom * 7 - 1) / 6;                                  // 앞의 7분의 1은 철사 쪽이 흙으로 채워지고, 그다음 갈라진다
       el.classList.toggle('blooming', bloom > 0);
-      Site.feel?.burst('fill', Math.min(1, bloom * 7));
       Site.feel?.burst('parts', apart && 0.02 + 0.98 * apart);
       if (bloom > 0) hot -= dt * 2.5;        // 펼쳐지기 시작하면 그은 선의 빛을 서둘러 거둔다
       const [a, t, picture, ink] = both();
