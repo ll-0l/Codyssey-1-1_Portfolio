@@ -239,6 +239,16 @@
     if (!back && (busy() || (flat && glide) || now - stopped < HOLD || (!load.open && now - stopped < TAIL))) return;
     load.sum += clamp(size, fresh ? TICK : 0, MOST); load.last = now; rest = 0; stir();
   };
+  /* 휠과 트랙패드로 한 번 밀 때마다(js/core/push.js). 넘어가는 중이거나 막 멈춘 동안 민 것도 버리지 않는다. 하나만 기억했다가 다 넘어가면 이어서 넘긴다.
+     맨 끝 작품에서 나가는 것은 기억하지 않는다 */
+  let saved = 0;
+  const shove = (way) => { Object.assign(load, { way, flat: false, sum: NEED, x: load.way === way ? load.x : 0, open: true, last: performance.now() }); rest = 0; stir(); };
+  Site.push.stroke((way) => {
+    if (!works.length || listing || push.leave || Site.push.spill || !pinned() || !over(way) || page.classList.contains('riding') || root.classList.contains('plain')) return false;
+    if (busy()) { saved = trip.until === Infinity && Math.sign(trip.to - trip.from) === way && trip.to + way >= 0 && trip.to + way <= count() ? way : 0; return true; }
+    if (load.way !== way || load.sum < NEED) shove(way);
+    return true;
+  });
   const go = () => {
     const { way, flat } = load;
     if (listing) { load.open = false; letOff(); depart(way); return; }
@@ -249,7 +259,7 @@
   /* follow가 스크롤을 칸으로 바꾸는 셈을 거꾸로 한 것: 필름이 g칸에 있으려면 스크롤은 몇 칸이어야 하나 */
   const undo = (g) => { const k = Math.floor(g + 1e-6), v = clamp(g - k, 0, 1); return v < 1e-4 ? k : k + .06 + .88 * (.5 - Math.sin(Math.asin(1 - 2 * v) / 3)); };
   const carry = (ms) => {
-    if (Site.stage.going || (trip.y !== null && !Site.stage.sizing && Math.abs(scrollY - trip.y) > 3)) { trip = null; return; }   // 메뉴나 스크롤 막대가 옮겼다
+    if (Site.stage.going || (trip.y !== null && !Site.stage.sizing && Math.abs(scrollY - trip.y) > 3)) { trip = null; saved = 0; return; }   // 메뉴나 스크롤 막대가 옮겼다
     trip.t = Math.min(trip.t + ms / trip.time, 1);
     scrollTo({ top: top() + (trip.t === 1 ? trip.to : undo(trip.from + (trip.to - trip.from) * flow(trip.t))) * step(), behavior: 'instant' });
     bend = 0; follow();                    // scroll 신호는 다음 장에야 온다. 기다리지 않고 필름을 바로 맞춘다
@@ -259,6 +269,7 @@
     if (time === undefined) { if (!stirring) { stir.last = performance.now(); stirring = requestAnimationFrame(stir); } return; }
     const gap = time - stir.last, ms = clamp(gap, 4, 140), { way, sum, flat } = load; stir.last = time;
     if (trip?.until === Infinity) carry(ms);
+    if (saved && !trip) { const to = saved; saved = 0; if (pinned() && there() && over(to)) { shove(to); stirring = requestAnimationFrame(stir); return; } }
     if (sum) load.x = Math.min(load.x + Math.max(gap, ms) / TUG, sum / NEED, 1);     // 느린 기기는 한 장면이 길다. 이미 다 민 것을 먼저 센다
     if (sum && load.x < 1 && performance.now() - load.last > LAPSE) letOff();
     if (load.sum) {
@@ -268,7 +279,7 @@
     if (!calm.matches) dirty = true;         // 움직임을 줄인 기기는 필름이 끌려오지 않으니 다시 그릴 것이 없다
     stirring = trip?.until === Infinity || load.sum || bend ? requestAnimationFrame(stir) : 0;
   };
-  addEventListener('click', ({ target }) => { if (!target.closest?.('a, button')) return; after = false; if (trip?.until === Infinity) trip = null; }, { capture: true });   // 메뉴와 버튼이 옮기는 스크롤을 붙잡지 않는다. 필름은 settle이 가까운 작품에 세운다
+  addEventListener('click', ({ target }) => { if (!target.closest?.('a, button')) return; after = false; saved = 0; if (trip?.until === Infinity) trip = null; }, { capture: true });   // 메뉴와 버튼이 옮기는 스크롤을 붙잡지 않는다. 필름은 settle이 가까운 작품에 세운다
   /* 손가락이 직접 끌고 가는 스크롤은 막 멈춘 것으로 치지 않는다. 치면 9번과 11번 쪽으로 쓸 때 끌고 간 만큼이 0이 되어, 놓는 순간 되돌아온다 */
   const dragged = () => Boolean(drag?.on) && trip?.until !== Infinity;
   addEventListener('scroll', () => { if (dragged()) { was = scrollY; return; } if (quiet) { quiet = false; stopped = performance.now(); was = scrollY; return; } stopped = performance.now(); came = Math.sign(trip?.until === Infinity ? trip.to - trip.from : scrollY - was) || came; was = scrollY; if (!load.sum) load.open = false; }, { passive: true });   // 돌아선 바로 뒤에 앞쪽으로 가던 스크롤이 늦게 와도 넘기는 쪽을 가는 쪽으로 친다
@@ -537,7 +548,7 @@
   });
   Object.assign(Site.reel, { place, reach: (i, time) => { after = false; if (glide) { pos = glide.to + gone; base = glide.to; glide = null; } if (form === WIDE) align(); ride(clamp(i, 0, count()), time); }, depart: (way) => depart(way) });
   Site.reel.wheel = wheel;                 // 9번에서 넘어오는 동안은 9번 위의 휠도 같은 규칙을 따른다(pull.js)
-  addEventListener('touchstart', (e) => { finger = true; if (trip?.until !== Infinity) trip = null; grab(e); wall = !works.length || root.classList.contains('plain') ? 0 : scrollY < top() - 2 ? 1 : scrollY > end() + 2 ? -1 : 0; }, { passive: true });
+  addEventListener('touchstart', (e) => { finger = true; saved = 0; if (trip?.until !== Infinity) trip = null; grab(e); wall = !works.length || root.classList.contains('plain') ? 0 : scrollY < top() - 2 ? 1 : scrollY > end() + 2 ? -1 : 0; }, { passive: true });
   [root, document.getElementById('scene-11')].forEach((el) => el?.addEventListener('touchmove', track, { passive: false }));
   ['touchend', 'touchcancel'].forEach((n) => addEventListener(n, (e) => { finger = e.touches.length > 0; later();
     if (drag?.on) return letGo(e);

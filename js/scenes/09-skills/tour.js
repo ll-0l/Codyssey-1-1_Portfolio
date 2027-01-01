@@ -16,29 +16,22 @@
     let time = 0;
     const stop = (stay) => {
       const was = at;
-      armed = false;
+      armed = asked = false;
       at = time = 0;
       if (was && stay) rest(was);
     };
-    /* 아래로 민 것은 보고 있던 역량의 다음으로 넘기고, 위로 민 것은 첫 역량에서 떠난다. 막 들어와 붙잡힌 동안의 남은 미끄러짐은 치지 않는다 */
+    /* 아래로 민 것은 보고 있던 역량의 다음으로 넘기고, 위로 민 것은 첫 역량에서 떠난다.
+       막 들어와 아직 붙잡힌 동안(early) 민 것은 기억해 두었다가 놓아줄 때 넘긴다 */
+    let asked = false;
     const pushed = (way) => {
-      if (!at || !way) return;
-      if (way < 0) { stop(); show(1); return; }
-      if (Site.pause.early) return;
+      if (!at || !way) return false;
+      if (way < 0) { stop(); show(1); return false; }
+      if (Site.pause.early) { asked = true; return true; }
       stop(true);
       Site.pause.turn(1);
+      return true;
     };
-    /* 트랙패드는 1, 2px로 살살 시작한다. 새 손짓이 시작된 뒤로 민 것을 모아, 3px을 넘는 순간 한 번만 친다 */
-    let sum = 0;
-    let fresh = false;
-    addEventListener('wheel', (event) => {
-      if (event.ctrlKey || !event.deltaY) return;
-      if (Site.push.isNew()) { fresh = true; sum = 0; }
-      sum += event.deltaY * (event.deltaMode ? 40 : 1);
-      if (!fresh || Math.abs(sum) <= 3) return;
-      fresh = false;
-      pushed(Math.sign(sum));
-    }, { passive: true, capture: true });
+    Site.push.stroke((way) => !Site.push.spill && pushed(way));       // 휠과 트랙패드. 떠나는 일은 pause.js가 맡는다
     /* 손가락은 어느 쪽으로 밀지 아직 모르니 멈추기만 한다. 민 만큼은 멈춘 자리에서 이어진다 */
     addEventListener('touchstart', () => { if (at && !Site.pause.early) stop(true); }, { passive: true, capture: true });
     addEventListener('keydown', (event) => {
@@ -50,11 +43,12 @@
     return {
       get at() { return at; },
       get armed() { return armed; },
-      arm() { armed = true; at = time = 0; },
+      arm() { armed = true; asked = false; at = time = 0; },
       stop,
       /* 첫 역량에 서 있는 동안 화면을 그릴 때마다 부른다 */
       step(dt) {
         if (!armed) return;
+        if (asked && !Site.pause.early) { pushed(1); return; }
         time += dt;
         if (time < (at === COUNT ? LAST : at ? EACH : WAIT)) return;
         time = 0;

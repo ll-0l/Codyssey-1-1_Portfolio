@@ -11,13 +11,16 @@
          그 전에는 위로 되돌아갔다 와도, 붙잡힌 동안 시작한 손짓이 길게 이어져도 넘어가지 않는다
    edge  그 밖의 화면 끝. 11번의 긴 목록은 안에서는 그냥 스크롤되고 맨 위와 맨 아래에서 선다
    step  한 장면 안의 걸음(data-steps="5", 9번의 다섯 역량). 한 번 밀면 한 걸음씩 간다. 첫 걸음은 seat, 마지막 걸음은 장면의 끝에 선다
+         휠과 트랙패드는 민 길이를 보지 않고 민 번수(push.js의 stroke)로 넘긴다. 넘어가는 중에 민 것도 하나는 기억했다가 이어서 넘긴다
    10번의 작품마다 멈추는 일은 js/scenes/10-works/reel.js가 같은 규칙으로 한다. 손짓을 읽는 일은 js/core/push.js가 한다 */
 (() => {
   'use strict';
   const STAY = 1500;                    // 만지는 장면과 11번에 들어와 적어도 붙잡혀 있는 시간(ms)
   const LEAST = 1000;                   // 그 밖의 자리에서 적어도 붙잡혀 있는 시간
   const READ = 1400;                    // 문장이 나온 뒤 머무는 시간
-  const BEAT = 500;                     // 한 장면 안의 걸음(data-steps, 9번의 역량)마다 적어도 붙잡혀 있는 시간
+  const BEAT = 200;                     // 한 장면 안의 걸음(data-steps, 9번의 역량)마다 적어도 붙잡혀 있는 시간
+  const LEAVE = 500;                    // 마지막 걸음에서 다음 장면으로, 첫 걸음에서 앞 장면으로 나가기 전에 붙잡혀 있는 시간
+  const STRIDE = 450;                   // 한 걸음을 넘기는 시간. 이음 그림이 없어 짧다(ms)
   const LONG = 5000;                    // 스크롤이 끊이지 않아도 이만큼 뒤에는 보내 준다
   const WAIT = 8000;                    // 문장이 끝내 나오지 않아도 이만큼 뒤에는 보내 준다
   const MOST = 4500;                    // 문장이 나온 뒤에도 그림이 다 완성되지 않으면 이만큼까지만 기다린다
@@ -43,6 +46,7 @@
   let lean = null;                      // 다 본 장면을 쓰는 손가락: { y, low, high }. y는 댄 자리, low와 high는 위아래 이음이 시작되는 자리. 손을 뗀 뒤의 미끄러짐이 멎을 때까지 이어진다
   let wish = null;                      // 문장은 읽었는데 그림이 아직 이어지는 장면(7번)에 댄 손가락: { el, n, y }. 아래로 쓸면 asked가 되고, 그림이 다 되는 대로 넘긴다
   let asked = null;
+  let next = 0;                         // 걸음을 넘기는 중에 또 민 쪽. 다 넘어가면 이어서 넘긴다. 하나만 기억한다
   let was = scrollY;
   let pace = { at: 0, now: 0 };         // 스크롤이 움직이는 빠르기(px/ms)와 잰 때
 
@@ -69,7 +73,7 @@
       const spot = (i) => seat + (end() - seat) * i / (count - 1);        // i번째 걸음의 자리. 0부터
       for (let i = 1; i < count; i += 1) {
         add(el, `step${i}`, BOTH, () => spot(i));
-        joins.push({ from: () => spot(i - 1), to: () => spot(i) });
+        joins.push({ from: () => spot(i - 1), to: () => spot(i), stride: true });
       }
       if (count) paces.set(el, () => Array.from({ length: count }, (_, i) => spot(i)));
       else if (line) add(el, 'line', BOTH, end);
@@ -96,7 +100,8 @@
   const seen = (el) => told.get(el) + (el.dataset.grown === 'no' ? MOST : READ);
   /* 그 자리에서 놓아줄 때. 이보다 앞서는 새로 밀어도 놓아주지 않는다 */
   const until = ({ kind, el, first }, way) => {
-    if (kind.startsWith('step')) return first + BEAT;
+    const ys = paces.get(el)?.();
+    if (ys && (kind !== 'seat' || way < 0)) return first + (ys.some((y) => (y - scrollY) * way > NEAR) ? BEAT : LEAVE);
     if (kind !== 'line' || way < 0) return first + (kind === 'seat' && way > 0 ? STAY : LEAST);
     return Math.max(first + LEAST, told.has(el) ? seen(el) : first + WAIT);
   };
@@ -123,7 +128,7 @@
     const slack = Site.touch?.made(lean.el) ? SLIP : 0;      // 만든 것이 있는 장면은 위로 살짝 스친 것으로 풀리지 않게
     return far < -slack ? lean.low + far + slack : lean.y;
   };
-  const forget = () => { lean = wish = asked = null; };
+  const forget = () => { lean = wish = asked = null; next = 0; };
   /* 조금 쓸다 말았으면 다 본 화면으로 되돌린다. 아래로 스쳤던 것은 이음이 시작되는 자리에 둔다. 처음 댄 자리로 데려가면 장면이 위로 되돌아온 줄 알고 만든 것을 푼다 */
   const drop = () => {
     const far = leaned();
@@ -165,8 +170,40 @@
     push.face(way);
     if (stop.kind === 'line' && way > 0) Site.tell('pause', { n: stop.n });
   };
+  /* ---------- 걸음 ---------- */
+  /* 걸음이 있는 장면에 서 있거나 걸음을 넘기는 중인가. 이때 휠로는 스크롤되지 않고 민 번수만큼 넘어간다 */
+  const paced = () => {
+    if (Site.stage.going || Site.stage.sizing || riding() || Site.nav?.state.open) return false;
+    if (glide) return Boolean(glide.stride);
+    return [...paces.values()].some((spots) => { const ys = spots(); return scrollY > ys[0] - NEAR && scrollY < ys.at(-1) + NEAR; });
+  };
+  const mute = (event) => { if (!event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX) && event.cancelable && paced()) event.preventDefault(); };      // 옆으로 쓰는 것은 브라우저의 뒤로 가기일 수 있어 막지 않는다
+  let muted = false;
+  const guard = () => {
+    const on = paced();
+    if (on === muted) return;
+    muted = on;
+    (on ? addEventListener : removeEventListener)('wheel', mute, { passive: false });
+  };
+  const onto = () => {
+    if (!next || glide || !paced()) return;
+    clearTimeout(onto.timer);
+    const left = held ? until(held.stop, next) - now() : 0;
+    if (left > 0) { onto.timer = setTimeout(onto, left + 1); return; }
+    Site.pause.turn(next);
+  };
+  push.stroke((way) => {
+    if (push.spill || !paced()) return false;
+    if (glide?.way === way || (held && held.way === way && early())) {
+      if (held?.stop.kind === 'seat' && way > 0) return true;      // 막 들어온 첫 걸음에서는 앞 장면에서 이어 밀던 것일 수 있다
+      next = way;
+      onto();
+    } else Site.pause.turn(way);
+    return true;
+  });
   const wheel = (event) => {
     if (event.ctrlKey || !event.deltaY) return;
+    if (paced()) { mute(event); return; }
     const way = Math.sign(event.deltaY);
     if (glide) {
       if (way === glide.way || Math.abs(event.deltaY) <= 3) event.preventDefault(); else halt();
@@ -252,6 +289,12 @@
     const y = scrollY;
     const before = was;
     const way = Math.sign(y - before);
+    guard();
+    /* 막지 못한 휠이 걸음에서 밀어낸 것은 도로 세운다 */
+    if (!held && !glide && push.live && push.wheeled && !push.spill && Math.abs(y - before) < innerHeight && paced()) {
+      const on = [...paces.values()].flatMap((spots) => spots()).find((spot) => Math.abs(spot - before) < NEAR);
+      if (on !== undefined) { if (Math.abs(y - before) > 0.5) scrollTo({ top: before, behavior: 'instant' }); return; }
+    }
     was = y;
     pace = { at: performance.now(), now: Math.abs(y - before) / Math.max(8, performance.now() - pace.at) };
     if (!stops.length || Site.stage.sizing) return;                           // 창 크기가 바뀌어 보던 자리로 옮기는 중
@@ -302,9 +345,9 @@
       return;
     }
     const far = Math.abs(to - from);
-    const time = Math.min(LATE, Math.max(SOON, far / innerHeight * PACE));
+    const time = join.stride ? STRIDE : Math.min(LATE, Math.max(SOON, far / innerHeight * PACE));
     const fast = performance.now() - pace.at < 80 ? Math.min(FAST, pace.now * time / Math.max(1, far)) : 0;
-    glide = { from, to, way, start: performance.now(), time, fast, y: from };
+    glide = { from, to, way, start: performance.now(), time, fast, y: from, stride: join.stride };
     if (push.touched && innerWidth === page.clientWidth) page.classList.add('halt');      // 손을 뗀 뒤의 미끄러짐을 끊는다
     listen(true);
     step();
@@ -328,6 +371,8 @@
     halt();
     was = to;
     arrive(to, way);
+    guard();
+    onto();
   };
   const between = () => joins.find(({ from, to, off }) => !off && scrollY > from() + NEAR && scrollY < to() - NEAR);      // 지금 지나는 이음
   const finish = () => {
@@ -390,7 +435,7 @@
     map(scenes, rest) { stops = find(scenes, rest); if (held) held.stop = stops.find(({ key }) => key === held.stop.key) ?? held.stop; },
     none() { free(); halt(); stops = []; joins = []; paces.clear(); },
     /* 메뉴나 링크로 다른 장면에 갈 때. 붙잡고 있던 것을 놓고, 가는 길의 스크롤은 손으로 민 것으로 치지 않는다 */
-    leave() { push.stop(); forget(); free(); halt(); Site.rider.stop(); },
+    leave() { clearTimeout(onto.timer); push.stop(); forget(); free(); halt(); Site.rider.stop(); },
     /* 스크롤이 막힌 자리(만지는 자리)에서 쓸어 넘길 때. 그쪽 이음을 처음부터 넘긴다. way: 1 아래, -1 위 */
     turn(way) {
       const join = joins
