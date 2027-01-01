@@ -411,7 +411,11 @@
     open(join.reel, Math.floor(at));
     const here = settle(join, at);
     /* 빨리 넘겨 이 둘레에 아직 풀린 장이 없으면, 밑의 장면이 비치지 않게 보던 장을 그대로 두고 기다린다. 풀리는 대로 다시 그린다(open) */
-    if (!nearest(join.reel, Math.floor(here)) && join.box?.style.opacity > 0) return true;
+    if (!nearest(join.reel, Math.floor(here)) && join.box?.style.opacity > 0) {
+      /* 앞 장면에 다 왔는데도 못 풀었으면, 보던 장이 앞 장면으로 스며들게 한다. 그대로 두면 앞 장면의 물건(3번)이 그 위에 먼저 뜬다 */
+      if (!lead && t < BLEND && join.box === outer.film?.box) join.box.style.opacity = Math.min(join.box.style.opacity, t / BLEND);
+      return true;
+    }
     /* 완성된 장면 위에서는 끝까지 짙게 둔다. 덮개가 이어받았거나 이어받을 것이다 */
     const made = passed && Site.made(inner.el);
     if (made && (inner.veil?.up || t < 1 - BLEND)) join.solid = true;

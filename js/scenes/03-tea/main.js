@@ -12,9 +12,11 @@
   const view = el.querySelector('.view');
   const CROP = { wide: [0.47, 0.40, 0.31, 0.25], tall: [0.27, 0.455, 0.46, 0.125] };    // 그림에서 떼어 낼 자리(x, y, 너비, 높이)
   const LIGHT = {
-    day: { sun: [0.52, 0.60, 0.60], sunColor: [1, 0.93, 0.80] },
-    night: { sun: [-0.42, 0.34, 0.84], sunColor: [1, 0.80, 0.52] }
+    day: { sun: [0.52, 0.60, 0.60], sunColor: [1, 0.93, 0.80], tint: [1, 1, 1, 0.4] },
+    night: { sun: [-0.42, 0.34, 0.84], sunColor: [1, 0.80, 0.52], tint: [1, 0.94, 0.9, 0.2] }
   };
+  /* 다 저은 뒤의 소용돌이(water.js의 galaxy). 재료가 다 빨려 든 장부터 비쳐 들고, 물건이 다 나온 뒤에도 머들러가 돌던 쪽으로 천천히 계속 돈다 */
+  const WHIRL = { from: 41.5, to: 46.5, rest: 0.85, drag: 0.62, suck: 0.11, deep: [0.045, 0.085] };   // 비쳐 드는 장, 가만히 도는 빠르기(1초에 라디안), 머들러를 따라 도는 몫, 도는 만큼 빨려 드는 몫, 패인 깊이
   const FADE = 0.025;                     // 이음 그림이 장면 그림과 겹치는 만큼(film.js의 BLEND)
   const reel = Site.unfold.make(view, sheet, { set: 'stir', middle: STIRRED, glide: true });
 
@@ -29,6 +31,7 @@
 
   const kind = () => (getComputedStyle(view).getPropertyValue('--art').trim() === 'tall' ? 'tall' : 'wide');
   const image = () => [...view.querySelectorAll('picture:not(.done) img')].find((img) => img.closest(Site.theme.dark ? '.night' : '.day'));
+  const clamp = (x) => Math.min(1, Math.max(0, x));
   const through = ([a, b, c, d, e, f, g, h, i], x, y) => { const w = g * x + h * y + i; return [(a * x + b * y + c) / w, (d * x + e * y + f) / w]; };
   const drop = (x, y, size) => { drops[next] = [x, y, 0, size]; next = (next + 1) % drops.length; rest = 0; };
 
@@ -47,10 +50,23 @@
     return true;
   };
 
-  /* 손끝이 남긴 물결. 잦아들면 감춘다 */
+  /* 소용돌이를 돌린다. 연속 그림의 소용돌이와 갈래가 겹치는 각에서 시작한다 */
+  const whirl = { much: 0, turn: 0, flow: 0, speed: 0 };
+  const churn = (dt, spin, bloom) => {
+    const at = under === false ? 0 : bloom >= 1 && under && under === finished() ? WHIRL.to : reel.at;      // 다 된 그림이 놓여 있으면(되돌아왔거나 묶음을 못 받았을 때도) 소용돌이가 돈다
+    const want = clamp((at - WHIRL.from) / (WHIRL.to - WHIRL.from));
+    if (!whirl.much && want) Object.assign(whirl, { turn: -4.8 - (1 - Math.min(at, STIRRED) / STIRRED) * 9, speed: bloom >= 1 ? WHIRL.rest : Math.max(3.4, spin * WHIRL.drag) });
+    whirl.much = want > whirl.much ? Math.min(want, whirl.much + dt * 5) : want;
+    const goal = Math.max(WHIRL.rest, spin * WHIRL.drag);
+    whirl.speed += (goal - whirl.speed) * (1 - Math.exp(-dt * (goal > whirl.speed ? 4 : 0.8)));
+    whirl.turn += whirl.speed * dt;
+    whirl.flow += whirl.speed * dt * WHIRL.suck;
+  };
+
+  /* 물 겉면을 그린다: 머들러가 남긴 물결과 소용돌이. 둘 다 없으면 감춘다 */
   const ripple = (now) => {
     const moving = drops.some(([, , age, size]) => size > 0 && age < 2);
-    const shown = surface && !surface.lost && under !== false && moving && now.in > 1 - FADE && now.out === 0 && lift(CROP[kind()]);
+    const shown = surface && !surface.lost && under !== false && (moving || whirl.much > 0) && now.in > 1 - FADE && now.out < FADE && ((whirl.much >= 1 && held) || lift(CROP[kind()]));
     canvas.hidden = !shown;
     if (!shown) return;
     const [x, y, w, h] = CROP[kind()];
@@ -60,11 +76,16 @@
     const [wide, tall] = [Math.round(box[2] * sharp), Math.round(box[3] * sharp)];
     if (canvas.width !== wide || canvas.height !== tall) Object.assign(canvas, { width: wide, height: tall });
     const [plane, lip] = places[kind()];
-    surface.draw({ crop: [x, y, w, h], plane, lip, drops, ...LIGHT[Site.theme.dark ? 'night' : 'day'] });
+    surface.draw({ crop: [x, y, w, h], plane, lip, drops, whirl: [whirl.much, whirl.turn, whirl.flow, WHIRL.deep[0] + (WHIRL.deep[1] - WHIRL.deep[0]) * clamp(whirl.speed / 4)], ...LIGHT[Site.theme.dark ? 'night' : 'day'] });
   };
 
-  /* 들어오는 동안(이음 23)에는 젓기 전 그림이 그대로 있고, 물결은 이음 그림이 걷히는 만큼만 드러난다 */
-  Site.stage.add(el, (now) => { canvas.style.opacity = Math.max(0, 1 - (1 - now.in) / FADE).toFixed(3); });
+  /* 들어오는 동안(이음 23)에는 젓기 전 그림이 그대로 있고, 물결은 이음 그림이 걷히는 만큼만 드러난다. 나갈 때는 이음 그림이 겹쳐 오는 만큼 걷힌다.
+     완성된 채로 다시 들어올 때는 이음 그림이 끝까지 덮고 있으므로(film.js의 land, shroud) 다 들어온 뒤에만 보인다 */
+  Site.stage.add(el, (now) => {
+    const over = now.in < 1 && Site.made?.(el) ? '0' : Math.max(0, 1 - (1 - now.in + now.out) / FADE).toFixed(3);
+    canvas.style.opacity = over;
+    view.querySelector('.pops')?.style.setProperty('opacity', over);      // 얹어 둔 물건도 함께 걷혀, 빠르게 넘겨도 이음 그림 위에 남지 않는다
+  });
 
   const pop = Site.three.pop?.make(view, pad);                                               // 튀어나오는 물건들
   const finished = () => [...view.querySelectorAll('.done')].find((one) => one.matches(Site.theme.dark ? '.night' : '.day'))?.querySelector('img');
@@ -94,10 +115,9 @@
       const spot = (u, v) => through(plane, (box.left + u * box.width - at.left) / at.width, (box.top + v * box.height - at.top) / at.height);
       const [p, q] = [spot(x, y), spot(a, b)];
       const long = Math.hypot(p[0] - q[0], p[1] - q[1]);
-      stirrer?.to(p);
+      stirrer?.push(p, q);
       stirred = !demo;
       const angle = Math.atan2(p[1] * q[0] - p[0] * q[1], p[0] * q[0] + p[1] * q[1]) / (2 * Math.PI);
-      if (Math.hypot(...p) < 0.95 && long > 0.02 && rest > 0.09) drop(p[0], p[1], Math.min(1, long * 5) * 0.7);
       return Math.max(Math.abs(angle), Math.min(0.12, long / 9));
     },
     paint(far, dt, speed, { now, bloom, led, before }) {
@@ -105,18 +125,20 @@
       drops.forEach((one) => { one[2] = Math.min(9, one[2] + dt); });
       under = reel.show(far, bloom, dt);
       el.classList.toggle('blooming', bloom > 0);
-      pop?.draw(kind(), Site.theme.dark ? 'night' : 'day', under === false ? 0 : bloom, Boolean(under), finished(), (count) => drop(0.3 * Math.cos(count * 2.4), 0.3 * Math.sin(count * 2.4), 0.45));      // 하나 나올 때마다 물이 튄다
+      pop?.draw(kind(), Site.theme.dark ? 'night' : 'day', under === false ? 0 : bloom, Boolean(under), finished(), (count) => drop(0.02 + 0.2 * Math.cos(1.15 + count * 1.25), 0.12 + 0.2 * Math.sin(1.15 + count * 1.25), 0.4), Boolean(surface) && whirl.much >= 1 && now.out < FADE);      // 하나 나올 때마다 그 자리의 물이 튄다
       Site.feel?.burst('things', bloom && (Site.three.pop?.score(bloom) ?? bloom));          // 물건이 나올 때 그 물건의 소리
       if (stirrer) {
         const art = kind();
         stirrer.dress(Site.theme.dark ? 'night' : 'day');
-        if (led && far > before && !stirred && since > LINGER) stirrer.turn(dt);                     // 저절로 저어질 때는 머들러가 혼자 돈다
-        const pace = stirrer.step(art, dt, { here: now.in === 1 && now.out === 0, clear: 1 - Math.min(1, far * 3), gone: Math.min(1, bloom / 0.26) });
+        if (led && far > before && !stirred && since > LINGER) stirrer.turn();                       // 저절로 저어질 때는 머들러가 혼자 돈다
+        const pace = stirrer.step(art, dt, { here: now.in === 1 && now.out === 0, clear: 1 - Math.min(1, far * 3), gone: Math.min(1, bloom / 0.28) });
+        if (stirrer.held && pace > 0.25 && rest > 0.11) drop(...stirrer.spot, Math.min(1, pace / 3) * 0.24);      // 머들러가 지나간 자리마다 물결이 남는다
         if (stirrer.held) el.classList.add('handled');                             // 마법의 빛이 ㅇ을 거두어 머들러가 보이게
         since = stirred ? 0 : since + dt;
         if (since < LINGER && far < 1) { Site.feel?.flow?.('stir', pace, 0.25); ringing = true; } else if (ringing) { Site.feel?.flow?.('stir', 0, 0); ringing = false; }
         stirred = false;
       }
+      churn(dt, stirrer?.held ? stirrer.spin : 0, bloom);
       ripple(now);
     }
   });

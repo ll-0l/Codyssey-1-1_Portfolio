@@ -11,6 +11,7 @@
   const BGM = 'bgm';
   const LEVEL = { bgm: 0.55, song: 0.9 };
   const DIP = 0.9;                        // 만지는 소리가 나는 동안의 배경음악. 아주 살짝만 줄인다
+  const LAP = 20 * 4 * 60 / 54;           // 배경음악 한 바퀴(초): 스무 마디, 네 박자, 1분에 54박
   const RATE = 32000;                     // 풀어 둔 소리의 촘촘함. 곡에 16kHz 위가 거의 없어 자리를 3분의 1 아낀다
   const store = Site.createStore({ on: false, song: '', hush: false, taping: false, cue: false, held: false, deck: '' });
   /* 지금 들려야 할 것 하나: 튼 노래 > 꾸미고 있는 카세트의 노래 > 배경음악 > 없음. 소리를 끈 방문자에게는 직접 튼 노래만 들린다 */
@@ -63,8 +64,19 @@
   };
   /* 푸는 일이 답 없이 멎기도 한다. 기다리다 넘으면 실패로 치고 다른 길로 푼다 */
   const within = (job, ms) => Promise.race([job, new Promise((_, no) => { setTimeout(() => no(new Error('소리를 푸는 일이 멎음')), ms); })]);
-  const unroll = async (id) => {
-    const data = await pull(id);
+  /* 배경음악의 끝 8초는 울림이 잦아드는 곳이다. 그대로 되풀이하면 한 바퀴마다 소리가 빈다.
+     잦아드는 끝에 곡의 처음을 겹쳐 섞어 두고, 다음 바퀴는 그 처음의 바로 뒤로 이어 간다 */
+  const lap = (id, buffer) => {
+    if (id !== BGM || buffer.duration <= LAP) return buffer;
+    const seam = Math.round(LAP * buffer.sampleRate);
+    for (let side = 0; side < buffer.numberOfChannels; side += 1) {
+      const sound = buffer.getChannelData(side);
+      for (let i = seam; i < sound.length; i += 1) sound[i] += sound[i - seam];
+    }
+    return buffer;
+  };
+  const unroll = async (id) => lap(id, await decode(await pull(id)));
+  const decode = async (data) => {
     try {
       return await within(new OfflineAudioContext(2, 1, RATE).decodeAudioData(data.slice(0)), 5000);
     } catch (error) {
@@ -93,6 +105,7 @@
     spot = null;
     source.buffer = buffer;
     source.loop = true;
+    if (id === BGM && buffer.duration > LAP) [source.loopStart, source.loopEnd] = [buffer.duration - LAP, buffer.duration];
     source.connect(rise).connect(dip).connect(fall).connect(context.destination);
     rise.gain.setValueAtTime(0, at);
     rise.gain.linearRampToValueAtTime(id === BGM ? LEVEL.bgm : LEVEL.song, at + (id === BGM ? 2.4 : 0.25));
@@ -109,7 +122,10 @@
     const { id, source, fall, at, from, long } = voice;
     const end = context.currentTime;
     voice = null;
-    if (id === BGM) rest = (from + end - at) % long;
+    if (id === BGM) {
+      const gone = from + end - at;
+      rest = gone < long ? gone : gone - (Math.floor((gone - long) / LAP) + 1) * LAP;
+    }
     else {                                // 릴이 서서히 멎는 소리
       source.playbackRate.cancelScheduledValues(end);
       source.playbackRate.setValueAtTime(1, end);

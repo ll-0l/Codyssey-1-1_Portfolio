@@ -312,7 +312,8 @@
 }
 
 /* ---------- 길잡이(js/scenes/01-welcome/guide.js): 솜으로 뜬 둥근 종이에 보라 유리 고리가 눌려 앉은 동그라미(ㅇ). 유리가 덮인 동안 click이라고 알리고, 걷히면 사라진다. 손은 받지 않는다 ---------- */
-#hero .guide {
+#hero .guide,
+.boot .guide {
   --d: clamp(80px, 6vw, 100px);
   --face: url("../../images/01-welcome/guide-day.webp");
   --shade: url("../../images/01-welcome/guide-shade-day.webp");
@@ -324,11 +325,16 @@
   inset: 0;
   pointer-events: none;
 }
-[data-theme="dark"] #hero .guide {
+[data-theme="dark"] #hero .guide,
+[data-theme="dark"] .boot .guide {
   --face: url("../../images/01-welcome/guide-night.webp");
   --shade: url("../../images/01-welcome/guide-shade-night.webp");
   --ink: #221a56;
   --lip: rgba(255, 244, 220, .75);
+}
+/* 로딩 끝에 뜰 때는 ㅇ의 구멍 안에 앉는다 */
+.boot .guide {
+  --d: min(clamp(80px, 6vw, 100px), calc(var(--vr) * var(--w) * var(--small)));
 }
 .guide-seat {
   position: absolute;

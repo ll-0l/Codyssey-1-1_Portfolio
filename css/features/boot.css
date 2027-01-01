@@ -158,6 +158,18 @@ header.site,
   width: calc(var(--r) * 7.2);
   height: calc(47cqh + var(--r) * 2.6);
 }
+/* 로딩 끝에 잠깐 뜨는 click(js/features/boot-tap.js). 모양은 1번의 길잡이(css/scenes/01-welcome.css)와 같다 */
+.boot.asking {
+  cursor: pointer;
+}
+/* 동그라미가 떠 있는 동안 첫 화면의 그림 끝이 비치지 않게, 종이는 ㅇ과 그림자의 둘레만 걷고 나머지는 그대로 덮어 둔다 */
+.boot.keeps .ground {
+  --r: calc(var(--vr) * var(--w) * var(--small));
+  --round: radial-gradient(circle at calc(50cqw - var(--r) * .25) calc(47cqh + var(--r) * .25), rgba(0, 0, 0, calc(1 - var(--bare))) calc(var(--r) * 1.6), #000 calc(var(--r) * 2.1));
+  opacity: 1;
+  -webkit-mask-image: var(--round);
+  mask-image: var(--round);
+}
 /* 움직임 줄이기, 또는 캔버스를 못 쓰는 브라우저: 다 채워진 고리가 가만히 있다 */
 .boot.still .glass {
   opacity: 1;

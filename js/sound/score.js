@@ -30,7 +30,8 @@
   /* 흙을 쥐었다 놓는 소리 */
   const knead = (many, size) => (v, dt, pan, state) => beat(state, v * dt, many, () => play('squash', { gain: size * between(0.5, 1) * (0.5 + 0.5 * v), rate: between(0.86, 1.1), pan: near(pan, 0.2), wet: 0.04 }));
 
-  const thing = (v, n, pan, call) => [v, (wait) => { ring('harp', n, { gain: 0.115, pan, wait }); if (n > 74) ring('star', n > 83 ? 84 : 79, { gain: 0.035, pan, wait: wait + 0.05 }); call({ pan, wait, wet: 0.3 }); }];
+  /* 3번: 물건이 컵에서 뿅 튀어나온다. 음이 휘어 오르는 나무 건반에 작은 종이 따라 울고, 물건이 내려앉을 때(0.55초 뒤) 그 물건의 소리가 작게 톡 난다 */
+  const hop = (v, n, pan, call) => [v, (wait) => { ring('hop', n, { gain: (0.495 + 0.0046 * (n - 72)) * between(0.94, 1.05), pan, wait, far: 0.45 }); call({ pan, wait: wait + 0.55, wet: 0.25 }); }];
   /* 완성되는 마지막 음. 낮은 음부터 거의 한꺼번에 눌러, 한 음이 아니라 두꺼운 화음으로 들린다 */
   const full = (wait, notes, gain) => notes.forEach((n, i) => ring('harp', n, { gain: gain * (1 - i * 0.06), pan: (i / (notes.length - 1) - 0.5) * 0.9, wait: wait + i * 0.014, far: 1.1 }));
   const part = (v, n, pan, call) => [v, (wait) => { ring('harp', n, { gain: 0.12, pan, wait, far: 0.8 }); call({ pan, wait, wet: 0.25 }); }];
@@ -42,7 +43,7 @@
     levels: {
       glass: 1.25, clay: 1.17, stir: 1.27, pencil: 2.55, strap: 7.8, world: 2, 'done.glass': 1.6, 'done.clay': 2.9, catch: 1.5,
       key: 0.92, land: 3.3, 'done.keys': 0.75, 'done.world': 1.15, pat: 3.3, hold: 5.4, grab: 2.2, plug: 1.44, current: 2.5, flicker: 2.6, glow: 0.68, 'done.fairies': 1.05,
-      fill: 2, things: 1.45, parts: 1.3
+      fill: 2, things: 1, parts: 1.3
     },
 
     hits: {
@@ -131,17 +132,17 @@
       fill: [[0.04, (wait) => tide('halo', { gain: 0.3, up: 0.35, hold: 0.2, down: 1.2, wait })]],
       /* 3번: 저은 소용돌이에서 물건이 차례로 솟는다. 숫자는 소리의 차례이고, js/scenes/03-tea/pop.js가 물건이 튀어나오는 때를 여기에 맞춘다 */
       things: [
-        [0.015, (wait) => tide('halo', { gain: 0.24, up: 1.5, hold: 0.5, down: 3, wait })],
-        thing(0.185, 63, 0.26, (how) => play('wood', { ...how, gain: 0.09, rate: 0.72 })),            // 의자
-        thing(0.24, 67, -0.2, (how) => play('tick', { ...how, gain: 0.09, rate: 1.1 })),           // 자명종
-        thing(0.285, 70, -0.1, (how) => play('cloth', { ...how, gain: 0.08, rate: 0.9 })),          // 쿠션
-        thing(0.345, 72, 0.4, (how) => play('snip', { ...how, gain: 0.12 })),                       // 가위
-        thing(0.4, 75, 0.45, (how) => play('cloth', { ...how, gain: 0.12, rate: 1.15 })),         // 우산
-        thing(0.48, 79, 0.55, (how) => play('cup', { ...how, gain: 0.06 })),                        // 찻주전자
-        thing(0.55, 82, 0, (how) => play('cup', { ...how, gain: 0.05, rate: 1.1 })),               // 잔
-        thing(0.635, 84, -0.1, (how) => play('latch', { ...how, gain: 0.06 })),                      // 스탠드
-        thing(0.72, 87, -0.33, (how) => play('clink', { ...how, gain: 0.06 })),                    // 유리병
-        [0.84, (wait) => { tide('dawn', { gain: 0.42, up: 0.7, hold: 0.9, down: 3.6, wait, from: 1000, to: 4600 }); run('dust', [94, 96, 99], 0.055, 0.2, { wait: wait + 0.35 }); }]
+        hop(0.185, 72, 0.26, (how) => play('wood', { ...how, gain: 0.09, rate: 0.72 })),              // 의자
+        hop(0.24, 75, -0.2, (how) => play('tick', { ...how, gain: 0.08, rate: 1.1 })),                // 자명종
+        hop(0.285, 77, -0.1, (how) => play('cloth', { ...how, gain: 0.07, rate: 0.9 })),              // 쿠션
+        hop(0.345, 79, 0.4, (how) => play('snip', { ...how, gain: 0.1 })),                            // 가위
+        hop(0.4, 82, 0.45, (how) => play('cloth', { ...how, gain: 0.1, rate: 1.15 })),                // 우산
+        hop(0.48, 84, 0.55, (how) => play('cup', { ...how, gain: 0.05 })),                            // 찻주전자
+        hop(0.55, 87, 0, (how) => play('cup', { ...how, gain: 0.045, rate: 1.1 })),                   // 잔
+        hop(0.635, 89, -0.1, (how) => play('latch', { ...how, gain: 0.05 })),                         // 스탠드
+        hop(0.72, 91, -0.33, (how) => play('clink', { ...how, gain: 0.05 })),                         // 유리병
+        /* 다 나오면 뾰로로롱 */
+        [0.84, (wait) => { run('glock', [82, 87, 91, 94, 99, 103], 0.16, 0.055, { wait, wide: 0.6, far: 1.2 }); tide('dawn', { gain: 0.75, up: 0.5, hold: 0.9, down: 3.4, wait, from: 1000, to: 4600 }); run('dust', [94, 96, 99], 0.075, 0.2, { wait: wait + 0.4 }); }]
       ],
       /* 4번: 뚜껑부터 부품이 좌라락 갈라지고, 다른 재질의 컵이 줄지어 나오고, 치수선이 그어진다 */
       parts: [

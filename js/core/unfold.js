@@ -60,6 +60,7 @@
     };
     return {
       show,
+      get at() { return at; },            // 지금 보이는 장
       load: () => (thrifty() ? null : strip.load(name())),
       /* 만질 준비가 되었나. 받지 못했거나 데이터를 아끼는 기기에서는 연속 그림 없이 시작한다 */
       ready: () => thrifty() || Boolean(pack() || strip.get(name())?.failed),

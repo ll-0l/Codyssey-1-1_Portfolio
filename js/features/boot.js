@@ -87,8 +87,10 @@
         const film = !plain && store.state.lit && document.documentElement.classList.contains('opening');      // 첫 화면이 밑에서 기다리고 있을 때만
         if (film) {
           store.set({ part: 1 });
+          el.classList.toggle('keeps', Boolean(Site.boot.wanted?.()));
           if (pour) await pourOut();
           else el.classList.add('still');  // 녹은 유리 그림이 아직 오지 않았다
+          if (rush === 1) await Site.boot.ask?.(el, boot.ring);      // 소리를 열 click을 잠깐 띄운다(boot-tap.js)
         }
         lift(film);
       },
