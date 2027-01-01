@@ -45,15 +45,15 @@
     if (was < 0.56 && state.far >= 0.56) play('lips', { gain: 0.26 * (0.5 + 0.5 * v), rate: 1.05, pan, wet: 0.08 });      // 접힌 주름이 입술까지 올라가 쏙 빠진다
   };
 
-  /* 5번: 내려가며 가죽이 삐걱이고, 아이가 끝까지 당겨 덜컹 멈춘다 */
+  /* 5번: 내려가며 가죽이 삐걱이고, 아이가 끝까지 당겨 덜컹 멈춘다. joint는 진짜 기차 바퀴가 레일 이음새를 넘는 두 박자다 */
   const ride = (v, dt, pan, state) => {
     const was = state.was ?? state.far;
     state.was = state.far;
     beat(state, clamp(state.far - was, 0, 0.2), 7, () => play('leather', { gain: 0.05 + 0.07 * v, rate: between(0.86, 1), pan, wet: 0.08 }));
-    if (was < 0.97 && state.far >= 0.97) play('joint', { gain: 0.36, pan, wet: 0.1 });
+    if (was < 0.97 && state.far >= 0.97) play('joint', { gain: 0.35, pan, wet: 0.1 });
   };
   const sway = (v, dt, pan, state) => {
-    if (state.side !== undefined && state.side !== state.far) play('joint', { gain: 0.26 * v, rate: state.far ? 1 : 0.94, pan: state.far ? 0.15 : -0.15, wet: 0.1 });
+    if (state.side !== undefined && state.side !== state.far) play('joint', { gain: 0.38 * v ** 0.7, rate: state.far ? 1 : 0.94, pan: state.far ? 0.15 : -0.15, wet: 0.1 });
     state.side = state.far;
   };
 
@@ -68,7 +68,7 @@
   Site.feel.learn({
     levels: {
       glass: 0.78, clay: 0.5, stir: 0.95, pencil: 1.45, strap: 0.85, sway: 0.9, world: 1, 'done.glass': 0.33, pop: 0.6, 'done.clay': 0.4, catch: 0.9,
-      key: 0.92, land: 2, roll: 1, seat: 1, snap: 0.85, screen: 1, 'done.world': 0.6, pat: 1.6, hold: 5.4, grab: 1.8, plug: 1.2, current: 2.3, flicker: 2, glow: 0.5, 'done.fairies': 0.76, skill: 0.85,
+      key: 0.92, land: 2, roll: 1, seat: 1, snap: 0.85, screen: 1, 'done.world': 0.8, pat: 1.6, hold: 5.4, grab: 1.8, plug: 1.2, current: 2.3, flicker: 2, glow: 0.5, 'done.fairies': 0.76, skill: 0.85,
       things: 0.62, parts: 0.38
     },
 
@@ -90,7 +90,7 @@
       hold: () => play('leather', { gain: 0.1, wet: 0.06 }),
       catch() {
         play('grasp', { gain: 0.34, pan: 0.05, wet: 0.08 });
-        play('laugh', { gain: 0.085, wait: 0.24, pan: 0.15, wet: 0.14, sky: 0.3, high: 3200 });
+        play('laugh', { gain: 0.25, wait: 0.42, pan: 0.15, wet: 0.1, sky: 0.22 });
       },
       /* 6번: 키를 누르고 뗄 때. 빠르게 이어 치면 손끝이 가볍다 */
       key({ i = 1, way = 'down' }) {
@@ -162,9 +162,9 @@
       /* 4번: 연필이 종이를 긋는 소리. 화면의 연필이 움직이는 동안에만 */
       pencil: { full: 1.4, loops: [['pencil-loop', 0.2, [2600, 6500], [0.86, 1.06], 0.03]] },
       /* 5번 손잡이: 빠르기는 1초에 내려간 정도. 내려가는 동안 전동차가 달리는 실제 녹음이 차올랐다가 멈추면 잦아든다 */
-      strap: { full: 3, loops: [['rail', 0.42, [500, 2600], [0.94, 1.02], 0.05]], grain: ride },
+      strap: { full: 3, loops: [['rail', 0.5, [1500, 5200], [0.94, 1.02], 0.05]], grain: ride },
       /* 처음 들어왔을 때 손잡이가 앞뒤로 흔들리는 빠르기(1초에 몇 도). 한 번 지날 때마다 레일 이음새를 덜컹 넘는다 */
-      sway: { full: 62, loops: [['rail', 0.3, [420, 1500], [0.94, 0.98], 0.12]], grain: sway },
+      sway: { full: 46, loops: [['rail', 0.42, [1400, 4200], [0.94, 0.98], 0.12]], grain: sway },
       /* 6번 ㅇ: 카드에 닿아 1초에 구른 각도 */
       roll: { full: 13, loops: [['wheel', 0.3, [500, 1900], [0.84, 1.12], 0.04]], grain: (v, dt, pan, state, turn) => beat(state, turn, 7, () => play('thock', { gain: 0.05 + 0.05 * v, rate: between(1.15, 1.3), pan, wet: 0.04 })) },
       /* 7번 새벽: 돌리는 동안 현악이 천천히 밝아 온다. 하프는 어쩌다 한 음 */

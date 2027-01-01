@@ -173,7 +173,7 @@
   /* ---------- 걸음 ---------- */
   /* 걸음이 있는 장면에 서 있거나 걸음을 넘기는 중인가. 이때 휠로는 스크롤되지 않고 민 번수만큼 넘어간다 */
   const paced = () => {
-    if (Site.stage.going || Site.stage.sizing || riding() || Site.nav?.state.open) return false;
+    if (!Site.stage || Site.stage.going || Site.stage.sizing || riding() || Site.nav?.state.open) return false;     // 새로고침한 바로 뒤에는 stage.js보다 스크롤 알림이 먼저 오기도 한다
     if (glide) return Boolean(glide.stride);
     return [...paces.values()].some((spots) => { const ys = spots(); return scrollY > ys[0] - NEAR && scrollY < ys.at(-1) + NEAR; });
   };

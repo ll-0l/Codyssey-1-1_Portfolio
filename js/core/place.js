@@ -1,5 +1,6 @@
-/* 떠났다가 돌아오면 보던 자리 그대로.
-   링크로 다른 탭에 다녀오거나, 새로고침하거나, 뒤로 가기로 돌아왔을 때 떠난 장면의 그 자리에 다시 선다.
+/* 떠났다가 돌아오면 보던 자리 그대로, 새로고침하면 첫 화면부터.
+   링크로 다른 탭에 다녀오거나, 뒤로 가기로 돌아오거나, 브라우저가 껐던 페이지를 저절로 다시 열었을 때 떠난 장면의 그 자리에 다시 선다.
+   방문자가 새로고침을 누르면 1번 맨 위에서 다시 시작한다. 만진 장면도 모두 처음으로 돌아간다(완성한 상태는 저장하지 않는다).
    브라우저는 스크롤 값만 기억하는데, 장면의 길이는 그림이 준비되며 달라진다. 그래서 몇 번째 장면의 어디였는지로 적어 두고,
    길이가 다 정해질 때까지 맞춘다. 방문자가 손을 대면 바로 놓는다. stage.js보다 먼저 부른다 */
 (() => {
@@ -70,8 +71,9 @@
   /* ---------- 메뉴, 이름표, 반달로 옮긴 뒤의 뒤로 가기와 앞으로 가기 ----------
      브라우저에 맡기면 # 자리(12번은 제자리보다 한 화면 위)로 먼저 가고, 천천히 스크롤하며 지나는 10번에 붙잡힌다.
      그래서 기록마다 번호(step)와 떠난 자리(place)를 적어 두고 바로 그 자리에 세운다 */
-  const save = () => Site.keep.write(KEY, JSON.stringify(left ?? read()), 'sessionStorage');
-  const trail = new Map();              // 번호 → 떠난 자리. 새로고침하면 비지만, 링크로 떠난 자리는 기록에도 남아 있다
+  const write = (place) => Site.keep.write(KEY, JSON.stringify(place), 'sessionStorage');
+  const save = (gone = false) => write({ ...(left ?? read()), gone });     // gone: 이 페이지를 떠나며 적은 것인가
+  const trail = new Map();              // 번호 → 떠난 자리. 페이지가 새로 열리면 비지만, 링크로 떠난 자리는 기록에도 남아 있다
   const mark = (more) => history.replaceState({ step: now, ...more }, '');
   let now = history.state?.step ?? 0;
   mark({ place: history.state?.place });
@@ -101,28 +103,48 @@
     const seat = place ? rooms[place.at] : room;
     if (seat) focus(seat);              // 자리를 맞추기 전에. preventScroll을 모르는 브라우저가 화면을 밀어도 아래에서 바로잡는다
     if (place) hold(place);
-    else if (room) Site.stage.go(room); // 새로고침한 뒤의 앞으로 가기. 떠난 자리를 모르니 메뉴를 누른 것처럼 간다
+    else if (room) Site.stage.go(room); // 새로 열린 뒤의 앞으로 가기. 떠난 자리를 모르니 메뉴를 누른 것처럼 간다
   });
-  Site.place = { read, step };
+  /* 코드가 페이지를 새로 부르기 바로 전에 부르면, 방문자의 새로고침과 달리 그 자리를 지킨다(features/repos-view.js의 다시 시도) */
+  let stays = false;
+  const stay = () => { stays = true; };
+  Site.place = { read, step, stay };
 
-  /* ---------- 새로고침과 다른 페이지에서 뒤로 가기 ---------- */
-  addEventListener('pagehide', save);
-  /* 브라우저가 메모리를 아끼려고 페이지를 껐다가 저절로 다시 열 때는(사파리에서 잦다) pagehide가 오지 않는다. 스크롤이 멈출 때마다 적어 둔다 */
+  /* ---------- 새로고침, 다른 페이지에서 뒤로 가기, 꺼졌다가 저절로 다시 열림 ----------
+     브라우저는 방문자가 누른 새로고침도, 메모리를 아끼려고 껐다가 저절로 다시 연 것도(사파리에서 잦다) 똑같이 reload라고 알린다.
+     다른 점은 하나다. 새로고침은 떠난다는 알림(pagehide)이 먼저 오고, 꺼질 때는 오지 않는다. 그래서 알림을 받고 적은 자리에는 gone을 함께 적는다.
+     꺼질 때는 적을 틈이 없으니 스크롤이 멈출 때마다 자리를 적어 둔다 */
+  addEventListener('pagehide', () => save(!stays));
+  addEventListener('pageshow', ({ persisted }) => { if (persisted) save(); });      // 떠났던 페이지가 그대로 돌아왔다
   let still = 0;
   addEventListener('scroll', () => { clearTimeout(still); still = setTimeout(save, 400); }, { passive: true });
   const saved = () => {
     try { return JSON.parse(Site.keep.read(KEY, 'sessionStorage')); } catch { return null; }
   };
-  const place = performance.getEntriesByType('navigation')[0]?.type === 'navigate' ? null : saved();
+  const type = performance.getEntriesByType('navigation')[0]?.type;
+  const place = type === 'navigate' ? null : saved();
+  const plain = () => { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); };      // 메뉴로 갔던 장면이 아니라 우리가 정한 자리로
+  let hands = false;
+  HANDS.forEach((name) => addEventListener(name, () => { hands = true; }, { once: true, passive: true }));
+  if (type === 'reload' && (place?.gone ?? true)) {      // 방문자가 새로고침했다
+    const first = { at: 0, gap: 0, time: Date.now() };
+    const top = () => { if (!hands) scrollTo({ top: 0, behavior: 'instant' }); };
+    history.scrollRestoration = 'manual';    // 브라우저가 보던 자리로 되돌리지 않게
+    write(first);
+    mark({ place: first });
+    plain();
+    top();
+    addEventListener('load', top, { once: true });
+    return;
+  }
   if (!place || !rooms[place.at] || Date.now() - place.time > VISIT) { history.scrollRestoration = 'auto'; return; }
+  write({ ...place, gone: false });
   mark({ place });                           // 여기서 뒤로 갔다가 앞으로 와도 이 자리로
-  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);    // 메뉴로 갔던 장면이 아니라 떠난 자리로
+  plain();
   if (!place.at && place.gap <= 0) return;   // 맨 위에서 떠났으면 맞출 것이 없다
   history.scrollRestoration = 'manual';      // 자리는 우리가 맞춘다
   let moved = performance.now();
-  let hands = false;
   const begin = moved;
-  HANDS.forEach((name) => addEventListener(name, () => { hands = true; }, { once: true, passive: true }));
   /* 10번은 그림이 준비되면 길어진다. 그 아래에서는 준비될 때까지 기다린다 */
   const ready = () => document.readyState === 'complete' && (place.at < rooms.indexOf(reel) || reel.matches('.ready, .plain'));
   const settle = () => {

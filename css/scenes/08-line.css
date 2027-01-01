@@ -32,3 +32,10 @@
     top: calc(var(--head) + 6px);
   }
 }
+/* 가장 작은 휴대폰을 눕혔을 때: 조명의 둥근 테가 글자 끝에 닿지 않게 조금 더 줄이고 올린다 */
+@media (min-aspect-ratio: 1/1) and (max-height: 345px) {
+  #scene-8 .line {
+    --main: min(4.6vw, 7.4vh);
+    top: calc(var(--head) + 2px);
+  }
+}

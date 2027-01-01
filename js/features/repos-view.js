@@ -46,7 +46,7 @@
     root.dataset.state = 'error';
     [filter, list].forEach((part) => { part.hidden = true; });
     drawNotice(NOTICES.error);
-    again.addEventListener('click', () => location.reload());
+    again.addEventListener('click', () => { Site.place?.stay(); location.reload(); });     // 이 장면에 그대로 선다
     return;
   }
 

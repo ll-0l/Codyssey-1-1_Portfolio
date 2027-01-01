@@ -190,7 +190,8 @@
       else {
         held = false;
         if (hand.length) pencil.to(hand.at(-1)[1]);
-        hand.forEach(([from, to]) => stroke(inside(box, from), inside(box, to), pen));
+        /* 다 그린 뒤에는 긋지 않는다. 그으면 펼쳐진 그림 위로 도면의 선이 손을 따라 다시 비친다 */
+        if (!bare) hand.forEach(([from, to]) => stroke(inside(box, from), inside(box, to), pen));
         /* 스크롤이나 시간이 키운 만큼은 길을 따라 저절로 그린다. 손으로 키울 때는 손이 지나간 자리만 그려진다 */
         if (!led) drawn = Math.max(drawn, far);
         if (far > before && led) {
