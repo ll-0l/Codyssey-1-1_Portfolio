@@ -178,7 +178,7 @@
     });
     scenes.forEach((scene, index) => {
       if (!busy.has(scene)) Site.portal.clear(scene);
-      const early = index > 0 && scene.now.in <= 0;
+      const early = index > 0 && (scene.now.in <= 0 || scenes[index - 1].now.out <= 0);      // 앞 장면이 아직 나가지 않은 것으로 치는 동안(SEATED)에는 이 장면도 나오지 않는다
       const gone = index < scenes.length - 1 && scene.now.out >= 1;
       /* 막 지나온 장면은 다음 장면 뒤에서 제 크기 그대로 기다린다. 숨겨 두었다가 이음에서 갑자기 크게 꺼내면
          브라우저가 커진 크기로 그림을 새로 칠해, 위로 올라갈 때만 끊긴다. 거꾸로 작아지며 나가는 장면(leave=out)은 필요 없다 */
