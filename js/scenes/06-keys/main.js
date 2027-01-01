@@ -160,7 +160,7 @@
     held = now.hold; help();
     /* 꺼 둔 채 내려가면 다 내려가기 조금 전에 스위치가 켜진다. 그래도 꺼져 있으면 나가는 순간 켜진 모습으로 맞춘다(이음 그림이 거기서 시작한다) */
     if (off() && ((held > .9 && deep <= .9) || now.out > 0)) { toggle(); if (now.out > 0) finish(); } deep = held;
-    if (!active && helped && now.out === 0) { helped = false; reset(); }   /* 저절로 눌린 것은 앞으로 되돌아가면 비워, 다시 만져 볼 수 있게 한다 */
+    if (!active && (helped || ball()) && now.out === 0) { helped = false; reset(); }   /* 앞으로 되돌아가면 비워, 다른 장면처럼 다시 만져 볼 수 있게 한다 */
   });
   /* 7번으로 가는 이음 그림은 ㅇ이 스위치에 앉은 모습에서 시작한다 */
   Site.film.place(scene, (side, kind) => (ready ? View.film(kind) : null), View.shape);

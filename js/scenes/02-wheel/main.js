@@ -9,6 +9,8 @@
   const play = Site.touch(el, {
     pad,
     reach: 5,
+    once: 0.7,                            // 흙을 한 번 쓱 문지르거나
+    round: [0.5, 0.46, 0.26, 0.10],       // 둘레를 한 바퀴 돌리면 나머지는 저절로 자란다
     more: 4,
     fast: 0.42,
     trial: 0.32,

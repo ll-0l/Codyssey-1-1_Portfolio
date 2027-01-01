@@ -127,7 +127,7 @@
     bursts: {
       /* 4번: 갈라지기 바로 앞, 철사 반쪽이 흙으로 채워지는 때 */
       fill: [[0.04, (wait) => tide('halo', { gain: 0.3, up: 0.35, hold: 0.2, down: 1.2, wait })]],
-      /* 3번: 저은 소용돌이에서 물건이 차례로 솟는다. 숫자는 images/joins/stir-*.bin에서 그 물건이 컵 밖으로 나와 보이는 때다 */
+      /* 3번: 저은 소용돌이에서 물건이 차례로 솟는다. 숫자는 소리의 차례이고, js/scenes/03-tea/pop.js가 물건이 튀어나오는 때를 여기에 맞춘다 */
       things: [
         [0.015, (wait) => tide('halo', { gain: 0.24, up: 1.5, hold: 0.5, down: 3, wait })],
         thing(0.185, 63, 0.26, (how) => play('wood', { ...how, gain: 0.09, rate: 0.72 })),            // 의자

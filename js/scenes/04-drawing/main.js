@@ -146,6 +146,7 @@
   const touch = Site.touch(el, {
     pad,
     reach: 2.8,
+    strokes: 2,              // 두 번 슥슥 그으면 나머지는 저절로 그려진다
     more: Infinity,          // 문지르기만으로는 넘어가지 않는다. 컵을 누르거나 스크롤한다
     fast: 0.36,
     dive: 3600,

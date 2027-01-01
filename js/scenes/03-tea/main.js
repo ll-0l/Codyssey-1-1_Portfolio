@@ -1,4 +1,4 @@
-/* 3번 컵. 컵을 저으면 재료가 떠올라 컵으로 빨려 들어가며 속이 은하처럼 물들고, 다 저으면 우산, 스탠드, 의자 같은 물건들이 솟아오른 뒤 문장이 나온다.
+/* 3번 컵. 컵을 저으면 재료가 떠올라 컵으로 빨려 들어가며 속이 은하처럼 물들고, 다 저으면 우산, 스탠드, 의자 같은 물건들이 하나씩 뿅뿅 튀어나온 뒤(pop.js) 문장이 나온다.
    이음 34는 물건들이 떠 있는 그림에서 시작한다. 순서는 js/core/touch.js, 연속 그림은 js/core/unfold.js, 손끝의 물결은 water.js, 물 겉면의 자리는 places.js가 맡는다 */
 (() => {
   'use strict';
@@ -8,7 +8,7 @@
   const sheet = document.getElementById('three-stir');
   if (!el || !pad || !canvas || !sheet || !Site.three || !Site.unfold) return;
   const { places, water } = Site.three;
-  const STIRRED = 48;                     // 묶음에서 다 저은 장. 그 뒤는 물건들이 솟아오르는 장이다(간추려 뽑은 번호는 만들기-이야기/v08의 fr9.sh)
+  const STIRRED = 48;                     // 묶음에서 다 저은 장. 그 뒤의 한 장은 물건의 그림자까지 든 바탕이고, 물건은 pop.js가 그 위에 얹는다(뽑는 법은 만들기-이야기/v08의 fr9.sh와 pops.py)
   const view = el.querySelector('.view');
   const CROP = { wide: [0.47, 0.40, 0.31, 0.25], tall: [0.27, 0.455, 0.46, 0.125] };    // 그림에서 떼어 낼 자리(x, y, 너비, 높이)
   const LIGHT = {
@@ -66,6 +66,8 @@
   /* 들어오는 동안(이음 23)에는 젓기 전 그림이 그대로 있고, 물결은 이음 그림이 걷히는 만큼만 드러난다 */
   Site.stage.add(el, (now) => { canvas.style.opacity = Math.max(0, 1 - (1 - now.in) / FADE).toFixed(3); });
 
+  const pop = Site.three.pop?.make(view, pad);                                               // 튀어나오는 물건들
+  const finished = () => [...view.querySelectorAll('.done')].find((one) => one.matches(Site.theme.dark ? '.night' : '.day'))?.querySelector('img');
   const stirrer = Site.three.stirrer?.(view, pad, places, ([x, y]) => drop(x, y, 0.8));      // 컵에 꽂힌 머들러
   let stirred = false;                    // 지금 손이 머들러로 젓고 있나
   let ringing = false;
@@ -75,10 +77,12 @@
   const touch = Site.touch(el, {
     pad,
     reach: 3,
+    once: 0.9,                            // 한 바퀴만 저으면 나머지는 저절로 저어진다
+    round: [0.51, 0.36, 0.26, 0.15],
     more: 2.2,
-    fast: 0.32,
+    fast: 0.45,
     dive: 3600,
-    after: 2.4,                           // 물건들이 솟아오르는 때(초)
+    after: Site.three.pop?.LONG ?? 1.5,   // 물건들이 튀어나오는 때(초)
     trial: 0,                             // 시범에서는 빛이 젓는 길과 물결만 보인다. 재료는 방문자가 저을 때부터 떠오른다
     sink: 0.25,                           // 마우스가 지나가다 조금 떠오른 재료는 도로 가라앉는다
     path: (x) => { const a = (0.5 - 4 * x) * Math.PI; return [0.51 + 0.26 * Math.cos(a), 0.36 + 0.15 * Math.sin(a)]; },   // 물 위를 두 바퀴 젓는다
@@ -101,12 +105,13 @@
       drops.forEach((one) => { one[2] = Math.min(9, one[2] + dt); });
       under = reel.show(far, bloom, dt);
       el.classList.toggle('blooming', bloom > 0);
-      Site.feel?.burst('things', bloom && 0.05 + 0.95 * bloom);                    // 물건이 솟는 소리. 그림의 장과 같은 때에
+      pop?.draw(kind(), Site.theme.dark ? 'night' : 'day', under === false ? 0 : bloom, Boolean(under), finished(), (count) => drop(0.3 * Math.cos(count * 2.4), 0.3 * Math.sin(count * 2.4), 0.45));      // 하나 나올 때마다 물이 튄다
+      Site.feel?.burst('things', bloom && (Site.three.pop?.score(bloom) ?? bloom));          // 물건이 나올 때 그 물건의 소리
       if (stirrer) {
         const art = kind();
         stirrer.dress(Site.theme.dark ? 'night' : 'day');
         if (led && far > before && !stirred && since > LINGER) stirrer.turn(dt);                     // 저절로 저어질 때는 머들러가 혼자 돈다
-        const pace = stirrer.step(art, dt, { here: now.in === 1 && now.out === 0, clear: 1 - Math.min(1, far * 3), gone: Math.min(1, bloom / 0.22) });
+        const pace = stirrer.step(art, dt, { here: now.in === 1 && now.out === 0, clear: 1 - Math.min(1, far * 3), gone: Math.min(1, bloom / 0.26) });
         if (stirrer.held) el.classList.add('handled');                             // 마법의 빛이 ㅇ을 거두어 머들러가 보이게
         since = stirred ? 0 : since + dt;
         if (since < LINGER && far < 1) { Site.feel?.flow?.('stir', pace, 0.25); ringing = true; } else if (ringing) { Site.feel?.flow?.('stir', 0, 0); ringing = false; }
@@ -122,6 +127,7 @@
   Site.stage.near(el, async () => {
     come = true;
     reel.load();
+    pop?.load(kind(), Site.theme.dark ? 'night' : 'day');
     try {
       surface = water?.make(canvas) ?? null;
       await surface?.ready;
@@ -134,6 +140,7 @@
     held = '';
     if (!come) return;
     reel.load();
+    pop?.load(kind(), Site.theme.dark ? 'night' : 'day');
     reel.keep(true, touch.far);
     under = reel.show(touch.far, touch.bloom, 0);
   };

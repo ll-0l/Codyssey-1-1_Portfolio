@@ -85,6 +85,24 @@
     node.connect(cut).connect(ac.destination);
     return node;
   };
+  /* 만지는 소리는 장면 사이에서 오래 쉰다. 그동안 브라우저가 길을 닫지 않게 소리 없는 1초를 계속 돌리고, 혼자 멈췄으면 다시 연다(배경음악의 길과 같다) */
+  const keep = (road) => {
+    const hum = road.createBufferSource();
+    hum.buffer = road.createBuffer(1, road.sampleRate, road.sampleRate);
+    hum.loop = true;
+    hum.connect(road.destination);
+    hum.start();
+    road.addEventListener('statechange', () => {
+      if (road === ac && Site.music?.on && !document.hidden && !['running', 'closed'].includes(road.state)) road.resume().catch(() => {});
+    });
+  };
+  /* 열려 있다고 하면서 시간이 흐르지 않는 길은 멎은 것이다. 2초마다 앞의 시간과 견주어 보고, 멎었으면 다음에 누를 때 새로 연다 */
+  let seen = null;
+  setInterval(() => {
+    const before = seen;
+    seen = ready() && !document.hidden ? { road: ac, time: ac.currentTime } : null;
+    if (seen && before?.road === ac && seen.time - before.time < 0.1) worn = true;
+  }, 2000);
   /* 누른 순간에 불러야 한다. 브라우저는 방문자가 누르기 전의 소리를 막는다 */
   const wake = () => {
     if (worn && ac) { ac.close().catch(() => {}); ac = null; live.clear(); }
@@ -95,6 +113,7 @@
       ac = new Context({ latencyHint: 'interactive' });
       air = room(0.9, 0.16, 350, 0.006);
       sky = room(3.2, 0.72, 260, 0.03);
+      keep(ac);
       load();
     }
     if (ac.state !== 'running') ac.resume().catch(() => {});
@@ -188,7 +207,7 @@
     /* 첫 누르기에 소리 길이 막 열리는 중이면 열리자마자 낸다. 무선 이어폰은 처음 열릴 때 1초쯤 걸려 그만큼 기다린다 */
     if (!ready()) {
       const asked = performance.now();
-      if (!Site.music?.on || ac?.state !== 'suspended' || document.hidden) return false;
+      if (!Site.music?.on || !ac || ac.state === 'closed' || document.hidden) return false;
       ac.resume().then(() => { if (ready() && performance.now() - asked < (ac.currentTime < 0.5 ? 1500 : 300)) hit(name, how); }).catch(() => {});
       return true;
     }

@@ -48,6 +48,10 @@
 .view .stirrer[hidden] {
   display: none;
 }
+/* 튀어나오는 물건들(pop.js)은 컵 속의 물결보다 앞에 있다 */
+.view .pops {
+  z-index: 4;
+}
 @media (max-aspect-ratio: 4/5) {
   #three-tea {
     --px: 50%;

@@ -22,6 +22,7 @@
   const readers = new Map();            // 장면 → 진행률을 받는 함수들
   const BEHIND = 0.7;                   // 지나온 장면이 뒤에서 기다리는 길이: 화면 높이의 배수
   const AHEAD = 0.7;                    // 다음 장면을 미리 칠해 두기 시작하는 거리
+  const SEATED = 2;                     // 장면의 끝자리에서 이만큼(px)까지는 아직 나가지 않은 것이다. 끝자리에 서면 소수점 아래가 남아, 멈춰 있는데도 나가는 중으로 셈하던 것을 막는다
   let W = 0;
   let wide = 0;                         // 마지막으로 잰 때의 창 너비
   let H = 0;
@@ -116,10 +117,11 @@
   const progress = (scene, y) => {
     if (scene.stage && !calm.matches) {
       const at = y - scene.top;
+      const past = at - scene.in - scene.hold;
       return {
         in: scene.in ? clamp(at / scene.in) : 1,
         hold: scene.hold ? clamp((at - scene.in) / scene.hold) : 0,
-        out: scene.out ? clamp((at - scene.in - scene.hold) / scene.out) : 0,
+        out: scene.out && past > SEATED ? clamp(past / scene.out) : 0,
         active: at > 0 - (scene.in ? 0 : H) && at < scene.in + scene.hold + scene.out + (scene.out ? 0 : H - 2)   // 다 밀려난 자리에서는 쉰다
       };
     }

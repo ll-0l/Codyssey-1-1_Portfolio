@@ -16,6 +16,7 @@
   const SCROLL = { get from() { return thumb.matches ? 0.16 : 0.32; }, to: 0.74 };
   const RAISE = 0.3;                        // 자라는 동안 그릇이 떠오르는 데 쓰는 몫
   const { ENOUGH } = Site.finger;           // 손으로 이만큼 키우면 나머지는 물레가 마저 돌려 완성한다
+  const ONCE = { push: 0.22, lap: 0.7 };     // 그만큼 자라지 않았어도 누른 채 한 번 쓱 밀거나(바퀴 수), 한쪽으로 한 바퀴 돌리면 이어진다. 그냥 지나가는 마우스는 한쪽으로 돌지 않으므로 바퀴는 누르지 않아도 친다
   const RIM = 1.4;                          // 물레를 잡을 수 있는 자리: 물이 고인 판의 몇 배까지
   const LAP = { in: 0.6, out: 1.6 };        // 가로 그림에서 그릇 둘레를 크게 돌리는 손: 시범의 빛이 도는 길의 몇 배 안쪽부터 몇 배 바깥까지
   const HOVER = 0.5;                        // 누르지 않고 마우스만 지나간 것은 절반만 친다. 다른 데로 가던 마우스가 세계를 다 키워 버리지 않게
@@ -47,6 +48,8 @@
   let light = null;        // 시범을 보이는 빛 (js/core/finger.js)
   let ghost = null;        // 그 빛의 자리
   let rubbed = 0;          // 마우스가 이어서 문지른 바퀴 수
+  let given = 0;           // 누른 채 물레를 민 바퀴 수
+  let wound = 0;           // 한쪽으로 돌린 바퀴 수
   let pause = 0;           // 마지막으로 문지르거나 스크롤한 뒤 지난 때(초)
   let idle = 0;
   let wait = 0;
@@ -61,7 +64,8 @@
   const here = () => now.in === 1 && now.out === 0;
   /* 막 들어와 화면이 붙잡혀 있는 동안 댄 손가락은 앞 장면에서 이어 쓸던 중일 수 있다. 옆으로도 움직이거나 오래 대고 있어야 물레를 만진 것으로 본다 */
   const rubs = () => !at.early || (at.side > SIDE && at.side * 2 > at.rise) || performance.now() - at.since > LONG;
-  const meant = () => (at.down && rubs()) || rubbed > MEANT;
+  const once = () => given >= ONCE.push || Math.abs(wound) >= ONCE.lap;
+  const meant = () => (at.down && rubs()) || rubbed > MEANT || once();
   const hold = () => grip.open(live && here() && (state === 'spin' || state === 'grow' || (state === 'ring' && wait < READ)));   // 이때만 손가락을 붙잡는다. 문장을 읽은 뒤에는 물레 위를 쓸어도 스크롤된다
 
   /* ---------- 순서 ---------- */
@@ -69,7 +73,7 @@
   const grown = (on) => { el.dataset.grown = on ? 'yes' : 'no'; };    // 다 자란 마을은 마법의 빛에 창문을 켠다 (js/magic/reply.js)
   const reset = () => {
     state = 'spin';
-    idle = wait = swell = rubbed = 0;
+    idle = wait = swell = rubbed = given = wound = 0;
     alone = waited = hurry = leaving = false;
     wheel.reset();
     say(false);
@@ -90,7 +94,7 @@
   /* 물레가 돈 만큼 자라게 한다. 스크롤이 바라는 만큼보다 덜 돌았으면 물레가 서둘러 돈다 */
   const follow = (dt) => {
     const t = clamp((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from));
-    const enough = state === 'grow' && here() && Math.max(wheel.grown, growth.whole) >= ENOUGH;      // 이만큼 자랐으면 손을 대고 있든 떼든 나머지는 물레가 마저 돌려 완성한다
+    const enough = state === 'grow' && here() && (once() || Math.max(wheel.grown, growth.whole) >= ENOUGH);      // 이만큼 자랐으면 손을 대고 있든 떼든 나머지는 물레가 마저 돌려 완성한다
     const want = now.out > 0 || alone || enough ? 1 : t * t * (3 - 2 * t);
     if (state === 'spin' && want > 0) { state = 'grow'; pause = 0; }
     if (state === 'grow' && here() && !at.down && pause - AGAIN > Site.finger.ALONE && !alone) alone = waited = true;      // 조금 돌리다 멈춘 사람에게도 나머지를 마저 보인다
@@ -187,6 +191,7 @@
   const lead = (dt) => {
     pause = at.down ? 0 : pause + dt;
     if (pause > 0.5) rubbed = Math.max(0, rubbed - dt);
+    if (pause > 0.3 && !once()) wound = Math.sign(wound) * Math.max(0, Math.abs(wound) - dt * 0.5);
     const before = ghost;
     const more = state === 'grow' && !alone && !at.down && growth.whole < ENOUGH;      // 돌리다 멈춘 사람에게도 처음부터 다시 보인다. 이때는 길만 보이고 물레는 돌리지 않는다
     const t = here() && (state === 'spin' || more) ? light.turn(state === 'spin' ? idle : pause - AGAIN) : 0;
@@ -369,10 +374,20 @@
     const [x, y, rx, ry] = demo.orbit;
     return -Math.atan2((v - y) / ry, (u - x) / rx) / (2 * Math.PI);
   };
+  /* 손이 a에서 b로 가며 그릇 둘레를 돈 바퀴 수. 그릇 바로 위를 지날 때는 각이 뛰므로 세지 않는다 */
+  const wind = (a, b) => {
+    const [x, y, rx, ry] = demo.orbit ?? scene.pond;
+    const [p, q] = [a, b].map(([u, v]) => [(u - x) / rx, (v - y) / ry]);
+    const way = Math.atan2(p[0] * q[1] - p[1] * q[0], p[0] * q[0] + p[1] * q[1]);
+    const inner = Math.min(Math.hypot(...p), Math.hypot(...q));
+    const outer = Math.max(Math.hypot(...p), Math.hypot(...q));
+    return inner > 0.3 && outer < 1.9 && Math.abs(way) < 2.4 ? way / (2 * Math.PI) : 0;
+  };
   /* 손이 a에서 b로 지나간 만큼 물레를 민다. 판 위에서는 판을 잡고 돌리듯, 흙과 세계 위에서는 앞면을 옆으로 밀듯. 그릇 둘레를 크게 돌면 돈 만큼 */
   const turn = (a, b, shown = false) => {
     const [x, y, rx, ry] = scene.pond;
     const lap = laps(...b);
+    if (!shown && rubs()) { wound += wind(a, b); pause = 0; }
     const over = !lap && (within(...b, scene.world) || (growth.clay < 0.6 && within(...b, scene.clay)));
     if (!lap && !over && !within(...b, [x, y, rx * RIM, ry * RIM])) return;
     const plain = Math.hypot(b[0] - a[0], (b[1] - a[1]) / scene.ratio) / (2 * Math.PI * scene.clay[2]);
@@ -381,6 +396,7 @@
     if (state === 'spin' && !shown && meant() && stage.loaded[side()]) state = 'grow';
     const way = over ? plain * Math.sign(b[0] - a[0]) * (Math.abs(b[0] - a[0]) * scene.ratio > Math.abs(b[1] - a[1]) * 0.3) : lap ? round(...b) - round(...a) : angle(...b) - angle(...a);
     const turns = over ? way : spin(way);
+    if (!shown && at.down && rubs()) given += Math.abs(turns);
     const much = shown || at.down ? 1 : HOVER;
     wheel.push(Math.abs(turns) > plain * 0.3 ? turns * much : 0, plain * 0.6 * much);
   };
