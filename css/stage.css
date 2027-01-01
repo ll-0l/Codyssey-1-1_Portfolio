@@ -132,7 +132,8 @@
 .staged [data-told] > .stage > .line > * + * {
   transition-delay: .07s;
 }
-.staged [data-told="no"] > .stage > .line > * {
+.staged [data-told="no"] > .stage > .line > *,
+.staged [data-cover] > .stage > .line > * {
   opacity: 0;
   transform: translateY(22px) scale(.96);
   transition: opacity .15s, transform 0s .15s;
@@ -149,6 +150,12 @@
   z-index: 2;                    /* 장면이 가장자리에 덧댄 띠보다 위에 놓는다 */
   inset: 0;
   pointer-events: none;
+}
+/* 완성된 장면 위에 만들기 전 그림을 덮었다 걷는다(js/core/film.js의 drape). 장면 안의 어느 것보다 위에 있다 */
+.film.veil {
+  z-index: 9;
+  opacity: 0;
+  transition: opacity 0s linear;
 }
 .film canvas {
   width: 100%;

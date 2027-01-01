@@ -125,11 +125,11 @@
     const far = leaned();
     if (!far) return null;
     if (far > 0) return lean.high + far;
-    const slack = Site.touch?.made(lean.el) ? SLIP : 0;      // 만든 것이 있는 장면은 위로 살짝 스친 것으로 풀리지 않게
+    const slack = Site.made(lean.el) ? SLIP : 0;             // 완성한 장면은 위로 살짝 스친 것으로 이음 그림에 덮이지 않게
     return far < -slack ? lean.low + far + slack : lean.y;
   };
   const forget = () => { lean = wish = asked = null; next = 0; };
-  /* 조금 쓸다 말았으면 다 본 화면으로 되돌린다. 아래로 스쳤던 것은 이음이 시작되는 자리에 둔다. 처음 댄 자리로 데려가면 장면이 위로 되돌아온 줄 알고 만든 것을 푼다 */
+  /* 조금 쓸다 말았으면 다 본 화면으로 되돌린다. 아래로 스쳤던 것은 이음이 시작되는 자리에 둔다 */
   const drop = () => {
     const far = leaned();
     if (far) was = far > 0 ? lean.high : lean.y;
@@ -460,12 +460,12 @@
       const far = leaned();
       const lined = far ? over() : null;
       const next = far > 0 ? Math.max(y, lean.high) : far && lined < lean.low ? Math.min(y, lean.low) : y;      // 화면이 그대로인 길이는 건너뛴다
-      /* 위로 떠날 때는 만든 것이 처음으로 다 풀린 뒤에 이음을 보여 준다. 이음의 그림은 만들기 전 모습에서 시작한다 */
+      /* 이음의 그림은 만들기 전 모습에서 시작한다. 위로 떠날 때는 만들다 만 것이 처음으로 다 풀리거나(undo), 완성된 그림 위로 이음의 마지막 장이 다 덮인(cover) 뒤에 이음을 보여 준다 */
       const last = Site.stage.shown;
-      const made = (far < 0 || glide?.way < 0) && scenes.find(({ seat }) => last >= seat - NEAR && next < seat - NEAR);
-      if (made && Site.touch?.undo(made.el)) {
+      const i = far < 0 || glide?.way < 0 ? scenes.findIndex(({ seat }) => last >= seat - NEAR && next < seat - NEAR) : -1;
+      if (i > 0 && (Site.touch?.undo(scenes[i].el) || Site.film.cover(scenes[i - 1], scenes[i]))) {
         if (glide) glide.start = performance.now();
-        return made.seat;
+        return scenes[i].seat;
       }
       if (far) return next;
       if (!held) return y;

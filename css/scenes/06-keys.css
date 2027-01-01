@@ -747,6 +747,7 @@
 #six-stage #six-keys button {
   position: absolute;
   border-radius: 18%;
+  touch-action: manipulation;    /* 빠르게 잇따라 눌러도 화면이 확대되지 않는다 */
 }
 /* ㅇ을 누르기 전까지는 키를 훑어도 화면이 스크롤되지 않는다(js/scenes/06-keys/keys.js의 grab) */
 #six-stage #six-keys.open button {

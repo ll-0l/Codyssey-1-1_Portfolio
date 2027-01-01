@@ -62,6 +62,7 @@
   const sun = () => (night() ? 1 : 0);
 
   const here = () => now.in === 1 && now.out === 0;
+  const kept = () => Site.made.kept(el);    // 완성하고 떠났다 돌아왔다. 더는 만져지지 않는다(js/core/made.js)
   /* 막 들어와 화면이 붙잡혀 있는 동안 댄 손가락은 앞 장면에서 이어 쓸던 중일 수 있다. 옆으로도 움직이거나 오래 대고 있어야 물레를 만진 것으로 본다 */
   const rubs = () => !at.early || (at.side > SIDE && at.side * 2 > at.rise) || performance.now() - at.since > LONG;
   const once = () => given >= ONCE.push || Math.abs(wound) >= ONCE.lap;
@@ -123,7 +124,7 @@
     const vane = stage.sweep >= 1 && at.on && scene.sails.some(([x, y, r]) => Math.hypot((u - x) * scene.ratio, v - y) < r * scene.ratio * 1.25);
     gust = near(gust, vane ? 7 : 1, dt * (vane ? 3 : 0.8));
     const [px, py, prx, pry] = scene.pond;
-    canvas.classList.toggle('touchable', hit ? state !== 'done' : within(u, v, [px, py, prx * RIM, pry * RIM]) || laps(u, v));
+    canvas.classList.toggle('touchable', !kept() && (hit ? state !== 'done' : within(u, v, [px, py, prx * RIM, pry * RIM]) || laps(u, v)));
     canvas.classList.toggle('alive', vane);
     if (at.on) {
       hand[0] = near(hand[0], u, dt * 14);
@@ -251,8 +252,9 @@
     if (!here()) light?.hide();
     hold();
     if (!live) { if (next.active && next.in === 1) late(); return; }
-    if (next.in < 1 && state !== 'spin' && next.out <= 0) {          // 앞 장면으로 돌아가면 세계가 다시 그릇으로 가라앉는다
-      if (next.in <= 0) reset();
+    if (next.in < 1 && state !== 'spin' && next.out <= 0) {          // 다 자라기 전에 앞 장면으로 돌아가면 세계가 다시 그릇으로 가라앉는다
+      if (Site.made(el)) { if (state !== 'done') finish(); }
+      else if (next.in <= 0) reset();
       else { state = 'back'; say(false); }
     }
     if (next.out >= 1 || (next.out > 0 && before.out >= 1)) { if (state !== 'done') finish(); }
@@ -292,7 +294,7 @@
   const open = async () => {
     const want = shape();
     if (kind === want) { place(); wake(); return; }
-    const done = now.in > 0 && (state === 'ring' || state === 'done' || now.hold > SCROLL.to || now.out > 0);   // 멀리 갔다가 위에서 다시 내려오면 처음의 그릇이다
+    const done = Site.made(el) || (now.in > 0 && (state === 'ring' || state === 'done' || now.hold > SCROLL.to || now.out > 0));   // 완성하지 않고 멀리 갔다가 위에서 다시 내려오면 처음의 그릇이다
     const part = now.in > 0 && state === 'grow' ? wheel.grown : 0;      // 자라던 중에 휴대폰을 돌리거나 창을 바꾸면 그만큼 자란 데서 이어 간다
     kind = want;
     asked = '';
@@ -414,8 +416,8 @@
   };
   const spots = [canvas, grip.pad];
   const hear = (name, act) => spots.forEach((spot) => spot.addEventListener(name, act));
-  hear('pointermove', (event) => { point(event); at.on = event.pointerType === 'mouse' || event.buttons > 0; });
-  hear('pointerdown', (event) => { at.down = true; at.on = at.on && event.pointerType === 'mouse'; point(event); at.on = true; at.moved = 1; Object.assign(at, { early: event.pointerType !== 'mouse' && Site.pause.early, since: performance.now(), side: 0, rise: 0 }); });
+  hear('pointermove', (event) => { point(event); at.on = !kept() && (event.pointerType === 'mouse' || event.buttons > 0); });
+  hear('pointerdown', (event) => { at.down = true; at.on = at.on && event.pointerType === 'mouse'; point(event); at.on = !kept(); at.moved = 1; Object.assign(at, { early: event.pointerType !== 'mouse' && Site.pause.early, since: performance.now(), side: 0, rise: 0 }); });
   ['pointerup', 'pointercancel'].forEach((name) => hear(name, (event) => { at.down = false; if (event.pointerType !== 'mouse') at.on = false; }));
   hear('pointerleave', ({ relatedTarget }) => { if (!spots.some((spot) => spot.contains(relatedTarget))) at.on = at.down = false; });   // 캔버스와 잡는 자리 사이를 오가는 것은 떠난 것이 아니다
   /* 물레 위에서도 다른 장면으로 가려고 쓸면 보내 준다. 아래로 가려는 것이면 세계가 스스로 마저 자라고, 그다음부터는 그냥 스크롤된다 */

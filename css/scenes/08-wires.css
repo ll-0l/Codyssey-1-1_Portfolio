@@ -85,9 +85,6 @@
   opacity: 1;
   transition: opacity .3s;
 }
-.play[data-phase="fade"] .lit {
-  animation: eight-fade .45s .1s ease-out both;
-}
 @keyframes eight-flicker {
   0% { opacity: 0; }
   16% { opacity: .62; }
@@ -100,10 +97,6 @@
 @keyframes eight-bloom {
   from { --spread: 46%; }
   to { --spread: 190%; }
-}
-@keyframes eight-fade {
-  from { opacity: 1; }
-  to { opacity: 0; }
 }
 
 #scene-8 .coat {
@@ -203,7 +196,7 @@
 #scene-8.play[data-told="no"] .stage {
   cursor: pointer;
 }
-/* 불이 켜진 뒤에는 플러그 위에서 위아래로 쓸어도 화면이 넘어간다. 옆으로 끌면 그대로 뽑힌다 */
+/* 불이 켜진 뒤에는 플러그가 뽑히지 않는다. 그 위에서 위아래로 쓸면 화면이 넘어간다 */
 #scene-8[data-told="yes"] .plug {
   touch-action: pan-y;
 }
@@ -234,9 +227,6 @@
 .play:is([data-phase="bloom"],[data-phase="lit"]) .about-me > * {
   opacity: 1;
   transition: opacity .7s .6s;
-}
-.play[data-phase="fade"] .about-me > * {
-  transition: opacity .1s;
 }
 .about-me {
   --sx: 0;

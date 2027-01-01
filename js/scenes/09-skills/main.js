@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const Theme = { get dark() { return Site.theme.dark; } };   // 낮밤은 사이트의 토글을 따른다
-  const { SCENES, ease, fit, room, Shade, Light, Skills, Tour } = Site.nine;
+  const { SCENES, ease, fit, room, Shade, Light, Skills, Tour, chime } = Site.nine;
 
   const $ = id => document.getElementById(`nine-${id}`), stage = $('stage'), bar = $('sun');
   let key, scene, b, top, W, H, last = performance.now(), down = null, said = -1, shown = false, seen = null;
@@ -41,7 +41,7 @@
     if (!active || covered) { looping = false; if (shown && !Light.right) swap(); return; }   // 화면에 없을 때는 쉰다
     const dt = Math.min(.05, (n - last) / 1000); last = n; if (coming) Shade.calm(); const e = end = Shade.step(dt); b.y = top - scene.pan * b.k * ease(.45, 1, e.far);
     if (gl) { if (!shown) Light.settle(); Light.draw(scene, e, n / 1000); if (Light.right && !shown) { shown = true; stage.classList.add('ready'); setTimeout(() => { if (shown) under.width = under.height = 1; }, 700); } } else under.style.transform = `translateY(${b.y - top}px)`;
-    Skills.follow(e, scene, b); if (coming) meet(false); else if (e.grow > .5) meet(!touring());
+    Skills.follow(e, scene, b); chime(e, Shade.at, !coming && !Site.stage.going && !Site.pull?.going); if (coming) meet(false); else if (e.grow > .5) meet(!touring());
     if (Shade.held) tour.stop(); else if (touring() && turn === 1 && (tour.at || e.grow > .9)) tour.step(dt);
     if (!tour.at && Shade.at && Shade.at !== turn && !Shade.held && !coming && Shade.idle > .5 && Site.pause.steps(scene9)) { turn = Shade.at; dots(); Site.pause.sit(scene9, turn - 1); }   // 손가락이나 키보드로 고른 역량에 스크롤을 맞춘다
     if (Shade.at !== said) { said = Shade.at; bar.value = said; bar.setAttribute('aria-valuetext', said ? Skills.name(said) : '의령'); }

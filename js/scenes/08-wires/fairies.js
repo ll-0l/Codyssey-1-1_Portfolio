@@ -32,7 +32,7 @@
     }
 
     release(place) {
-      this.resize(); this.place = place; this.alive = true; this.leaving = 0; this.t0 = performance.now(); this.dust = [];
+      this.resize(); this.place = place; this.alive = true; this.t0 = performance.now(); this.dust = [];
       this.list = place.fairies.map(([x, y, size, rx, ry, speed], i) => ({x, y, size, rx, ry, speed, i, ph: i * 1.9, delay: i * 260, px: 0, py: 0, sx: 0, sy: 0, face: 1, tilt: 0}));
       this.ask();
     }
@@ -49,14 +49,11 @@
     // 바로 사라진다. 멀어지면 캔버스도 비운다
     clear() { cancelAnimationFrame(this.raf); this.alive = false; this.list = []; this.canvas.width = this.canvas.height = 1; }
 
-    dismiss() { this.leaving = performance.now(); }
-
     frame(now) {
       if (!this.on || !this.alive) return;
       const {ctx, box, d} = this, bulb = this.place.bulb;
       ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, this.w, this.h);
-      const out = this.leaving ? Math.max(0, 1 - (now - this.leaving) / 450) : 1;
-      this.drawDust(now, out);
+      this.drawDust(now);
       for (const f of this.list) {
         const age = now - this.t0 - f.delay; if (age < 0) continue;
         const k = this.calm ? 1 : ease(Math.min(1, age / 2100)), s = this.calm ? 0 : age / 1000 * f.speed;
@@ -67,12 +64,11 @@
         const vx = x - (f.px || x), vy = y - (f.py || y);
         if (Math.abs(vx) > .12) f.face += ((vx > 0 ? -1 : 1) - f.face) * .12;
         f.tilt += (Math.max(-.45, Math.min(.45, vx * .10)) - f.tilt) * .08;
-        const size = Math.max(box.w * f.size, f.size > this.place.big ? 56 : 36), a = out * Math.min(1, age / 350);
+        const size = Math.max(box.w * f.size, f.size > this.place.big ? 56 : 36), a = Math.min(1, age / 350);
         if (!this.calm && Math.random() < .16 && Math.hypot(vx, vy) > .2) this.dust.push({x, y: y + size * .3, r: .7 + Math.random() * 1.5, t: now, life: 900 + Math.random() * 900, dx: (Math.random() - .5) * 10});
         this.draw(f, x, y, size, a, now); f.px = x; f.py = y;
       }
-      if (this.leaving && !out) { this.alive = false; ctx.clearRect(0, 0, this.w, this.h); return; }
-      if (!this.calm || this.leaving || !this.sheet.complete || now - this.t0 < 2600) this.ask();
+      if (!this.calm || !this.sheet.complete || now - this.t0 < 2600) this.ask();
     }
 
     // 마우스가 다가오면 수줍게 비켰다가 돌아온다
@@ -82,9 +78,9 @@
       f.sx += (tx - f.sx) * .07; f.sy += (ty - f.sy) * .07;
     }
 
-    drawDust(now, out) {
+    drawDust(now) {
       const {ctx} = this; this.dust = this.dust.filter((p) => now - p.t < p.life);
-      for (const p of this.dust) { const q = (now - p.t) / p.life; const s = p.r * (1 - q * .5) * 6; ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, q * 1.4 + .15)) * (1 - q) * .8 * out; ctx.drawImage(this.speck, p.x + p.dx * q - s / 2, p.y + 26 * q - s / 2, s, s); }
+      for (const p of this.dust) { const q = (now - p.t) / p.life; const s = p.r * (1 - q * .5) * 6; ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, q * 1.4 + .15)) * (1 - q) * .8; ctx.drawImage(this.speck, p.x + p.dx * q - s / 2, p.y + 26 * q - s / 2, s, s); }
       ctx.globalAlpha = 1;
     }
 

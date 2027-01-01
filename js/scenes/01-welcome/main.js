@@ -236,8 +236,8 @@
   };
   const hand = Hand.create(cover, place, stirred, (at) => !shards || shards.open || !shards.over(at));
 
-  /* 이야기를 보고 첫 화면으로 돌아왔다(js/core/restart.js). 조각이 도로 모여 이름을 덮고, 바람이 스치는 단서도 처음부터 나온다 */
-  document.addEventListener('site:restart', () => {
+  /* 이야기를 보고 첫 화면의 맨 위로 돌아왔다(js/core/restart.js). 조각이 도로 모여 이름을 덮고, 바람이 스치는 단서도 처음부터 나온다 */
+  document.addEventListener('site:top', () => {
     if (!shards?.open || opening || calm.matches || left > 0.12) return;
     act(middle());
     cue = Cue.create(SCENES[key]);

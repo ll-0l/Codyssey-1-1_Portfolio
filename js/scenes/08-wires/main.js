@@ -1,5 +1,5 @@
 /* 8번 전선 정리. 전선 하나를 누르면 스스로 날아가 꽂히고 나머지도 차례로 꽂힌다 → 빛이 전선을 타고 → 깜빡이며 켜지는 전구 → 켜지는 순간 나오는 문장(data-told), 환해지는 구름과 심볼 → 요정.
-   만지지 않아도 스크롤하거나 잠시 머물면 전선이 저절로 가지런해지고 불이 켜진다. 상태는 #scene-8의 data-phase(dark, current, flicker, bloom, lit, fade)와 data-count에 적고, 모양은 css가 정한다 */
+   만지지 않아도 스크롤하거나 잠시 머물면 전선이 저절로 가지런해지고 불이 켜진다. 네 가닥이 다 꽂히면 더는 뽑히지 않는다. 상태는 #scene-8의 data-phase(dark, current, flicker, bloom, lit)와 data-count에 적고, 모양은 css가 정한다 */
 (() => {
   'use strict';
   const el = document.getElementById('scene-8');
@@ -34,8 +34,8 @@
   let ready = false;                 // 전선 그림을 다 받은 뒤
   let pace = 1;                      // 켜지는 순서에 걸리는 시간의 배수
   let stay = false;                  // 창의 크기를 바꾸거나 다른 창에 다녀왔으면 true. 그 뒤로는 시간이 지나도 저절로 꽂지 않고, 두고 간 그대로 둔다
-  let came = false;                  // 이 장면에 들어와 있나. 앞 장면으로 되돌아가면 처음 모습으로 푼다
-  let run = 0;                       // 켜지고 꺼지는 순서의 번호. 새로 시작하면 앞의 것은 멈춘다
+  let came = false;                  // 이 장면에 들어와 있나. 불을 켜기 전에 앞 장면으로 되돌아가면 처음 모습으로 푼다
+  let run = 0;                       // 켜지는 순서의 번호. 새로 시작하면 앞의 것은 멈춘다
 
   /* 두 손가락으로 확대해 둔 화면인지 적어 둔다(css의 touch-action) */
   window.visualViewport?.addEventListener('resize', () => el.toggleAttribute('data-zoomed', visualViewport.scale > 1.01));
@@ -49,7 +49,6 @@
     el.dataset.told = on ? 'yes' : 'no';     // 문장의 모양은 css/stage.css
   };
   const count = (number) => { el.dataset.count = number; };
-  const bright = () => ['current', 'flicker', 'bloom', 'lit'].includes(el.dataset.phase);
 
   /* 0에서 1까지, 또는 그 반대로 부드럽게 */
   const glide = (from, to, ms, put) => {
@@ -66,7 +65,7 @@
     });
   };
 
-  /* ---------- 켜기와 끄기 ---------- */
+  /* ---------- 켜기 ---------- */
   const light = async () => {
     const me = ++run;
     const gone = () => me !== run;
@@ -85,16 +84,6 @@
     await wait(1600); if (gone()) return;
     phase('lit');
     pace = 1;
-  };
-  const dim = async () => {
-    const me = ++run;
-    wires.beam = null;
-    fairies.dismiss();
-    phase('fade');
-    const rest = EMBER[wires.count];
-    glide(wires.lit, rest, 450, (value) => { wires.lit = value; });
-    await wait(560);
-    if (me === run) { wires.lit = rest; phase('dark'); }
   };
   /* 정리하기 전에 지나쳐 갈 때: 순서를 건너뛰고 켜진 모습으로 넘어간다 */
   const rush = () => {
@@ -115,7 +104,7 @@
     count(wires.count);
     phase('dark');
   };
-  /* 방문자가 꽂아 ENOUGH개가 되면 나머지는 저절로 꽂힌다. 켜진 불에서 뽑아 그만큼 남은 때는 아니다. 다음 전선을 이미 쥐고 있으면 놓을 때까지 기다린다 */
+  /* 방문자가 꽂아 ENOUGH개가 되면 나머지는 저절로 꽂힌다. 꽂은 것을 뽑아 그만큼 남은 때는 아니다. 다음 전선을 이미 쥐고 있으면 놓을 때까지 기다린다 */
   let soon = 0;
   const rest = () => {
     if (wires.count < ENOUGH || wires.done || !here()) return;
@@ -126,7 +115,6 @@
     clearTimeout(soon);
     if (detail.count >= ENOUGH && detail.count < 4 && detail.plugged) soon = setTimeout(rest, BREATH);
     if (detail.count === 4) light();
-    else if (bright()) dim();
     else {
       run += 1;
       glide(wires.lit, EMBER[detail.count], 800, (value) => { wires.lit = value; });
@@ -148,7 +136,7 @@
   const follow = (down) => {
     if (!ready || calm || Site.stage.sizing) return;
     if (now.in > 0) came = true;
-    else if (came) { came = false; reset(); }                                 // 앞 장면으로 돌아가면 처음 모습으로
+    else if (came && !Site.made(el)) { came = false; reset(); }               // 불을 켜기 전에 앞 장면으로 돌아가면 처음 모습으로
     if (now.out > 0 && el.dataset.phase !== 'lit') rush();
     else if (down && now.hold > tidy() && !wires.done && !wires.held) wires.finish();   // 손으로 아래로 내렸을 때만
   };

@@ -1,5 +1,5 @@
 /* 소리: 배경음악과 카세트 노래.
-   방문자의 첫 click이나 키 → store의 on → 배경음악이 서서히 들어온다(브라우저는 그 전의 소리를 막는다).
+   방문자의 첫 click이나 키 → store의 on → 배경음악이 서서히 들어온다(브라우저는 거의 늘 그 전의 소리를 막는다).
    소리 단추 click → on이 바뀜 → 모두 끄거나 다시 켠다. 끈 것은 다음에 와도 지킨다.
    플레이어의 재생 단추 press(id) → 멈춘 자리부터 노래. 정지 단추 hold() → 배경음악도 없이 조용함.
    카세트 play(id) → store의 song이 바뀜 → 배경음악은 비켜서고 그 노래가 나옴. 빼면 배경음악이 멈췄던 자리부터 이어진다.
@@ -139,6 +139,17 @@
       renew();
     }, 900);
   };
+  /* 잘 나오다가 도중에 멎기도 한다. 그때도 길은 열려 있다고 하니, 2초마다 시간이 흘렀는지 견주어 보고 멎었으면 이어서 다시 튼다 */
+  let beat = null;
+  setInterval(() => {
+    const last = beat;
+    beat = voice && !document.hidden ? { voice, time: context.currentTime } : null;
+    if (!beat || last?.voice !== voice || last.time < voice.at + 0.2 || beat.time - last.time > 0.1) return;
+    worn = true;                          // 누르지 않아 못 트는 브라우저에서는 다음에 누를 때 튼다
+    if (tries >= 2) return;
+    tries += 1;
+    renew();
+  }, 2000);
   /* 소리 길을 새로 열고, 들려야 할 것을 거기서 다시 튼다. 노래는 나오던 자리(mark)부터 이어진다 */
   const mark = () => {
     if (voice && voice.id !== BGM) spot = { id: voice.id, from: (voice.from + context.currentTime - voice.at) % voice.long };
@@ -197,7 +208,24 @@
   let waiting = Site.keep.read(KEY) !== 'off';
   /* 첫 누름에서 바로 깔리도록 배경음악을 한가할 때 미리 받아 풀어 둔다. 소리를 끈 방문자와 데이터를 아끼는 방문자에게는 하지 않는다 */
   if (waiting && !navigator.connection?.saveData) addEventListener('load', () => setTimeout(() => tape(BGM).catch(() => {}), 1500), { once: true });
-  const touch = ({ target }) => {
+  /* 누르기 전에도 소리를 허락하는 브라우저(자주 온 방문자, 자동 재생을 켜 둔 방문자)에서는 유리가 덮인 첫 화면부터 깔린다.
+     소리 없는 짧은 소리를 틀어 물어보고, 막혀 있으면 첫 누름을 기다린다 */
+  const HUSH = `data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0Ya${'A'.repeat(218)}`;   // 소리 없는 0.01초
+  const early = async () => {
+    try {
+      await new Audio(HUSH).play();       // 막혀 있으면 여기서 그만둔다
+    } catch {
+      return;
+    }
+    if (!waiting || document.hidden || !wake()) return;
+    await within(context.resume(), 1500).catch(() => {});
+    if (!waiting || context.state !== 'running') return;
+    waiting = false;
+    store.set({ on: true });
+  };
+  if (waiting) addEventListener('load', early, { once: true });
+  const touch = ({ target, key, metaKey, ctrlKey }) => {
+    if (key && (metaKey || ctrlKey || ['Meta', 'Control', 'Alt', 'Shift', 'Escape'].includes(key))) return;   // 새로고침이나 화면 사진 단축키는 누른 것으로 치지 않는다
     if (navigator.userActivation && !navigator.userActivation.isActive) return;
     if (target.closest?.('[data-sound-key]')) return;   // 플레이어의 단추와 노래 단추는 스스로 소리를 켜고 끈다
     const own = target.closest?.('[data-sound-toggle]');

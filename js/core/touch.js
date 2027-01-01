@@ -1,5 +1,5 @@
 /* 만지면 바뀌는 장면(2, 3, 4번)의 공통 순서. 손짓을 모아 0에서 1까지 자라게 하고, 다 자란 순간에 문장을 내보내고, 더 만지면 다음 장면으로 데려간다.
-   만지지 않고 스크롤만 해도, 그냥 머물러도 같은 순서로 끝난다. 위로 되돌아가면 처음 모습으로 풀린다.
+   만지지 않고 스크롤만 해도, 그냥 머물러도 같은 순서로 끝난다. 다 만들기 전에 위로 되돌아가면 처음 모습으로 풀리고, 다 만든 뒤에는 첫 화면으로 돌아갈 때까지 그대로 둔다(js/core/made.js).
    들어오면 안내 문구가 뜨고 빛 한 알이 세 번 문질러 보인다(js/core/finger.js). 마우스가 지나다니기만 하는 동안에는 시범이 이어진다.
    장면은 얼마나 자랐는지(far)만 받아 그린다. 쓰는 법: Site.touch(장면, { pad, ready, paint, ... }) */
 (() => {
@@ -21,13 +21,13 @@
   const FORGET = 0.25;                       // 그 길이를 잊는 빠르기(1초에)
   const SIDE = 40;                           // 막 들어왔을 때 댄 손가락은 앞 장면에서 이어 쓸던 중일 수 있다. 옆으로 이만큼 움직이거나(px)
   const LONG = 700;                          // 이만큼 대고 있어야(ms) 만진 것으로 본다. 7번(js/scenes/07-world/main.js)과 같다
-  const UNDO = 5;                            // 위로 떠날 때 만든 것이 처음으로 풀리는 빠르기(1초에)
+  const UNDO = 5;                            // 다 만들기 전에 위로 떠날 때 처음으로 풀리는 빠르기(1초에)
   const FOLD = 3;                            // 그때 마무리(bloom)가 먼저 접히는 빠르기(1초에)
   const LAP = 0.7;                           // 물건 둘레를 한쪽으로 이만큼(바퀴) 돌았으면 한 바퀴 돌린 것이다. 그냥 지나가는 마우스는 한쪽으로 돌지 않으므로 누르지 않아도 친다
   const UNWIND = 0.5;                        // 돌다가 멈추면 돈 만큼을 잊는 빠르기(1초에 바퀴)
   const STROKE = { long: 0.12, turn: 0.08 }; // 누른 채 이만큼(pad 너비의 배수) 가면 한 번 그은 것이고, 가장 멀리 간 데서 이만큼 되돌아오면 새로 긋는 것이다
   const grown = new Map();                   // 장면마다 방문자가 키워 놓은 만큼. js/core/lead.js가 문구를 거둘 때를 정한다
-  const undos = new Map();                   // 장면마다 만든 것을 푸는 일. 다 풀렸으면 false
+  const undos = new Map();                   // 장면마다 만들다 만 것을 푸는 일. 다 풀렸으면 false
   const READ = 1.6;                          // 문장이 나온 뒤 다음 장면으로 데려가기까지 적어도 기다리는 때(초)
 
   /* pad: 손이 닿는 자리(요소). ready(): 그릴 준비가 되었나. paint(far, dt, speed): 그리기. speed는 1초에 자라는 만큼
@@ -113,7 +113,20 @@
       lent = Math.min(lent, far);
       return !own;
     };
+    const made = () => Site.made(el);
     const grow = (dt) => {
+      /* 완성한 장면은 어디를 다녀와도 완성된 채다 */
+      if (made()) {
+        far = kept = 1;
+        bloom = after ? 1 : 0;
+        rub = near(rub, hand / dt, dt * 12);
+        speed = near(speed, Math.min(fast, rub / reach), dt * slow * 2.4);
+        hand = busy = 0;
+        own = true;
+        mine = alone = waited = back = gone = led = false;
+        finger.hide();
+        return;
+      }
       if (open() && !back && far < 1 && (given >= once || lines >= strokes || Math.abs(lap) >= LAP)) plenty = mine = true;
       still = hand ? 0 : still + dt;
       if (still > 0.35) lap = Math.sign(lap) * Math.max(0, Math.abs(lap) - dt * UNWIND);
@@ -160,7 +173,7 @@
         if (mine && waited && !plenty && kept - base < enough) alone = waited = false;
         if (idle - held > Site.finger.ALONE && !done && !back && !alone) alone = waited = true;
         el.classList.toggle('touched', far > 0.01);
-        el.classList.toggle('handled', at.down || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다
+        el.classList.toggle('handled', (at.down && !Site.made.kept(el)) || (mine && !done));   // 지금 문지르는 중. 마법의 빛이 ㅇ을 거두어 물건을 보인다
         paint(far, dt, speed, { idle, before, rub: ghost && !alone ? 0.6 : rub, demo: Boolean(ghost) && !alone, led, at, told: done ? told : 0, now, bloom });
         if (done && extra > more) go();
         pad.classList.toggle('open', grips());
@@ -231,7 +244,7 @@
         at.side += Math.abs(x - at.x) * box.width;
         at.rise += Math.abs(y - at.y) * box.height;
       }
-      if (at.seen && rubs()) {
+      if (at.seen && rubs() && !Site.made.kept(el)) {
         const long = move ? move([x, y], [at.x, at.y], box) : Math.hypot(x - at.x, (y - at.y) * box.height / box.width);
         const step = Math.min(0.6, long) * (at.down ? 1 : HOVER);
         hand += step;
@@ -283,10 +296,10 @@
       wake();
     });
     grown.set(el, () => (own ? kept - base : 0));
-    undos.set(el, () => { gone = open() && far > 0 && ready(); if (gone) wake(); return gone; });
+    undos.set(el, () => { gone = !made() && open() && far > 0 && ready(); if (gone) wake(); return gone; });
     return { go, get far() { return far; }, get bloom() { return bloom; } };
   };
 
-  /* far: 키워 놓은 만큼. made: 만들 것이 있는 장면인가. undo: 만든 것을 처음으로 푼다. 아직 푸는 중이면 true(js/core/pause.js가 위로 떠나기 전에 기다린다) */
-  Site.touch = Object.assign(touch, { far: (el) => grown.get(el)?.() ?? 0, made: (el) => undos.has(el), undo: (el) => undos.get(el)?.() ?? false });
+  /* far: 키워 놓은 만큼. undo: 만들다 만 것을 처음으로 푼다. 아직 푸는 중이면 true(js/core/pause.js가 위로 떠나기 전에 기다린다) */
+  Site.touch = Object.assign(touch, { far: (el) => grown.get(el)?.() ?? 0, undo: (el) => undos.get(el)?.() ?? false });
 })();

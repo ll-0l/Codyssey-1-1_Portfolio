@@ -1,4 +1,4 @@
-/* 전선 놀이: 전선이나 플러그를 누르거나 조금만 당기면 같은 색 자리로 날아가 꽂힌다. 자리에 맞춰 끌 필요는 없다. 네 가닥이 모두 꽂히면 알린다 */
+/* 전선 놀이: 전선이나 플러그를 누르거나 조금만 당기면 같은 색 자리로 날아가 꽂힌다. 자리에 맞춰 끌 필요는 없다. 네 가닥이 모두 꽂히면 알리고, 그 뒤로는 눌러도 끌어도 뽑히지 않는다 */
 (() => {
   'use strict';
   const { Rope } = Site.eight;
@@ -7,7 +7,6 @@
   const FIRST = 'first', ALL = 'all', HANG = .1;   // HANG: 꽂힌 전선이 처지는 힘. 8에서 9로 넘어가는 그림의 전선과 맞춘 값
   const TUG = .1, FLY = 620, LIFT = .14;   // TUG: 이만큼만 당기면(unit의 배수) 손을 떠나 스스로 꽂힌다, FLY: 날아가는 시간(ms), LIFT: 날아가는 길이 들리는 높이
   const calm = Site.isCalm();
-  const lit = () => document.getElementById('scene-8').dataset.told === 'yes';
 
   class Wires extends EventTarget {
     constructor(cords, box, stage) {
@@ -73,11 +72,11 @@
     makeButton(color) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'plug'; b.setAttribute('aria-label', `${NAMES[color]} 전선`); this.box.append(b);
       const mine = () => this.list.find((w) => w.color === color);
-      b.addEventListener('pointerdown', (e) => { if (e.button) return; const w = mine(), p = this.point(e); b.setPointerCapture(e.pointerId); w.fly = null; w.rest = undefined; this.held = {w, sx: p.x, sy: p.y, dx: w.x - p.x, dy: w.y - p.y, moved: false, wasIn: w.in}; b.classList.add('held'); });
+      b.addEventListener('pointerdown', (e) => { if (e.button || this.done) return; const w = mine(), p = this.point(e); b.setPointerCapture(e.pointerId); w.fly = null; w.rest = undefined; this.held = {w, sx: p.x, sy: p.y, dx: w.x - p.x, dy: w.y - p.y, moved: false, wasIn: w.in}; b.classList.add('held'); });
       b.addEventListener('pointermove', (e) => this.move(e, color));
       const up = (e) => this.drop(e, color); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
       b.addEventListener('click', (e) => { if (e.detail === 0) this.toggle(mine()); });   // 키보드
-      b.addEventListener('pointerenter', () => { const w = mine(); if (w) w.over = true; }); b.addEventListener('pointerleave', () => { const w = mine(); if (w) w.over = false; });
+      b.addEventListener('pointerenter', () => { const w = mine(); if (w) w.over = !this.done; }); b.addEventListener('pointerleave', () => { const w = mine(); if (w) w.over = false; });
       return b;
     }
 
@@ -86,7 +85,7 @@
     move(e, color) {
       const h = this.held; if (!h || h.w.color !== color) return; const p = this.point(e), w = h.w, far = Math.hypot(p.x - h.sx, p.y - h.sy);
       if (!h.moved && far < this.place.unit * (h.wasIn ? .09 : .025)) return;
-      if (!h.moved && e.pointerType !== 'mouse' && lit() && Math.abs(p.y - h.sy) > Math.abs(p.x - h.sx)) return;   // 불이 켜진 뒤 손가락을 위아래로 쓸면 스크롤이다(css의 touch-action)
+      if (!h.moved && this.done) return;   // 쥐고만 있는 사이에 나머지가 다 꽂혔다
       if (!h.moved) { h.moved = true; if (w.in) this.pull(w); }
       const [x, y, wd, ht] = this.place.play; w.tx = Math.max(x, Math.min(x + wd, p.x + h.dx)); w.ty = Math.max(y, Math.min(y + ht, p.y + h.dy));
       if (!h.wasIn && far > this.place.unit * TUG) { this.held = null; this.buttons[color].classList.remove('held'); this.plugIn(w, FLY); return; }
@@ -96,7 +95,7 @@
 
     drop(e, color) {
       const h = this.held; if (!h || h.w.color !== color) return; this.held = null; this.buttons[color].classList.remove('held');
-      if (!h.moved || !h.wasIn) { if (!lit()) this.press(this.point(e), h.w); return; }   // 불이 켜진 뒤에는 끌어야 뽑힌다. 누르면 다음 장면으로 간다(js/core/tap.js)
+      if (!h.moved || !h.wasIn) { this.press(this.point(e), h.w); return; }
       const w = h.w; if (h.near < this.place.unit * .30) { this.plugIn(w, 220); return; }
       w.home = this.aside(w.color, {x: w.tx, y: w.ty}); w.moved = true;
     }
@@ -111,7 +110,7 @@
     // 마우스가 다가온 전선은 살짝 들리고, 꽂힐 자리가 빛난다
     look(p) { const one = p && this.near(p, this.place.unit * .3); for (const w of this.list) if (!w.in) w.over = w === one; return one; }
 
-    toggle(w) { if (w.in) { this.pull(w); w.home = pt(this.place.start[w.color]); w.moved = false; w.rest = this.place.start[w.color][6]; } else this.plugIn(w, calm ? 0 : FLY); }
+    toggle(w) { if (this.done) return; if (w.in) { this.pull(w); w.home = pt(this.place.start[w.color]); w.moved = false; w.rest = this.place.start[w.color][6]; } else this.plugIn(w, calm ? 0 : FLY); }
 
     /* ---- 꽂고 빼기 ---- */
     plugIn(w, ms) {
@@ -132,7 +131,8 @@
       this.list.filter((w) => !w.in && !w.fly).forEach((w, i) => setTimeout(() => { if (!w.in && !w.fly && this.list.includes(w)) this.plugIn(w, calm ? 0 : 520); }, calm ? 0 : i * 190));
     }
 
-    sync() { for (const w of this.list) { const b = this.buttons[w.color]; b.setAttribute('aria-pressed', String(w.in)); b.style.setProperty('--z', w.in ? 1 : 2); } }
+    // 다 꽂히면 들렸던 것도 내려놓는다. 눌러도 되는 일이 없다는 것은 화면 낭독기에도 알린다
+    sync() { const {done} = this; for (const w of this.list) { const b = this.buttons[w.color]; if (done) w.over = false; b.setAttribute('aria-pressed', String(w.in)); b.setAttribute('aria-disabled', String(done)); b.style.setProperty('--z', w.in ? 1 : 2); } }
 
     /* ---- 한 장면 그리기 ---- */
     frame(now) {

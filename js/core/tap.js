@@ -14,8 +14,8 @@
   const TWICE = 500;                    // 유리를 걷는 누름 뒤 이만큼 안에 또 누른 것은 톡톡 누른 것이다(ms)
   const NEAR = 0.06;                    // 움직임 줄이기에서 제자리에 섰다고 보는 거리: 화면 높이의 배수
   const OWN = 'a, button, input, select, textarea, label, summary, .ui-pills';   // 거르기는 칸 사이를 눌러도 넘어가지 않는다
-  /* 장면에서 만지던 물건은 버튼이어도, 할 일을 다 했으면 눌러서 넘어간다. 6번의 키캡은 화면이 켜져 있는 동안만 */
-  const THING = '.touch-pad, .strap-grip, .plug, #six-flip[aria-checked="true"] ~ #six-keys button';
+  /* 장면에서 만지던 물건은 버튼이어도, 할 일을 다 했으면 눌러서 넘어간다. 6번의 키캡은 완성된 뒤에도 계속 눌리니 넣지 않고, 키 사이나 바로 옆을 누른 것도 넘어가려는 것으로 치지 않는다(아래의 places) */
+  const THING = '.touch-pad, .strap-grip, .plug';
   const { calm } = Site;
   const page = document.documentElement;
   const scenes = [...document.querySelectorAll('.scene[data-pause]')].map((el) => ({ el, here: false }));
@@ -51,7 +51,7 @@
   };
   const places = [
     { el: first.el, when: () => stands(first) && Site.welcome?.read, go: on, free: ({ timeStamp }) => timeStamp - early > TWICE },
-    ...scenes.map((scene) => ({ el: scene.el, when: () => ended(scene), go: on })),
+    ...scenes.map((scene) => ({ el: scene.el, when: () => ended(scene), go: on, free: scene.el.id === 'scene-6' ? (event) => !Site.six?.Keys.by(event) : undefined })),
     { el: skills, when: () => page.classList.contains('skills-on') && Boolean(skills.querySelector('.met')) && !Site.pull?.going },
     { el: reel, easy: true, when: () => Boolean(Site.reel?.last || Site.reel?.ready), show: () => Site.reel.last, go: () => (Site.reel.last ? Site.reel.next() : Site.reel.leave()),
       free: (event) => (Site.reel.last ? !Site.reel.owns(event) : Site.reel.blank(event)) },

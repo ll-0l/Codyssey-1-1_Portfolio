@@ -1,5 +1,5 @@
 /* 순서: 빈칸 → 글자를 누름 → 휴대폰 앞으로 떨어짐 → ㅇ이면 굴러가 스위치가 됨 → 그린 화면이 살아나고 그 순간 문장이 나옴(data-told).
-   스위치를 끄면 ㅁ과 ㅅ이 다시 쌓이고, 다시 켜면 바닥이 열려 우수수 떨어진다. 몇 번이고 되풀이된다 */
+   켜진 뒤에도 키는 모두 눌린다. ㅁ과 ㅅ을 누르면 화면이 꺼지며 다시 쌓이고, ㅇ을 누르면 바닥이 열려 우수수 떨어지며 켜진다. 몇 번이고 되풀이된다 */
 (() => {
   'use strict';
   const { LETTERS, calm, View, SIZE, R, CARDS, HOLE, ease, pose, PACE, G, ROLL, FALL, Ball, Lump, Pile, Screen, Click, Keys, Demo } = Site.six;
@@ -21,7 +21,7 @@
   function type(ch) {
     Demo.stop(); if (!LETTERS.includes(ch)) return; const b = ball(); peek('');
     if (b && ch === 'ㅇ') return toggle();
-    if (b && !off()) return;   /* 켜져 있는 동안에는 더 떨어지지 않는다 */
+    if (b && !off()) { if (b.mode !== 'knob') return; toggle(); }   /* ㅇ이 굴러가는 동안은 기다리고, 켜져 있으면 끄고 떨어뜨린다 */
     if (b) wrong();
     write(ch); let top = View.name() === 'p' ? -24 : -40;
     /* 빨리 누르거나 위까지 쌓였으면 앞 글자와 겹치지 않게 그 위에서 떨어뜨린다 */
@@ -56,6 +56,8 @@
   }
   const scene = document.getElementById('scene-6'), words = on => { scene.dataset.told = on ? 'yes' : 'no'; };   /* 문장의 모양은 css/stage.css */
   function finish() { const b = ball(); items = [b]; b.step(1, live); live = 1.2; hole = open = 0; }
+  /* 이 장면을 건너뛰어 내려갔다가(작업 바로보기, 메뉴) 아래에서 처음 들어올 때. 이음 그림이 완성된 모습이라, ㅇ이 이미 굴러 스위치에 앉아 있게 한다 */
+  function skip() { if (!ball()) type('ㅇ'); const b = ball(); for (let i = 0; i < 900 && b.mode !== 'knob'; i++) b.step(.01, 0); b.knock = 0; if (!solved) solve(); finish(); }
   let sway = 0;
   function layout() { sway = Math.min(5, innerWidth * .004); const v = View.layout(); Keys.place(v); View.solved(solved); Screen.size(); }
   function solve() {
@@ -90,7 +92,7 @@
       const wheel = b && b.mode === 'roll' ? Object.assign(b, SOLID) : b && b.mode === 'knob' ? { ...SOLID, x: b.x, y: b.y, vx: (b.x - x0) / d, vy: 0 } : null;
       if (old.length) Pile.step(old, drain(H, ms), b && b.mode === 'knob' && ms > 420 ? null : wheel, d, thud); if (fresh.length) Pile.step(fresh, walls(H), wheel, d, thud);
     }
-    items.forEach(i => { i.life = (i.life || 0) + dt; if (i !== b) for (let n = 0; n < part; n++) i.step(go / part, H); if (i.mode === 'pile' && i.fall && i.y > H + SIZE) i.out = true; else if (i.mode === 'pile' && (i.x < -4 || i.x > 104 || i.y > H + SIZE)) i.spill(Screen.lean()); if (i.knock) { if (now - (i.rang || 0) > 90) { Click.knock(i.knock); i.rang = now; } i.knock = 0; } });
+    items.forEach(i => { i.life = (i.life || 0) + dt; if (i !== b) for (let n = 0; n < part; n++) i.step(go / part, H); if (i.mode === 'pile' && i.fall && i.y > H + SIZE) i.out = true; else if (i.mode === 'pile' && (i.x < -4 || i.x > 104 || i.y > H + SIZE)) i.spill(Screen.lean()); if (i.knock) { if (now - (i.rang || 0) > 90) { Click.knock(i.knock, i.fall); i.rang = now; } i.knock = 0; } });
     items = items.filter(i => !i.out);
     if (b && b.y > 152 && !solved) solve();
     const falling = pile().some(p => p.fall); if (open && !falling && now - open > 320) open = 0;   /* 다 떨어지면 구멍이 닫힌다 */
@@ -157,10 +159,12 @@
     wake();
     /* 나가는 문: ㅇ이 스위치에 앉았으면 스위치, 아니면 ㅇ 키캡. 나가는 도중에는 바꾸지 않는다 */
     if (now.out === 0) way = null; else way ??= ball() && ball().mode === 'knob' ? 'knob' : 2;
+    if (ready && now.out > 0 && !Site.stage.going && (!ball() || ball().mode !== 'knob')) skip();
     held = now.hold; help();
-    /* 꺼 둔 채 내려가면 다 내려가기 조금 전에 스위치가 켜진다. 그래도 꺼져 있으면 나가는 순간 켜진 모습으로 맞춘다(이음 그림이 거기서 시작한다) */
-    if (off() && ((held > .9 && deep <= .9) || now.out > 0)) { toggle(); if (now.out > 0) finish(); } deep = held;
-    if (!active && (helped || ball()) && now.out === 0) { helped = false; reset(); }   /* 앞으로 되돌아가면 비워, 다른 장면처럼 다시 만져 볼 수 있게 한다 */
+    /* 꺼 둔 채 내려가면 다 내려가기 조금 전에 스위치가 켜진다. 그래도 꺼져 있으면 나가는 순간 켜진 모습으로 맞춘다(이음 그림이 거기서 시작한다). 앞으로 나갈 때도 켜 두어, 돌아오면 완성된 채다 */
+    const gone = now.out > 0 || now.in < 1;
+    if (off() && ((held > .9 && deep <= .9) || gone)) { toggle(); if (gone) finish(); } deep = held;
+    if (!active && (helped || ball()) && now.out === 0 && !Site.made(scene)) { helped = false; reset(); }   /* 다 보기 전에 앞으로 되돌아가면 비워, 다시 만져 볼 수 있게 한다 */
   });
   /* 7번으로 가는 이음 그림은 ㅇ이 스위치에 앉은 모습에서 시작한다 */
   Site.film.place(scene, (side, kind) => (ready ? View.film(kind) : null), View.shape);

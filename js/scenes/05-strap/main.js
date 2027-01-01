@@ -30,7 +30,8 @@
   const unit = () => live.box.clientWidth / live.size[0];
   const byScroll = () => smooth(clamp((now.hold - SCROLL.from) / (SCROLL.to - SCROLL.from)));
   /* 스크롤이나 방문자의 손이 바라는 만큼. 그림자 손이 쥐고 나면 아이가 끝까지 당긴다 */
-  const want = () => (drag && !drag.done ? drag.want : now.out > 0 || pulled || drag?.done ? 1 : byScroll());
+  const made = () => Site.made(scene);       // 한 번 끝까지 내렸으면 첫 화면으로 돌아갈 때까지 내려와 있다(js/core/made.js)
+  const want = () => (made() ? 1 : drag && !drag.done ? drag.want : now.out > 0 || pulled || drag?.done ? 1 : byScroll());
   const rest = () => { motion.roll.to = 0; motion.pitch.to = 0; };
   const aim = () => {
     motion.pull.to = hand.holding ? 1 : Math.max(want(), led);
@@ -86,10 +87,10 @@
   Site.stage.add(scene, (next) => {
     now = next;
     if (next.in < 1 || next.out > 0) { demo?.stop(); led = 0; }   // 넘어가는 동안에는 시범을 거둔다
-    if (next.in < 1) { pulled = false; drag = null; }   // 앞 장면으로 돌아갈 때는 손잡이가 먼저 올라간다
+    if (next.in < 1 && !made()) { pulled = false; drag = null; }   // 다 내리기 전에 앞 장면으로 돌아갈 때는 손잡이가 먼저 올라간다
     /* 멀리 건너뛰어 왔을 때는 기다리지 않고 제자리에 둔다 */
     const skipped = next.out > 0 || next.in < 0.05;
-    if (skipped) hand.jump(next.out > 0);
+    if (skipped) hand.jump(next.out > 0 || made());
     aim();
     if (skipped) Object.assign(motion.pull, { value: motion.pull.to, pace: 0 });
     if (next.in === 1 && next.out === 0 && next.active) motion.start();
@@ -189,6 +190,7 @@
     grip.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
+      if (made()) return;
       pulled = !pulled;
       aim();
       wake();

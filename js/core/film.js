@@ -24,6 +24,7 @@
   const places = new Map();             // 그림 상자가 없는 장면 → 자리와 그림 모양을 알려 주는 함수
   const leads = new Map();              // 앞 장면 → 손이 넘긴 만큼(0~1)을 알려 주는 함수
   const hidden = new Set();             // 이음 그림이 한쪽 장면 위에 있는 동안 가려 둘 다른 쪽 장면
+  const led = ({ el, now }) => (now.in < 1 ? 0 : leads.get(el)?.() ?? 0);   // 아직 들어오는 중이면 앞 이음이 같은 판에 그리고 있다
 
   /* ---------- 받기 ---------- */
   const unpack = (data) => {
@@ -102,16 +103,16 @@
   };
 
   /* ---------- 그리기 ---------- */
-  const layer = (scene) => {
-    if (scene.film) return scene.film;
+  const layer = (scene, name = 'film') => {      // veil: 완성된 장면의 덮개. 아래의 drape
+    if (scene[name]) return scene[name];
     const box = document.createElement('div');
-    box.className = 'film';
+    box.className = name === 'film' ? 'film' : `film ${name}`;
     box.setAttribute('aria-hidden', 'true');
     const canvas = document.createElement('canvas');
     box.append(canvas, document.createElement('i'));
     scene.pane.append(box);
-    scene.film = { box, canvas, pen: canvas.getContext('2d'), shown: '' };
-    return scene.film;
+    scene[name] = { box, canvas, pen: canvas.getContext('2d') };
+    return scene[name];
   };
   /* 그림이 놓일 자리. 앞 장면의 자리에서 다음 장면의 자리로 옮겨 간다.
      그림 상자가 없는 장면(6번)은 화면을 다 채우지 않을 수 있어, 카메라가 멀리 있을 때만 그 자리에 맞춘다 */
@@ -239,8 +240,7 @@
     const [x, y] = [h / w, w / h].map((ratio) => grow / 2 + Math.abs(turn) * ratio / 2);
     return [x - right, x + right, y - down, y + down];
   };
-  const show = (scene, { reel, place }, at, opacity) => {
-    const film = layer(scene);
+  const show = (scene, { reel, place }, at, opacity, film = layer(scene)) => {
     const here = Math.floor(at);
     const picture = nearest(reel, here);
     film.box.style.opacity = picture ? opacity.toFixed(3) : 0;
@@ -289,6 +289,69 @@
     }
   };
   const hide = (scene) => { if (scene.film) scene.film.box.style.opacity = 0; };
+
+  /* ---------- 완성된 장면의 덮개 ----------
+     이음의 마지막 장은 다음 장면을 만들기 전의 모습이다. 완성한 장면(js/core/made.js)은 그 밑에서 내내 완성된 채로 있고,
+     위에서 들어올 때는 마지막 장을 덮개에 옮겨 두었다가 걷고(land), 위로 나갈 때는 먼저 덮은 다음 이음을 시작한다(shroud).
+     덮여 있는 동안 장면에 data-cover를 달아 문장도 함께 물러난다(css/stage.css) */
+  const LIFT = 380;                          // 걷는 시간(ms)
+  const COVER = 240;                         // 덮는 시간(ms)
+  const SPARE = 600;                         // 마지막 장이 풀리기를 기다려 주는 시간(ms)
+  const IDLE = 8;                            // 덮어 달라는 말이 이만큼(장) 없으면 떠나지 않기로 한 것이다
+  const drape = (inner, join, time) => {
+    const veil = layer(inner, 'veil');
+    veil.box.style.transitionDuration = `${time}ms`;
+    getComputedStyle(veil.box).opacity;      // 막 만든 덮개도 비치던 데서부터 짙어지게
+    show(inner, join, join.reel.frames.length - 1, 1, veil);
+    Object.assign(veil, { up: true, since: performance.now(), idle: 0 });
+    inner.el.dataset.cover = '';
+  };
+  const lift = (inner, time = LIFT) => {
+    const { veil } = inner;
+    if (!veil?.up) return;
+    veil.up = false;
+    veil.box.style.transitionDuration = `${time}ms`;
+    veil.box.style.opacity = 0;
+  };
+  const unveil = (inner) => { lift(inner); delete inner.el.dataset.cover; };
+  /* 위에서 막 들어왔다. 마지막 장을 덮개로 이어받고, 밑의 그림이 준비되면 걷는다(2번의 자란 그릇은 다음 이음의 그림이라 풀릴 때까지 기다린다) */
+  const land = (inner, join) => {
+    drape(inner, join, 0);
+    const look = () => {
+      if (!inner.veil.up) return;
+      inner.veil.idle += 1;
+      if (inner.veil.idle < 90 && led(inner) > 0 && !(inner.film.box.style.opacity > 0)) { requestAnimationFrame(look); return; }
+      unveil(inner);
+    };
+    requestAnimationFrame(look);
+  };
+  /* 위로 떠나려 한다. 다 덮을 때까지 true(js/core/pause.js가 기다린다). 이을 그림이 없으면 덮지 않는다. 그때는 portal.js가 장면을 그대로 줄인다 */
+  const shroud = (outer, inner) => {
+    if (!Site.made(inner.el)) return false;
+    const reel = reels.get(pick(outer, inner));
+    if (!reel?.frames) return false;
+    const veil = layer(inner, 'veil');
+    const last = reel.frames.length - 1;
+    veil.idle = 0;
+    if (!veil.up) {
+      open(reel, last);
+      if (!reel.frames[last].picture) {
+        veil.asked ??= performance.now();
+        return performance.now() - veil.asked < SPARE;
+      }
+      drape(inner, { reel, place: seats(outer, inner, reel) }, COVER);
+      /* 덮다가 되돌아오면 다시 걷는다. 떠나면 이음이 걷는다(draw) */
+      const look = () => {
+        if (!veil.up) return;
+        veil.idle += 1;
+        if (veil.idle < IDLE || (Site.stage.shown < inner.seat - 1 && veil.idle < 90)) requestAnimationFrame(look);
+        else unveil(inner);
+      };
+      requestAnimationFrame(look);
+    }
+    veil.asked = null;
+    return performance.now() - veil.since < COVER;
+  };
 
   /* 그림을 기다리는 동안: 오려 낸 구멍을 보이는 대신 앞 장면을 그대로 두고, 절반을 넘으면 다음 장면을 보인다 */
   const wait = (outer, inner, t) => {
@@ -346,7 +409,16 @@
     const cut = half(join.reel);
     const passed = at > cut + 0.5;
     open(join.reel, Math.floor(at));
-    show(passed ? inner : outer, join, settle(join, at), Math.min(1, passed ? (1 - t) / BLEND : t / BLEND + (lead && at)));
+    const here = settle(join, at);
+    /* 빨리 넘겨 이 둘레에 아직 풀린 장이 없으면, 밑의 장면이 비치지 않게 보던 장을 그대로 두고 기다린다. 풀리는 대로 다시 그린다(open) */
+    if (!nearest(join.reel, Math.floor(here)) && join.box?.style.opacity > 0) return true;
+    /* 완성된 장면 위에서는 끝까지 짙게 둔다. 덮개가 이어받았거나 이어받을 것이다 */
+    const made = passed && Site.made(inner.el);
+    if (made && (inner.veil?.up || t < 1 - BLEND)) join.solid = true;
+    show(passed ? inner : outer, join, here, made && join.solid ? 1 : Math.min(1, passed ? (1 - t) / BLEND : t / BLEND + (lead && at)));
+    join.box = (passed ? inner : outer).film.box;
+    if (made && join.solid) inner.el.dataset.cover = '';
+    if (inner.film?.box.style.opacity > 0) lift(inner, 0);
     hide(passed ? outer : inner);
     hidden.delete(passed ? inner : outer);
     if (!passed) hidden.add(inner);
@@ -356,10 +428,13 @@
   /* 이음이 끝났거나 멀어졌다 */
   const clear = (outer, inner) => {
     if (!joins.has(outer)) return;
-    const { reel, timer } = joins.get(outer);
+    const join = joins.get(outer);
+    const { reel, timer } = join;
     clearTimeout(timer);
     joins.delete(outer);
     [outer, inner].forEach((scene) => { hidden.delete(scene); hide(scene); });
+    if (join.solid && outer.now.out >= 1 && inner.now.out <= 0) land(inner, join);
+    else if (join.solid) delete inner.el.dataset.cover;
     if (reel) open(reel, outer.now.out >= 1 ? reel.frames.length - 1 : 0);
   };
 
@@ -393,7 +468,7 @@
     return Boolean(reels.get(name)?.frames && motion[name]?.grown);
   };
 
-  Site.film = { draw, clear, grows, lead: (el, far) => leads.set(el, far), led: ({ el }) => leads.get(el)?.() ?? 0, hides: (scene) => hidden.has(scene), place: (el, where, shape) => places.set(el, { where, shape }), seat: (el, side, kind) => places.get(el)?.where(side, kind) ?? null };
+  Site.film = { draw, clear, cover: shroud, grows, lead: (el, far) => leads.set(el, far), led, hides: (scene) => hidden.has(scene), place: (el, where, shape) => places.set(el, { where, shape }), seat: (el, side, kind) => places.get(el)?.where(side, kind) ?? null };
   /* 붙어 있지 않은 장면을 잇는 9→10(js/scenes/09-skills/pull.js)과 10→11(js/scenes/10-works/wind.js)도 같은 묶음을 같은 방법으로 받고 풀어 쓴다 */
   Site.film.strip = { load, open, keep, nearest, spread, get: (name) => reels.get(name) };
 })();
