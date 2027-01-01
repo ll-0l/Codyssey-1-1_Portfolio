@@ -144,7 +144,7 @@
       hang.style.transform = `translateY(${(pull * strap.drop / strap.box[3] * 100).toFixed(3)}%) perspective(${(box.clientWidth * 1.3).toFixed(0)}px) rotateX(${tilt.toFixed(3)}deg) rotate(${roll.toFixed(3)}deg)`;
     };
     const free = () => { box.remove(); canvas.width = canvas.height = 1; Object.values(ink).forEach((one) => one.close()); };
-    return { box, grip, size, ring, drop: strap.drop, hinge: strap.box[1], draw, hung, free };
+    return { box, grip, size, ring, train: data.train, drop: strap.drop, hinge: strap.box[1], draw, hung, free };
   };
 
   Site.strap = { ...Site.strap, build };

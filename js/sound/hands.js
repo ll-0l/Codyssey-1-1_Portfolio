@@ -170,4 +170,32 @@
       feel.hit('done.fairies', { seats: Site.eight.place().fairies.map(([x]) => inside(x) * 2 - 1) });
     }
   }).observe(wires.el, { attributes: true, attributeFilter: ['data-count', 'data-phase'] });
+
+  /* ---------- 8번 → 9번: 기억에서 현실로 쑥 빠져나올 때 ----------
+     이음 그림(images/joins/89-*.bin)의 카메라는 넘어가는 동안 고르게 물러나지 않는다. 20분의 1마다 얼마나 물러나 있나(0~1)를 적어 두고,
+     화면이 실제로 물러나는 빠르기만큼 바람이 세진다. 멈추면 멎고, 거꾸로 올라가면 바람만 작게 난다 */
+  const AWAY = [0, 0.003, 0.014, 0.047, 0.107, 0.21, 0.328, 0.428, 0.55, 0.643, 0.738, 0.818, 0.883, 0.936, 0.962, 0.974, 0.98, 0.985, 0.99, 0.996, 1];
+  const FREE = 0.88;                        // 여기까지 물러나면 마지막 보라 유리 ㅇ을 빠져나온 것
+  const BACK = 0.75;                        // 거꾸로 갈 때의 빠르기를 줄여 치는 만큼
+  const away = (out) => {
+    const at = inside(out) * (AWAY.length - 1);
+    const i = Math.min(AWAY.length - 2, Math.floor(at));
+    return AWAY[i] + (AWAY[i + 1] - AWAY[i]) * (at - i);
+  };
+  let was = 0;
+  let when = 0;
+  let pull = 0;                             // 물러나는 빠르기. 장마다 들쭉날쭉한 것을 0.1초쯤 고르게 편다(그대로 쓰면 바람이 뚝뚝 끊긴다)
+  Site.stage.add(wires.el, ({ out }) => {
+    const now = performance.now();
+    const gap = (now - when) / 1000;
+    const far = away(out);
+    const way = far - was;
+    if (gap < 0.004 && way) return;         // 한 장에 두 번 불리면 다음 것과 함께 센다
+    [was, when] = [far, now];
+    if (gap > 0.4 || Math.abs(way) > 0.5 || Site.stage.going || Site.isCalm()) { pull = 0; return; }      // 막 움직이기 시작했거나 멀리 건너뛴다
+    pull += (way / gap - pull) * (1 - Math.exp(-gap / 0.1));
+    if (out > 0 && out < 1) feel.flow('out', pull > 0 ? pull : -pull * BACK, 0, { far });
+    if (far >= FREE && far - way < FREE && pull > 0.1) feel.hit('done.out');
+    if (out === 0 || out === 1) feel.close('out');
+  });
 })();

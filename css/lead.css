@@ -278,6 +278,10 @@
   --ring: 16px;
   --lap: -.8;
 }
+/* 휴대폰에서 글이 낮게 내려오는 장면은 글자의 크기와 자리를 지키고 ㅇ이 내려가는 거리만 더 줄인다 */
+.onward.mini.short {
+  --lap: -.8;
+}
 /* 세로 화면의 10번은 필름에 찍힌 글과 거르기 버튼의 한가운데 */
 .onward.tight[data-at="10"] {
   bottom: calc(var(--low) + 2px);

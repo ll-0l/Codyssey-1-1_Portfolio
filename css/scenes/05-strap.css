@@ -41,6 +41,23 @@
 .strap-grip {
   position: absolute;
 }
+/* 지하철이 달리는 동안 창틀 그늘이 지나가는 벽(js/scenes/05-strap/train.js) */
+.strap-train {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .35s;
+  pointer-events: none;
+}
+.strap-train.on {
+  opacity: 1;
+  transition-duration: .1s;
+}
+.strap-dim {
+  opacity: 0;
+}
 .strap-hang {
   transform-origin: 50% 0;
   will-change: transform;

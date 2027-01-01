@@ -25,6 +25,7 @@
       pull, roll, pitch,
       get tilt() { return pitch.value + (since < 0 ? 0 : swing(since) * calmed); },
       get swinging() { return since >= 0 && since < SWING.length && calmed > 0.01; },
+      get age() { return since; },        // 처음 흔들리기 시작한 뒤 지난 시간(초)
       start() { if (since < 0) since = 0; },
       /* 처음 매달린 모습으로. 다음에 오면 처음 흔들림부터 다시 */
       rewind() {

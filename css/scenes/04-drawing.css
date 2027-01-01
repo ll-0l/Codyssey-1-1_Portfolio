@@ -71,10 +71,3 @@
     top: calc(var(--head) + clamp(18px, (100svh - 189vw) * 99, 48px));
   }
 }
-/* 아래로 이어진다는 표시는 줄지은 컵을 가리지 않게, 받침과 컵 사이의 빈 종이에 앉는다. 그림의 그 높이(72%)를 창의 위에서 잰 값 */
-@media (min-aspect-ratio: 49/100) and (max-aspect-ratio: 4/5) and (max-width: 767px) {
-  .onward:not(.aside)[data-at="4"] {
-    --ring: 19px;
-    --low: max(12px + env(safe-area-inset-bottom, 0px), 100% - 30lvh - 90vw - 8px);
-  }
-}

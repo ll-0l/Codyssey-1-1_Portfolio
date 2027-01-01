@@ -57,6 +57,14 @@
     state.side = state.far;
   };
 
+  /* 8번 → 9번: 지나온 장면의 ㅇ(물레, 스위치, 손잡이, 도면의 컵 둘, 찻잔, 도자기)이 화면을 지나갈 때마다 하나씩 스친다. RINGS는 그때까지 물러난 길이(0~1). 뒤로 갈수록 밖이 가까워 높고 가볍다 */
+  const RINGS = [0.19, 0.345, 0.45, 0.57, 0.66, 0.755, 0.835];
+  const leave = (v, dt, pan, state) => {
+    const ring = RINGS.filter((at) => at <= state.far).length;
+    if (state.ring !== undefined && ring !== state.ring) play('swish', { gain: 0.15 * v, soft: 0.04, rate: 0.82 + 0.05 * ring, pan: ring % 2 ? 0.35 : -0.35, wet: 0.12 });
+    state.ring = ring;
+  };
+
   /* 3번: 물건이 컵에서 뿅 튀어나온다. 음이 휘어 오르는 나무 건반에 작은 종이 따라 울고, 물건이 내려앉을 때(0.55초 뒤) 그 물건의 소리가 작게 톡 난다 */
   const hop = (v, n, pan, call) => [v, (wait) => { ring('hop', n, { gain: (0.495 + 0.0046 * (n - 72)) * between(0.94, 1.05), pan, wait, far: 0.45 }); call({ pan, wait: wait + 0.55, wet: 0.25 }); }];
   /* 완성되는 마지막 음. 낮은 음부터 거의 한꺼번에 눌러, 한 음이 아니라 두꺼운 화음으로 들린다 */
@@ -68,7 +76,7 @@
   Site.feel.learn({
     levels: {
       glass: 0.78, clay: 0.5, stir: 0.95, pencil: 1.45, strap: 0.85, sway: 0.9, world: 1, 'done.glass': 0.33, pop: 0.6, 'done.clay': 0.4, catch: 0.9,
-      key: 0.92, land: 2, roll: 1, seat: 1, snap: 0.85, screen: 1, 'done.world': 0.8, pat: 1.6, hold: 5.4, grab: 1.8, plug: 1.2, current: 2.3, flicker: 2, glow: 0.5, 'done.fairies': 0.76, skill: 0.85,
+      key: 0.92, land: 2, roll: 1, seat: 1, snap: 0.85, screen: 1, 'done.world': 0.8, pat: 1.6, hold: 5.4, grab: 1.8, plug: 1.2, current: 2.3, flicker: 2, glow: 0.5, 'done.fairies': 0.76, skill: 0.85, out: 1, 'done.out': 1,
       things: 0.62, parts: 0.38
     },
 
@@ -104,6 +112,10 @@
       /* ㅇ이 스위치의 파인 자리에 톡 앉고, 밀려가 끝에서 딸깍 */
       seat: ({ pan = 0 }) => play('thock', { gain: 0.3, rate: 0.94, pan, wet: 0.07 }),
       snap: ({ on = true, pan = 0 }) => play('snap', { gain: on ? 0.34 : 0.26, rate: on ? 1 : 0.92, pan, wet: 0.08 }),
+      /* 9번: 마지막 보라 유리 ㅇ에서 종이 위로 쏙 빠져나온 순간 */
+      'done.out'() {
+        play('burst-out', { gain: 0.25, soft: 0.02, wet: 0.16, sky: 0.25 });
+      },
       /* 7번: 세계가 다 핀 순간 */
       'done.world'() {
         tide('dawn', { gain: 0.95, up: 0.7, hold: 0.9, down: 2.2, from: 900, to: 5600 });
@@ -167,6 +179,8 @@
       sway: { full: 46, loops: [['rail', 0.42, [1400, 4200], [0.94, 0.98], 0.12]], grain: sway },
       /* 6번 ㅇ: 카드에 닿아 1초에 구른 각도 */
       roll: { full: 13, loops: [['wheel', 0.3, [500, 1900], [0.84, 1.12], 0.04]], grain: (v, dt, pan, state, turn) => beat(state, turn, 7, () => play('thock', { gain: 0.05 + 0.05 * v, rate: between(1.15, 1.3), pan, wet: 0.04 })) },
+      /* 8번 → 9번: 1초에 물러나는 길이(온 길이 1). 기억 속에서는 먹먹하고, 밖에 가까울수록 트인다 */
+      out: { full: 1.5, hold: 0.25, loops: [['tunnel', 0.24, [260, 1100], [0.84, 1.1], 0.14, 4600]], grain: leave },
       /* 7번 새벽: 돌리는 동안 현악이 천천히 밝아 온다. 하프는 어쩌다 한 음 */
       world: {
         full: 1.3,

@@ -77,14 +77,14 @@
     }
     function frame(i, o) { const r = CARDS[i], q = pose(i, o.live), hit = r.hit || 0; r.hit = Math.max(0, hit - 3.3 * o.dt); r.up = mix(r.up || 0, o.near === i ? 1 : 0, 1 - Math.pow(.86, o.dt * 60)); q.y += hit * 1.8 + (q.k > .99 ? Math.sin(o.t * 1.7 + i * 1.9) * .8 : 0); q.d = mix(6, 5 + r.up * 6, q.k); return q; }
 
-    /* 시계, 카메라 구멍, 신호, 배터리, 아래 막대 */
+    /* 시계, 카메라 구멍, 신호, 배터리, 아래 막대. 세로 그림에서는 바로 앞에 "Scroll or Tap"이 앉으므로 막대를 옅게 */
     function chrome(k) {
       const d = new Date(), c = C.ink; cx.fillStyle = '#030206'; rr(cx, 35, 3.8, 30, 9, 4.5); cx.fill();
       cx.fillStyle = '#15103a'; cx.beginPath(); cx.arc(60.4, 8.3, 2, 0, 7); cx.fill(); cx.fillStyle = '#4336a0'; cx.beginPath(); cx.arc(59.9, 7.8, .7, 0, 7); cx.fill();
       cx.fillStyle = c; cx.font = `700 5.2px ${Site.font}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(`${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`, 19, 8.7);
       for (let i = 0; i < 4; i++) { const h = 1.3 + i * .75; rr(cx, 73 + i * 1.5, 10.2 - h, 1, h, .3); cx.fill(); }
       cx.lineWidth = .42; cx.strokeStyle = c; rr(cx, 81.4, 6.5, 7.6, 3.8, 1.2); cx.stroke(); rr(cx, 82.1, 7.2, 4.9, 2.4, .6); cx.fill(); rr(cx, 89.4, 7.7, .6, 1.4, .3); cx.fill();
-      cx.globalAlpha = .8; rr(cx, 33, H - 4.6, 34, 1.4, .7); cx.fill(); cx.globalAlpha = 1;
+      cx.globalAlpha = View.name() === 'p' ? .2 : .8; rr(cx, 33, H - 4.6, 34, 1.4, .7); cx.fill(); cx.globalAlpha = 1;
     }
     function head(live) {
       const k = ease((live - .25) / .4);

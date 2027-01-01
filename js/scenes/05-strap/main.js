@@ -20,6 +20,8 @@
   let form = '';
   let pulled = false;                       // 손으로 끝까지 내렸는지
   let drag = null;                          // { from, start, want, done: 저절로 내려가기 시작했나 }
+  let train = null;                         // 지하철이 달릴 때 지나가는 창틀 그늘(train.js)
+  let rode = { ride: false, pull: false };  // 들어올 때, 내려갈 때 한 번씩만 지나간다
   let demo = null;                          // 빛이 손잡이를 내려 보이는 시범(hint.js)
   let led = 0;                              // 시범이 지금 끌어 내린 만큼
   let hover = false;                        // 커서가 고리 위에 있는지
@@ -70,6 +72,15 @@
     Site.feel?.flow('strap', Math.max(0, motion.pull.pace), 0.05, { far: motion.pull.value });
     if (motion.swinging) Site.feel?.flow('sway', Math.abs(swing), 0.05, { far: motion.tilt > 0 ? 1 : 0 });
   };
+  /* 지하철 소리가 나는 때에 창틀 그늘도 지나간다. 들어와 흔들릴 때와, 손잡이가 정말로 내려갈 때. 빛의 시범에는 지나가지 않는다 */
+  const pass = (gap) => {
+    if (now.in < 1 || now.out > 0) { train.stop(); return; }
+    if (!rode.ride && motion.swinging) rode.ride = hand.caught || train.go('ride', motion.age) || motion.age > 1.5;   // 그림이 조금 늦게 와도 남은 만큼은 지나간다
+    const { value, pace } = motion.pull;
+    if (!rode.pull && !led && !made() && value > 0.06 && pace > 0.25) { rode.pull = true; train.go('pull'); }
+    else if (rode.pull && value < 0.03) rode.pull = false;
+    train.tick(gap);
+  };
   const tick = (stamp) => {
     if (!live) { frame = 0; return; }
     const gap = Math.min(0.05, Math.max(0.004, (stamp - last) / 1000 || 0.016));   // 막 깨어난 첫 장은 거꾸로 셈될 수 있다
@@ -82,6 +93,7 @@
     waiting = clamp(waiting + Math.sign(idle - waiting) * gap / 0.18);
     paint(stamp / 1000);
     hum(gap);
+    pass(gap);
     /* 이음 도중에 손잡이가 움직이면 ㅇ의 자리도 함께 옮긴다 */
     if (motion.pull.value !== motion.pull.to && (now.in < 1 || now.out > 0)) Site.stage.redraw();
     const seen = now.active && now.in > 0.05 && now.out < 1;
@@ -113,6 +125,8 @@
     led = 0;
     hand.jump(false);
     motion.rewind();
+    rode = { ride: false, pull: false };
+    train?.stop();
     scene.classList.remove('held');
     if (!live) return;
     demo.stop();
@@ -215,6 +229,7 @@
     form = kind;
     const next = await Site.strap.build(kind).catch((error) => { console.error(error); return null; });
     if (form !== kind) { next?.free(); return; }   // 기다리는 동안 화면이 돌아갔거나 멀리 지나갔다
+    train?.free();
     live?.free();
     live = next;
     scene.classList.toggle('live', Boolean(live));
@@ -223,6 +238,8 @@
     demo ??= Site.strap.hint(view);
     demo.seat(kind, live.size, live.ring);
     view.append(live.box);
+    train = Site.strap.train(kind, live);
+    train.load();
     listen(live);
     hand.jump(want() >= 1);
     aim();
@@ -237,6 +254,7 @@
   Site.stage.far(scene, () => {
     form = '';
     if (!live) return;
+    train.free();
     live.free();
     demo.stop();
     led = 0;
@@ -247,6 +265,6 @@
     ['enter', 'exit'].forEach((side) => Site.stage.setRing(scene, side, null));
   }, load);
   Site.stage.size(() => { if (form) { load(); wake(); } });
-  new MutationObserver(wake).observe(page, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(() => { train?.load(); wake(); }).observe(page, { attributes: true, attributeFilter: ['data-theme'] });
   if (now.active) load();
 })();

@@ -6,6 +6,8 @@
 (() => {
   'use strict';
   const KEY = 'site-place';
+  const FELL = 'site-place-fell';       // 페이지가 꺼졌다가 다시 열린 때
+  const LOOP = 30 * 1000;               // 이 안에 또 꺼졌으면 그 장면이 이 기기에 버거운 것이다
   const VISIT = 30 * 60 * 1000;         // 이보다 오래 지나 다시 열렸으면 새로 온 것으로 본다(theme.js와 같다)
   const CALM = 1500;                    // 이만큼 자리가 달라지지 않으면 다 정해진 것(ms)
   const LONG = 15000;                   // 그래도 이보다 오래 붙잡지는 않는다
@@ -72,7 +74,7 @@
      브라우저에 맡기면 # 자리(12번은 제자리보다 한 화면 위)로 먼저 가고, 천천히 스크롤하며 지나는 10번에 붙잡힌다.
      그래서 기록마다 번호(step)와 떠난 자리(place)를 적어 두고 바로 그 자리에 세운다 */
   const write = (place) => Site.keep.write(KEY, JSON.stringify(place), 'sessionStorage');
-  const save = (gone = false) => write({ ...(left ?? read()), gone });     // gone: 이 페이지를 떠나며 적은 것인가
+  const save = (gone = false, stay = false) => write({ ...(left ?? read()), gone, stay });     // gone: 이 페이지를 떠나며 적은 것인가, stay: 돌아올 때 이 자리를 지킬 것인가
   const trail = new Map();              // 번호 → 떠난 자리. 페이지가 새로 열리면 비지만, 링크로 떠난 자리는 기록에도 남아 있다
   const mark = (more) => history.replaceState({ step: now, ...more }, '');
   let now = history.state?.step ?? 0;
@@ -114,7 +116,7 @@
      브라우저는 방문자가 누른 새로고침도, 메모리를 아끼려고 껐다가 저절로 다시 연 것도(사파리에서 잦다) 똑같이 reload라고 알린다.
      다른 점은 하나다. 새로고침은 떠난다는 알림(pagehide)이 먼저 오고, 꺼질 때는 오지 않는다. 그래서 알림을 받고 적은 자리에는 gone을 함께 적는다.
      꺼질 때는 적을 틈이 없으니 스크롤이 멈출 때마다 자리를 적어 둔다 */
-  addEventListener('pagehide', () => save(!stays));
+  addEventListener('pagehide', () => save(true, stays));
   addEventListener('pageshow', ({ persisted }) => { if (persisted) save(); });      // 떠났던 페이지가 그대로 돌아왔다
   let still = 0;
   addEventListener('scroll', () => { clearTimeout(still); still = setTimeout(save, 400); }, { passive: true });
@@ -126,7 +128,11 @@
   const plain = () => { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); };      // 메뉴로 갔던 장면이 아니라 우리가 정한 자리로
   let hands = false;
   HANDS.forEach((name) => addEventListener(name, () => { hands = true; }, { once: true, passive: true }));
-  if (type === 'reload' && (place?.gone ?? true)) {      // 방문자가 새로고침했다
+  /* 열자마자 또 꺼지는 장면으로 자꾸 돌려보내면 방문자가 빠져나오지 못한다. 잇달아 꺼지면 첫 화면으로 보낸다 */
+  const fell = place?.gone === false;
+  const again = fell && Date.now() - Number(Site.keep.read(FELL, 'sessionStorage')) < LOOP;
+  if (fell) Site.keep.write(FELL, Date.now(), 'sessionStorage');
+  if (again || (type === 'reload' && !fell && !place?.stay)) {      // 방문자가 새로고침했거나 잇달아 꺼졌다
     const first = { at: 0, gap: 0, time: Date.now() };
     const top = () => { if (!hands) scrollTo({ top: 0, behavior: 'instant' }); };
     history.scrollRestoration = 'manual';    // 브라우저가 보던 자리로 되돌리지 않게
@@ -138,7 +144,7 @@
     return;
   }
   if (!place || !rooms[place.at] || Date.now() - place.time > VISIT) { history.scrollRestoration = 'auto'; return; }
-  write({ ...place, gone: false });
+  write({ ...place, gone: false, stay: false });
   mark({ place });                           // 여기서 뒤로 갔다가 앞으로 와도 이 자리로
   plain();
   if (!place.at && place.gap <= 0) return;   // 맨 위에서 떠났으면 맞출 것이 없다

@@ -199,7 +199,13 @@
     source.start(at, one.from + Math.random() * 8);
     source.stop(at + up + hold + down * 1.6);
   };
-  const around = (source, one, name) => { source.buffer = one.buffer; source.loop = true; source.loopStart = one.from; source.loopEnd = one.from + (list[name].loop ?? one.buffer.duration - one.from - 0.03); };
+  const around = (source, one, name) => {
+    const { loop, lead = 0 } = list[name];            // lead: 녹음의 맨 앞에서 이만큼(초) 들어간 곳부터 돈다. mp3의 맨 앞은 결이 조금 달라 이은 자리가 들릴 때가 있다
+    source.buffer = one.buffer;
+    source.loop = true;
+    source.loopStart = one.from + lead;
+    source.loopEnd = source.loopStart + (loop ?? one.buffer.duration - one.from - 0.03);
+  };
 
   /* 소리를 냈거나 곧 낼 수 있으면 true. 브라우저가 아직 소리를 막고 있으면 false */
   const hit = (name, how = {}) => {
@@ -231,6 +237,7 @@
 
   /* ---------- 만지는 동안 이어지는 소리 ----------
      loops: [녹음, 크기, 거르는 높이(느릴 때, 빠를 때), 도는 빠르기(느릴 때, 빠를 때), 차오르는 때(초)]
+     hold: 그림이 늦어도 이만큼(초)은 끊지 않고 기다린다
      grain(v, dt, pan, state, turn): 하나씩 떨어지는 소리. turn은 그사이 손이 돈 바퀴 수 */
   const open = (name) => {
     const seat = ac.createStereoPanner?.();
@@ -259,7 +266,7 @@
     if (!ready() || !book.flows[name] || over.has(name)) return;
     if (speed < 0.01 && !live.has(name)) return;
     const { seat, parts, state } = live.get(name) ?? open(name);
-    const { loops, grain, full } = book.flows[name];
+    const { loops, grain, full, hold = 0.12 } = book.flows[name];
     const at = ac.currentTime;
     const dt = clamp(at - (state.at ?? 0), 0.004, 0.05);
     state.v = (state.v ?? 0) + (clamp(speed / full, 0, 1.4) - (state.v ?? 0)) * Math.min(1, dt * 13);      // 손의 떨림을 고른다
@@ -274,7 +281,7 @@
       const fall = Math.max(0.09, rise * 1.8);
       part.loud.gain.cancelScheduledValues(at);
       part.loud.gain.setTargetAtTime(to, at, to > 0 ? rise : fall);
-      part.loud.gain.setTargetAtTime(0, at + 0.12, fall);          // 손이 멎었는데 다음 소식이 없으면 저절로 잦아든다
+      part.loud.gain.setTargetAtTime(0, at + hold, fall);          // 손이 멎었는데 다음 소식이 hold초 동안 없으면 저절로 잦아든다
       part.cut.frequency.setTargetAtTime(slow + (fast - slow) * v + open * far, at, 0.07);
       part.source.playbackRate.setTargetAtTime(low + (high - low) * v, at, 0.07);
     });

@@ -27,6 +27,8 @@
   const NARROW6 = 0.17;
   const SLIM = { 3: 0.47, 4: 0.24 };     // 더 좁은 창(4:5보다)은 그림이 또 달라 3번은 그릇과 접시 사이
   const TUB = [0.247, 0.1];              // 2번 물레의 통은 창이 길쭉할수록 왼쪽으로 넓어진다. 글자의 오른쪽 끝이 너비의 이 비율을 넘지 않게(4:3일 때의 값, 가로세로비 1마다 느는 값)
+  const PHONE = 600;                     // 세워 든 화면이 이보다 좁으면(px) 휴대폰. 모든 장면의 표시가 맨 아래 가운데에 같은 크기로 앉는다
+  const FIXED = ['4', '6', '10'];        // 휴대폰에서 그림이나 물건 위라도 비키지 않는 장면
   const LOW = 680;                       // 이보다 낮은 창(px)의 2번은 돌과 통 사이가, 4번은 컵 손잡이 아래가 좁아 작은 글자로
   const LEFT9 = 0.14;                    // 9번의 글이 Home 옆까지 길게 온 창에서는 왼쪽 빈 종이에
   const LEFT11 = 0.13;                   // 11번도 작은 글자로도 오른쪽에 못 앉을 때만
@@ -92,7 +94,10 @@
     const things = mark.classList.contains('aside') ? WIDE[scene] ?? THINGS[scene] : THINGS[scene];
     return [...all(TEXTS[scene]).map(text), ...all(things).map((el) => el.getBoundingClientRect()), ...more].filter((box) => box?.width && box.height);
   };
+  const phone = () => upright.matches && innerWidth < PHONE && !mouse.matches;
+  const fixed = (scene) => phone() && FIXED.includes(scene);
   const crowded = (scene, rise = 0) => {
+    if (fixed(scene)) return false;
     const line = words.getBoundingClientRect();
     const box = dots.offsetHeight ? dots.getBoundingClientRect() : line;
     if (scene === '10' && mark.matches('.aside:not(.mini)')) {      // 돋보기는 둥글어서 상자가 아니라 테까지의 거리로 본다. 필름 위에 앉는 작은 ㅇ(.mini)은 under가 이미 쟀다
@@ -189,7 +194,7 @@
   /* 글이나 버튼에 닿으면 작게 줄이고, 옆의 빈 곳으로 비키고, 그래도 닿으면 ㅇ을 글자 왼쪽 옆으로 내리고(.bare), 그래도 닿으면 나오지 않는다. 눕힌 휴대폰의 11번은 카세트가 가운데 아래까지 차서 왼쪽에, 9번은 그림자가 왼쪽으로 기울면 오른쪽 빈 곳에, 눕힌 휴대폰의 1번은 인사 왼쪽에 앉는다 */
   const seat = (scene) => {
     const pills = (scene === '10' && document.querySelector('.reel-filter')?.getBoundingClientRect()) || null;
-    const wear = (size) => ['tight', 'mini', 'bare', 'stack'].forEach((name) => mark.classList.toggle(name, size.split(' ').includes(name)));
+    const wear = (size) => ['tight', 'mini', 'short', 'bare', 'stack'].forEach((name) => mark.classList.toggle(name, size.split(' ').includes(name)));
     wear('');
     mark.classList.remove('aside');
     if (mouse.matches ? !flat.matches : !upright.matches && !flat.matches) {      // 넓은 화면과 컴퓨터의 좁은 창은 모두 오른쪽 아래, Home의 왼쪽이 먼저다. 막히면 아래의 옛 자리로 간다
@@ -204,7 +209,8 @@
       mark.classList.remove('aside');
       wear('');
     }
-    place(scene, pills);
+    place(scene, fixed(scene) ? null : pills);
+    if (fixed(scene)) return true;
     if (pills && upright.matches) {
       const room = under(pills);
       if (mouse.matches && room >= ROOM.wide) { mark.classList.add('aside'); wear('tight mini'); return true; }
@@ -216,7 +222,7 @@
     const own = mark.style.getPropertyValue('--mid');
     const side = flat.matches ? FLAT[scene] : scene === '11' ? '13%' : null;
     const mids = side ? [own, side] : [own];
-    const sizes = mark.classList.contains('tight') ? ['tight', 'tight mini'] : ['', 'mini', 'tight', 'tight mini'];
+    const sizes = phone() ? ['', 'mini', 'mini short', 'tight', 'tight mini'] : mark.classList.contains('tight') ? ['tight', 'tight mini'] : ['', 'mini', 'tight', 'tight mini'];
     const seats = [...mids.flatMap((mid) => sizes.map((size) => [size, mid])), ...mids.map((mid) => ['tight bare', mid])];
     return sit(seats, scene, wear);
   };

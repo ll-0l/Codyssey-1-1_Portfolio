@@ -18,7 +18,7 @@ https://commons.wikimedia.org/wiki/File:Four_Years_Old_child_laughing.ogg
 https://creativecommons.org/licenses/by/3.0/
 Changes: a 1.5 second part was cut out, low rumble removed, faded and re-encoded.
 
-Recordings end-glass, part-*, squish, lips, rail, wheel, joint, grasp, thock and snap: cut or mixed for this site from the recordings in this folder and the public recordings below (all CC0 1.0).
+Recordings end-glass, part-*, squish, lips, rail, wheel, joint, grasp, thock, snap, tunnel, swish and burst-out: cut or mixed for this site from the recordings in this folder and the public recordings below (all CC0 1.0).
 - Kenney, Impact Sounds (glass) and Foley Sounds (leather handle, grasp): https://kenney.nl/assets/impact-sounds
 - CJspellsfish, "Glass Tap 2": https://freesound.org/people/CJspellsfish/sounds/668383
 - BigSoundBank, "Switch on a power strip", "Industrial switch", "Office stapler", "Wooden drawer", "Metro: Stopping and Leaving", "Metro: Stopping and starting #1", "Electric switch", "Electric switch #2", "Old switch", "Switch desk lamp": https://bigsoundbank.com/
@@ -30,6 +30,10 @@ Recordings end-glass, part-*, squish, lips, rail, wheel, joint, grasp, thock and
 - eben-frostey, "Key Punch": https://freesound.org/people/eben-frostey/sounds/611515
 - Lightnessko, "Light switch": https://freesound.org/people/Lightnessko/sounds/390327
 - deleted_user_4772965, "Light Switch On 2": https://freesound.org/people/deleted_user_4772965/sounds/256840
+- joseph.larralde, Wind Gust Corridor (tunnel): https://freesound.org/people/joseph.larralde/sounds/352421/
+- BigSoundBank, "Hiss of steam train #1", "Hiss of Steam Train #2", "Blow on piece", "Blow on hand", "Long spray" (tunnel, swish, burst-out), "Wine Stopper #3" (burst-out): https://bigsoundbank.com/
+- KenRT, "Champagne Cork" (burst-out): https://freesound.org/people/KenRT/sounds/392624
+- Andre_Desartistes, "Cork pop 2" (burst-out): https://freesound.org/people/Andre_Desartistes/sounds/335358
 - squish: authors on OpenGameArt (https://opengameart.org), taken from the CC0 collection game-sound-effects 0.2.6
 The Freesound and BigSoundBank recordings were rendered again by earshot (Leon Lin), MIT License:
 
